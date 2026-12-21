@@ -139,6 +139,7 @@ window.RTS.ENGINE = (() => {
     eventTimer: 26,
     eventCount: 0,
     aiPatrolTimer: 12,
+    gameSpeed: 1,
 
     // Menu state
     menuCampFaction: 'hv',
@@ -229,7 +230,10 @@ window.RTS.ENGINE = (() => {
         btn.addEventListener('click', () => {
           AUDIO.playSfx('click');
           I18N.setLang(btn.dataset.lang);
+          I18N.applyDOM();
           this.renderMissionList();
+          this.renderTechTree();
+          this.renderSaveSlots('save-slots-menu', false);
       this._updateMapSelectNames();
           if (this.running) this.renderBuildGrid();
         });
@@ -479,7 +483,7 @@ window.RTS.ENGINE = (() => {
       const cpEl = document.getElementById('tech-cp-val');
       if (cpEl) cpEl.textContent = `${st.cp} CP`;
       const epEl = document.getElementById('tech-epoch-label');
-      if (epEl) epEl.textContent = `Aktivna Epoha ${curEp}`;
+      if (epEl) epEl.textContent = (I18N.lang === 'de' ? 'Epoche ' : I18N.lang === 'en' ? 'Epoch ' : 'Aktivna Epoha ') + curEp;
 
       const sumEl = document.getElementById('tech-bonus-summary');
       if (sumEl) {
@@ -587,6 +591,16 @@ window.RTS.ENGINE = (() => {
     // =========================================================
     _initHudUI() {
       document.getElementById('btn-music').addEventListener('click', () => AUDIO.toggleMusic());
+      const btnSp = document.getElementById('btn-speed');
+      if (btnSp) {
+        btnSp.addEventListener('click', () => {
+          AUDIO.playSfx('click');
+          this.gameSpeed = this.gameSpeed === 1 ? 2 : (this.gameSpeed === 2 ? 4 : 1);
+          btnSp.textContent = this.gameSpeed + '×';
+          btnSp.classList.toggle('fast', this.gameSpeed > 1);
+          AUDIO.eva(I18N.lang === 'de' ? `Geschwindigkeit ${this.gameSpeed}×` : I18N.lang === 'en' ? `Speed ${this.gameSpeed}×` : `Brzina ${this.gameSpeed}×`, true);
+        });
+      }
       const btnAdvEp = document.getElementById('btn-advance-epoch');
       if (btnAdvEp) btnAdvEp.addEventListener('click', () => this.advanceSkirmishEpoch());
       document.getElementById('btn-save-open').addEventListener('click', () => {
@@ -1804,7 +1818,8 @@ window.RTS.ENGINE = (() => {
     // =========================================================
     _loop(now) {
       requestAnimationFrame(t => this._loop(t));
-      const dt = Math.min(0.05, (now - this.lastFrame) / 1000);
+      const rawDt = Math.min(0.05, (now - this.lastFrame) / 1000);
+      const dt = rawDt * (this.gameSpeed || 1);
       this.lastFrame = now;
 
       if (this.running && !this.paused) {
@@ -3194,10 +3209,11 @@ window.RTS.ENGINE = (() => {
       const wrap = document.getElementById(containerId);
       if (!wrap) return;
       const saves = this._getSaves();
+      const slotPrefix = I18N.lang === 'de' ? 'Spielstand' : I18N.lang === 'en' ? 'Save Slot' : 'Špajhapunkt';
       const slots = [
-        { id: 'slot1', label: 'Špajhapunkt 1' },
-        { id: 'slot2', label: 'Špajhapunkt 2' },
-        { id: 'slot3', label: 'Špajhapunkt 3' },
+        { id: 'slot1', label: `${slotPrefix} 1` },
+        { id: 'slot2', label: `${slotPrefix} 2` },
+        { id: 'slot3', label: `${slotPrefix} 3` },
         { id: 'auto',  label: 'Auto-Save (60s)' }
       ];
 

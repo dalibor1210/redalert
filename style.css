@@ -122,8 +122,20 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg);
 @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
 
 @media (max-width: 640px) {
-  #bottom-bar { height: 142px; }
-  .left-panel { width: 112px; }
-  #minimap { width: 108px; height: 94px; }
+  #bottom-bar { height: 164px; }
+  .left-panel { width: 118px; }
+  #minimap { width: 110px; height: 84px; }
+  #sel-info { overflow: visible; }
+  #sel-role { font-size: 0.6rem; }
   .obj-banner { display: none; }
+}
+
+.mission-tile.locked { opacity: 0.48; filter: grayscale(0.75); cursor: not-allowed; }
+
+#sel-role {
+  font-size: 0.64rem;
+  color: #85c1e9;
+  line-height: 1.15;
+  white-space: normal;
+  margin-top: 1px;
 }

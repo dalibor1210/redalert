@@ -14,13 +14,11 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <!-- 3D PLATNO -->
   <div id="game-container">
     <canvas id="game-canvas"></canvas>
     <div id="selection-box"></div>
   </div>
 
-  <!-- GLAVNI IZBORNIK -->
   <div id="main-menu" class="overlay">
     <div class="menu-card">
       <div class="menu-header">
@@ -41,7 +39,6 @@
         <button class="tab-btn" data-tab="saves" data-i18n="tabSaves">SPREMLJENO</button>
       </div>
 
-      <!-- TAB: KAMPANJA -->
       <div id="tab-campaign" class="tab-panel active">
         <div class="campaign-controls">
           <div class="btn-group" id="camp-faction-group">
@@ -57,7 +54,6 @@
         <div id="mission-list" class="mission-grid"></div>
       </div>
 
-      <!-- TAB: BRZA BITKA -->
       <div id="tab-skirmish" class="tab-panel">
         <div class="skirmish-grid">
           <div class="setting-row">
@@ -106,7 +102,6 @@
         <button id="btn-start-skirmish" class="primary-btn" data-i18n="btnStartBattle">POKRENI BITKU</button>
       </div>
 
-      <!-- TAB: SPREMLJENO -->
       <div id="tab-saves" class="tab-panel">
         <div id="save-slots-menu" class="save-slots"></div>
         <div class="json-io">
@@ -117,7 +112,6 @@
     </div>
   </div>
 
-  <!-- BRIFING MISIJE -->
   <div id="briefing-modal" class="overlay hidden">
     <div class="modal-card">
       <div class="briefing-badge" id="br-num">MISIJA 01</div>
@@ -143,7 +137,6 @@
     </div>
   </div>
 
-  <!-- HUD U IGRI -->
   <div id="hud" class="hidden">
     <div id="top-bar">
       <div class="res-box">
@@ -185,6 +178,7 @@
         <div id="sel-info">
           <div id="sel-name">Nema odabira</div>
           <div id="sel-stats"></div>
+          <div id="sel-role"></div>
         </div>
       </div>
 
@@ -206,7 +200,6 @@
     </div>
   </div>
 
-  <!-- MODAL ZA SPREMANJE U IGRI -->
   <div id="save-modal" class="overlay hidden">
     <div class="modal-card">
       <h2 data-i18n="saveTitle">Špajhapunkti (Spremi / Učitaj)</h2>
@@ -217,7 +210,6 @@
     </div>
   </div>
 
-  <!-- KRAJ BITKE -->
   <div id="end-modal" class="overlay hidden">
     <div class="modal-card center">
       <h2 id="end-title">POBJEDA!</h2>
@@ -230,7 +222,6 @@
     </div>
   </div>
 
-  <!-- THREE.JS + MODULI -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="js/i18n.js"></script>
   <script src="js/data.js"></script>

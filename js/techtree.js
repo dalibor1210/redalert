@@ -507,7 +507,64 @@ window.RTS.TECH = (() => {
     });
   }
 
+
+  const EPOCH_NAMES_I18N = {
+    1: { hr: 'Epoha I — Improvizacija (1991.)', de: 'Epoche I — Improvisation (1991)', en: 'Epoch I — Improvisation (1991)' },
+    2: { hr: 'Epoha II — Otpor i zapljena (1991.)', de: 'Epoche II — Widerstand & Beute (1991)', en: 'Epoch II — Resistance & Seizure (1991)' },
+    3: { hr: 'Epoha III — Profesionalizacija (92.–93.)', de: 'Epoche III — Professionalisierung (92–93)', en: 'Epoch III — Professionalization (92–93)' },
+    4: { hr: 'Epoha IV — Specijalizacija (1994.)', de: 'Epoche IV — Spezialisierung (1994)', en: 'Epoch IV — Specialization (1994)' },
+    5: { hr: 'Epoha V — Manevarska vojska (1995.)', de: 'Epoche V — Manöverarmee (1995)', en: 'Epoch V — Maneuver Force (1995)' },
+    6: { hr: 'Epoha VI — NATO standard (Bonus)', de: 'Epoche VI — NATO-Standard (Bonus)', en: 'Epoch VI — NATO Standard (Bonus)' }
+  };
+
+  const BRANCH_I18N = {
+    'Jedinice': { hr: 'Jedinice', de: 'Einheiten', en: 'Units' },
+    'Oružje i tehnika': { hr: 'Oružje i tehnika', de: 'Waffen & Technik', en: 'Weapons & Tech' },
+    'Nadogradnje': { hr: 'Nadogradnje', de: 'Upgrades', en: 'Upgrades' },
+    'Doktrine': { hr: 'Doktrine', de: 'Doktrinen', en: 'Doctrines' }
+  };
+
+  function getEpochName(epochId, lang = 'hr') {
+    const e = EPOCHS_I18N[epochId];
+    return e ? (e[lang] || e.hr) : `E${epochId}`;
+  }
+
+  function getBranchName(branch, lang = 'hr') {
+    const b = BRANCH_I18N[branch];
+    return b ? (b[lang] || b.hr) : branch;
+  }
+
+  // Jednostavno pravilo: CP otključavanje odmah daje pristup jedinici/zgradi unutar epohe (bez zidova zgrada)
+  function isCpUnlockedForType(kind, typeId, st = load()) {
+    if (st.unlocked.includes(typeId)) return true;
+    const map = {
+      commando: 'e1_atj',
+      scout: 'e1_vozila',
+      apc: 'e2_zapljena',
+      tank_med: 'e2_zapljena',
+      tank_heavy: 'e3_bvp',
+      vbr: 'e3_komb',
+      howitzer: 'e5_meh',
+      heli_scout: 'e3_zemunik',
+      heli_attack: 'e4_docas',
+      jet_fighter: 'e3_zemunik',
+      jet_bomber: 'e5_ed_bpl',
+      patria: 'e6_patria',
+      pzh2000: 'e6_pzh',
+      kiowa: 'e6_patria',
+      blackhawk: 'e6_patria',
+      rafale: 'e6_pzh',
+      uav_drone: 'e6_c4isr'
+    };
+    const reqNode = map[typeId];
+    if (!reqNode) return true; // osnovne jedinice epohe su dostupne čim epoha dopušta
+    return st.unlocked.includes(reqNode);
+  }
+
   return {
+    getEpochName,
+    getBranchName,
+    isCpUnlockedForType,
     ACTIVE_DOCTRINES,
     SKIRMISH_EPOCH_COSTS,
     getUnlockedDoctrines,

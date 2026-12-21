@@ -205,7 +205,13 @@ window.RTS.MISSIONS = (() => {
     survive:     { hr: 'Obrani položaj do isteka vremena', de: 'Halte die Stellung bis Zeitablauf', en: 'Hold position until timer expires' },
     capture_oil: { hr: 'Zauzmi strateške točke / izvore inženjercima', de: 'Sichere Schlüsselziele mit Ingenieuren', en: 'Secure key objectives with Engineers' },
     destroy_air: { hr: 'Uništi neprijateljske Aerodrome, Radare i PZO', de: 'Zerstöre Flugplätze, Radar & Flak', en: 'Destroy enemy Airfields, Radars & AA' },
-    commando:    { hr: 'Izvedi prepad i uništi zapovjedne ciljeve', de: 'Führe Überfall aus & zerstöre Ziele', en: 'Execute raid & destroy command targets' }
+    commando:    { hr: 'Izvedi prepad i uništi zapovjedne ciljeve', de: 'Führe Überfall aus & zerstöre Ziele', en: 'Execute raid & destroy command targets' },
+    convoy:          { hr: 'Prati konvoj i sačuvaj vozila', de: 'Konvoi eskortieren & Fahrzeuge retten', en: 'Escort convoy & save vehicles' },
+    control_points:  { hr: 'Zauzmi i drži kontrolne točke', de: 'Kontrollpunkte halten', en: 'Capture & hold control zones' },
+    sabotage_extract:{ hr: 'Sabotiraj ciljeve i izvuci snage', de: 'Ziele sabotieren & evakuieren', en: 'Sabotage targets & extract forces' },
+    counter_battery: { hr: 'Pronađi i uništi neprijateljske baterije', de: 'Feindliche Batterien aufklären & zerstören', en: 'Locate & destroy enemy batteries' },
+    siege_surrender: { hr: 'Blokiraj vojarnu do predaje', de: 'Kaserne bis zur Kapitulation belagern', en: 'Siege barracks until surrender' },
+    bridgehead:      { hr: 'Osiguraj mostobran i prijelaz', de: 'Brückenkopf & Übergang sichern', en: 'Secure bridgehead & crossing' }
   };
 
   const ALL = [];
@@ -246,6 +252,30 @@ window.RTS.MISSIONS = (() => {
         }
       });
     });
+  });
+
+
+  const MODE_ROTATION = ['destroy_hq', 'convoy', 'control_points', 'sabotage_extract', 'counter_battery', 'siege_surrender', 'bridgehead', 'survive', 'destroy_all'];
+  const MUTATOR_POOL = ['night', 'fog', 'snow', 'supply', 'mines'];
+  const AI_DOCTRINES = ['attrition', 'steel_wave', 'ambush', 'opportunist'];
+
+  ALL.forEach((m, idx) => {
+    // Keep 1.1 as commando intro, diversify the rest
+    if (m.id > 1 && (m.objType === 'destroy_hq' || m.objType === 'survive' || m.objType === 'destroy_all')) {
+      const pick = MODE_ROTATION[(idx * 3 + m.mainIndex) % MODE_ROTATION.length];
+      if (m.mainIndex <= 2 && (pick === 'counter_battery' || pick === 'siege_surrender')) {
+        m.objType = 'sabotage_extract';
+      } else {
+        m.objType = pick;
+      }
+    }
+    const muts = [];
+    const m1 = MUTATOR_POOL[(idx + m.mainIndex) % MUTATOR_POOL.length];
+    const m2 = MUTATOR_POOL[(idx * 2 + 1) % MUTATOR_POOL.length];
+    muts.push(m1);
+    if (m.mainIndex >= 4 && m2 !== m1) muts.push(m2);
+    m.mutators = muts;
+    m.aiDoctrine = AI_DOCTRINES[(m.mainIndex + m.subIndex) % AI_DOCTRINES.length];
   });
 
   function isUnlocked(missionId, progressMap = {}) {

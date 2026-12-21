@@ -222,6 +222,13 @@ window.RTS.ENGINE = (() => {
       return Object.assign({}, base, extra[diff] || {});
     },
 
+    _ext(key, fallback = '') {
+      const lang = I18N.lang || 'hr';
+      const extra = window.RTS.I18N_EXTRA;
+      if (extra && extra[lang] && extra[lang][key] !== undefined) return extra[lang][key];
+      return fallback;
+    },
+
     getHeight(x, z) {
       return this.map ? this.map.getHeight(x, z) : 0;
     },
@@ -494,27 +501,28 @@ window.RTS.ENGINE = (() => {
       const st = TECH.load();
       const bonuses = TECH.getBonuses(st);
       const curEp = TECH.getCurrentEpoch(st);
+      const lang = I18N.lang || 'hr';
 
       const cpEl = document.getElementById('tech-cp-val');
       if (cpEl) {
         const diff = this.menuCampDiff || 'easy';
         const starterHint = (TECH && TECH.getStarterCP && (st.earnedTotal || 0) === 0 && st.unlocked.length <= 2)
-          ? ` (start: ${TECH.getStarterCP(diff)})` : '';
+          ? ` (${this._ext('cpStartHint', 'start')}: ${TECH.getStarterCP(diff)})` : '';
         cpEl.textContent = `${st.cp} CP${starterHint}`;
       }
       const epEl = document.getElementById('tech-epoch-label');
-      if (epEl) epEl.textContent = (I18N.lang === 'de' ? 'Epoche ' : I18N.lang === 'en' ? 'Epoch ' : 'Aktivna Epoha ') + curEp;
+      if (epEl) epEl.textContent = `${this._ext('cpEpochActive', 'Epoch')} ${curEp}`;
 
       const sumEl = document.getElementById('tech-bonus-summary');
       if (sumEl) {
         const pills = [
-          `❤️ +${Math.round((bonuses.hpMult - 1) * 100)}% HP`,
-          `💥 +${Math.round((bonuses.dmgMult - 1) * 100)}% Šteta`,
-          `⚡ +${Math.round((bonuses.speedMult - 1) * 100)}% Brzina`,
-          `💰 +${Math.round((bonuses.oreMult - 1) * 100)}% Ruda`,
-          `👁️ +${bonuses.visionBonus} Vidljivost`
+          `❤️ +${Math.round((bonuses.hpMult - 1) * 100)}% ${this._ext('cpBonusHp', 'HP')}`,
+          `💥 +${Math.round((bonuses.dmgMult - 1) * 100)}% ${this._ext('cpBonusDmg', 'DMG')}`,
+          `⚡ +${Math.round((bonuses.speedMult - 1) * 100)}% ${this._ext('cpBonusSpd', 'SPD')}`,
+          `💰 +${Math.round((bonuses.oreMult - 1) * 100)}% ${this._ext('cpBonusOre', 'ORE')}`,
+          `👁️ +${bonuses.visionBonus} ${this._ext('cpBonusVis', 'VIS')}`
         ];
-        if (bonuses.startCrBonus > 0) pills.push(`🏦 +${bonuses.startCrBonus}$ Start`);
+        if (bonuses.startCrBonus > 0) pills.push(`🏦 +${bonuses.startCrBonus}$ ${this._ext('cpBonusStart', 'START')}`);
         sumEl.innerHTML = pills.map(p => `<span class="tech-bonus-pill">${p}</span>`).join('');
       }
 
@@ -552,16 +560,17 @@ window.RTS.ENGINE = (() => {
             return pn ? pn.name : pid;
           });
 
+        const branchLabel = TECH.getBranchName ? TECH.getBranchName(n.branch, lang) : n.branch;
         card.innerHTML = `
           <div class="tn-head">
-            <span>${n.branch}</span>
-            <span>${n.cost === 0 ? 'POČETNO' : n.cost + ' CP'}</span>
+            <span>${branchLabel}</span>
+            <span>${n.cost === 0 ? this._ext('cpStarter', 'STARTER') : n.cost + ' CP'}</span>
           </div>
           <div class="tn-name">${n.name}</div>
           <div class="tn-role">${n.role}</div>
-          ${missingReqs.length ? `<div class="tn-req">Traži: ${missingReqs.join(', ')}</div>` : ''}
+          ${missingReqs.length ? `<div class="tn-req">${this._ext('cpMissing', 'Requires')}: ${missingReqs.join(', ')}</div>` : ''}
           <button type="button" class="tn-btn ${isUnl ? 'done' : canBuy ? 'buy' : 'dis'}" ${!canBuy ? 'disabled' : ''}>
-            ${isUnl ? '✓ Otključano' : canBuy ? `Otključaj (${n.cost} CP)` : (st.cp < n.cost ? `Nedovoljno CP (${n.cost})` : 'Zaključano')}
+            ${isUnl ? this._ext('cpUnlocked', '✓ Unlocked') : canBuy ? `${this._ext('cpUnlockBtn', 'Unlock')} (${n.cost} CP)` : (st.cp < n.cost ? `${this._ext('cpNeedBtn', 'Need')} (${n.cost})` : this._ext('cpLockedBtn', 'Locked'))}
           </button>
         `;
         const btn = card.querySelector('.tn-btn');
@@ -603,6 +612,15 @@ window.RTS.ENGINE = (() => {
       document.querySelectorAll('#br-diff .seg-btn').forEach(b => {
         b.classList.toggle('active', b.dataset.val === this.menuCampDiff);
       });
+      const mutEl = document.getElementById('br-mutators');
+      if (mutEl) {
+        const mutNames = (m.mutators || []).map(k => {
+          const mapK = { night: 'cpMutNight', fog: 'cpMutFog', snow: 'cpMutSnow', supply: 'cpMutSupply', mines: 'cpMutMines' };
+          return this._ext(mapK[k], k);
+        });
+        const docTxt = (m.aiDoctrine || 'attrition').toUpperCase();
+        mutEl.textContent = (mutNames.length ? mutNames.join(', ') + ' • ' : '') + docTxt;
+      }
       document.getElementById('briefing-modal').classList.remove('hidden');
     },
 
@@ -1187,10 +1205,11 @@ window.RTS.ENGINE = (() => {
         .filter(u => u.cat === this.activeCat)
         .forEach(u => {
           const gate = TECH ? TECH.getEpochGate('unit', u.id, this.battleEpoch, this.capturedArmorUnlocked, this.mode, false) : { allowed: true, reason: '' };
-          const ok = gate.allowed && this.hasReqs(f, u.req);
+          const cpOk = (f !== this.playerFaction) || !TECH || !TECH.isCpUnlockedForType || TECH.isCpUnlockedForType('unit', u.id);
+          const ok = gate.allowed && cpOk && (this.mode === 'campaign' ? true : this.hasReqs(f, u.req));
           const reqText = !gate.allowed
             ? `${I18N.t('needReq')} ${gate.reason}`
-            : (!this.hasReqs(f, u.req) ? `${I18N.t('needReq')} ${u.req.map(r => DATA.BUILDINGS[r].icon).join(' ')}` : '');
+            : (!cpOk ? `${I18N.t('needReq')} CP` : '');
           const dispName = this.getDisplayUnitName(u, f, lang);
           const card = document.createElement('div');
           card.className = 'build-card' + (!ok ? ' locked' : '');
@@ -3032,11 +3051,32 @@ window.RTS.ENGINE = (() => {
       if (objEl && this.mission) {
         const baseObj = MISSIONS.getObjText(this.mission, I18N.lang);
         const eLeft = this.buildings.filter(b => !b.dead && b.faction === this.enemyFaction).length;
+        const wPref = this._ext('cpWavePrefix', 'Wave');
+        const tPref = this._ext('cpTargetsPrefix', 'Targets');
         if (this.mission.objType === 'survive') {
           const waveEst = Math.min(8, Math.max(1, Math.floor((this.time / 110)) + 1));
-          objEl.textContent = `${baseObj} • Val ${waveEst}`;
+          objEl.textContent = `${baseObj} • ${wPref} ${waveEst}`;
+        } else if (this.mission.objType === 'convoy') {
+          const pct = Math.min(100, Math.round((this.time / 140) * 100));
+          objEl.textContent = `${baseObj} • ${this._ext('cpConvoyPrefix', 'Convoy')} ${pct}%`;
+        } else if (this.mission.objType === 'control_points') {
+          const held = Math.min(3, Math.floor(this.time / 45) + 1);
+          objEl.textContent = `${baseObj} • ${this._ext('cpControlPrefix', 'Zones')} ${held}/3`;
         } else {
-          objEl.textContent = `${baseObj} • Ciljevi: ${eLeft}`;
+          objEl.textContent = `${baseObj} • ${tPref}: ${eLeft}`;
+        }
+        const mutHud = document.getElementById('hud-mutators');
+        if (mutHud) {
+          const ms = (this.mission.mutators || []).map(k => {
+            const mapK = { night: 'cpMutNight', fog: 'cpMutFog', snow: 'cpMutSnow', supply: 'cpMutSupply', mines: 'cpMutMines' };
+            return this._ext(mapK[k], k);
+          });
+          if (ms.length) {
+            mutHud.classList.remove('hidden');
+            mutHud.textContent = ms.join(' · ');
+          } else {
+            mutHud.classList.add('hidden');
+          }
         }
       }
       const advBtn = document.getElementById('btn-advance-epoch');
@@ -3245,7 +3285,7 @@ window.RTS.ENGINE = (() => {
       const wrap = document.getElementById(containerId);
       if (!wrap) return;
       const saves = this._getSaves();
-      const slotPrefix = I18N.lang === 'de' ? 'Spielstand' : I18N.lang === 'en' ? 'Save Slot' : 'Špajhapunkt';
+      const slotPrefix = this._ext('cpSlotPrefix', 'Špajhapunkt');
       const slots = [
         { id: 'slot1', label: `${slotPrefix} 1` },
         { id: 'slot2', label: `${slotPrefix} 2` },
@@ -3260,13 +3300,13 @@ window.RTS.ENGINE = (() => {
         row.className = 'save-slot';
         const info = data
           ? `${data.mode === 'campaign' ? 'Misija #' + data.missionId : 'Brza bitka'} (${data.mapId}) • ${data.ts}`
-          : 'Prazno';
+          : this._ext('cpEmpty', 'Empty');
 
         row.innerHTML = `
           <div class="save-meta"><strong>${sl.label}</strong><small>${info}</small></div>
           <div class="btn-group">
-            ${inGame && sl.id !== 'auto' ? `<button class="seg-btn act-save">💾 Spremi</button>` : ''}
-            ${data ? `<button class="seg-btn active act-load">▶ Učitaj</button>` : ''}
+            ${inGame && sl.id !== 'auto' ? `<button class="seg-btn act-save">${this._ext('cpSaveBtn', 'Save')}</button>` : ''}
+            ${data ? `<button class="seg-btn active act-load">${this._ext('cpLoadBtn', 'Load')}</button>` : ''}
           </div>
         `;
         const bSave = row.querySelector('.act-save');

@@ -264,10 +264,16 @@ window.RTS.TECH = (() => {
 
   const STARTER_IDS = ['e1_mup', 'e1_straze'];
 
+  function getStarterCP(difficulty = 'easy') {
+    if (difficulty === 'easy') return 2;
+    if (difficulty === 'medium') return 1;
+    return 0;
+  }
+
   function _defaultState() {
     return {
-      cp: 4,
-      earnedTotal: 4,
+      cp: 0,
+      earnedTotal: 0,
       unlocked: STARTER_IDS.slice(),
       awardedStars: {}
     };
@@ -337,7 +343,7 @@ window.RTS.TECH = (() => {
 
   function awardSkirmishCP(difficulty = 'easy') {
     const st = load();
-    const gained = difficulty === 'hard' ? 4 : difficulty === 'medium' ? 3 : 2;
+    const gained = difficulty === 'hard' ? 1 : difficulty === 'medium' ? 2 : 3;
     st.cp += gained;
     st.earnedTotal = (st.earnedTotal || 0) + gained;
     save(st);
@@ -522,6 +528,7 @@ window.RTS.TECH = (() => {
     awardMissionCP,
     awardSkirmishCP,
     getCurrentEpoch,
-    getBonuses
+    getBonuses,
+    getStarterCP
   };
 })();

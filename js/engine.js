@@ -481,7 +481,12 @@ window.RTS.ENGINE = (() => {
       const curEp = TECH.getCurrentEpoch(st);
 
       const cpEl = document.getElementById('tech-cp-val');
-      if (cpEl) cpEl.textContent = `${st.cp} CP`;
+      if (cpEl) {
+        const diff = this.menuCampDiff || 'easy';
+        const starterHint = (TECH && TECH.getStarterCP && (st.earnedTotal || 0) === 0 && st.unlocked.length <= 2)
+          ? ` (start: ${TECH.getStarterCP(diff)})` : '';
+        cpEl.textContent = `${st.cp} CP${starterHint}`;
+      }
       const epEl = document.getElementById('tech-epoch-label');
       if (epEl) epEl.textContent = (I18N.lang === 'de' ? 'Epoche ' : I18N.lang === 'en' ? 'Epoch ' : 'Aktivna Epoha ') + curEp;
 
@@ -786,7 +791,8 @@ window.RTS.ENGINE = (() => {
       this.capturedArmorUnlocked = true;
 
       const techB = TECH ? TECH.getBonuses() : { startCrBonus: 0 };
-      const startCr = Math.max(1500, (opts.credits || 6000) + this.diffCfg.bonusCr + techB.startCrBonus);
+      const diffFloorSk = this.difficulty === 'hard' ? 1800 : this.difficulty === 'medium' ? 2400 : 3200;
+      const startCr = Math.max(diffFloorSk, (opts.credits || 6000) + this.diffCfg.bonusCr + techB.startCrBonus);
       this.credits[this.playerFaction] = startCr;
       this.credits[this.enemyFaction] = Math.max(4000, opts.credits || 6000);
 
@@ -821,7 +827,8 @@ window.RTS.ENGINE = (() => {
 
       const isStealth = Boolean(bm.isStealth || !bm.pBuilds || bm.pBuilds.length === 0);
       const techB = TECH ? TECH.getBonuses() : { startCrBonus: 0 };
-      this.credits[this.playerFaction] = isStealth ? 0 : Math.max(2500, bm.credits + this.diffCfg.bonusCr + techB.startCrBonus);
+      const diffFloorMs = this.difficulty === 'hard' ? 2000 : this.difficulty === 'medium' ? 2600 : 3500;
+      this.credits[this.playerFaction] = isStealth ? 0 : Math.max(diffFloorMs, bm.credits + this.diffCfg.bonusCr + techB.startCrBonus);
       const eMult = bm.eCreditMult != null ? bm.eCreditMult : 0.7;
       this.credits[this.enemyFaction] = isStealth ? 0 : Math.round(bm.credits * eMult);
 
@@ -2182,6 +2189,9 @@ window.RTS.ENGINE = (() => {
     _canHit(weapon, target) {
       if (!weapon || !target || target.dead) return false;
       const tAir = Boolean(target.isAir || (target.def && target.def.isAir));
+      if (tAir && (Number(this.battleEpoch) || 1) <= 2 && weapon.target === 'ground') {
+        return true; // U ranim epohama pješadija i bunkeri mogu uzvratiti niskoletećim helikopterima
+      }
       if (weapon.target === 'air' && !tAir) return false;
       if (weapon.target === 'ground' && tAir) return false;
       return true;
@@ -2750,7 +2760,7 @@ window.RTS.ENGINE = (() => {
           if (this.hasReqs(f, ['depot'])) pool.push('tank_heavy', this.difficulty === 'hard' ? 'tank_heavy' : 'tank_med');
           if (this.hasReqs(f, ['radar'])) pool.push('vbr', 'sniper');
           if (this.hasReqs(f, ['aabattery'])) pool.push('aa_veh');
-          if (this.hasReqs(f, ['airfield'])) pool.push('heli_attack', 'jet_fighter');
+          if (this.hasReqs(f, ['airfield']) && (Number(this.battleEpoch) || 1) >= 4) pool.push('heli_attack', 'jet_fighter');
           if (this.hasReqs(f, ['tech'])) pool.push('howitzer', 'jet_bomber', 'commando');
           const pick = pool[Math.floor(Math.random() * pool.length)];
           if (!this.trainUnit(pick, f)) {
@@ -2801,14 +2811,20 @@ window.RTS.ENGINE = (() => {
           || this.units.find(u => !u.dead && u.faction === this.playerFaction);
         if (!target) return;
 
-        const phaseMult = progress < 0.25 ? 0.85 : progress < 0.65 ? 1.15 : 1.45;
-        const diffCount = this.difficulty === 'hard' ? 6 : this.difficulty === 'medium' ? 4 : 3;
+        const phaseMult = progress < 0.25 ? 0.80 : progress < 0.65 ? 1.05 : 1.30;
+        const diffCount = this.difficulty === 'hard' ? 5 : this.difficulty === 'medium' ? 3 : 2;
         const waveSpawnCount = Math.max(2, Math.round(diffCount * phaseMult));
-        const pool = progress < 0.3
-          ? ['rifle', 'at', 'apc', 'scout']
-          : progress < 0.7
-            ? ['tank_med', 'apc', 'at', 'vbr']
-            : ['tank_heavy', 'tank_med', 'vbr', 'howitzer'];
+        const ep = Number(this.battleEpoch) || 1;
+        let pool;
+        if (ep <= 1) {
+          pool = ['rifle', 'scout', 'rifle'];
+        } else if (ep === 2) {
+          pool = progress < 0.5 ? ['rifle', 'at', 'apc', 'scout'] : ['tank_med', 'apc', 'at'];
+        } else if (ep === 3) {
+          pool = progress < 0.5 ? ['tank_med', 'apc', 'at', 'vbr'] : ['tank_heavy', 'vbr', 'tank_med'];
+        } else {
+          pool = progress < 0.35 ? ['tank_med', 'apc', 'vbr'] : ['tank_heavy', 'vbr', 'howitzer', 'heli_attack'];
+        }
 
         const origin = (this.map && this.map.enemySpawn) || { x: 70, z: -70 };
         const spawned = [];
@@ -3071,7 +3087,11 @@ window.RTS.ENGINE = (() => {
         stars = this.stats.lost <= 3 ? 3 : this.stats.lost <= 10 ? 2 : 1;
         if (this.mode === 'campaign' && this.mission) {
           this.saveMissionStar(this.mission.id, stars);
-          if (TECH) gainedCP = TECH.awardMissionCP(this.mission.id, stars);
+          if (TECH) {
+            const baseCP = TECH.awardMissionCP(this.mission.id, stars);
+            const dMult = this.difficulty === 'hard' ? 0.65 : this.difficulty === 'medium' ? 0.85 : 1.0;
+            gainedCP = Math.max(1, Math.round(baseCP * dMult));
+          }
         } else if (TECH) {
           gainedCP = TECH.awardSkirmishCP(this.difficulty);
         }

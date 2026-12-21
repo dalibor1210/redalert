@@ -650,6 +650,36 @@ window.RTS.MODELS3D = {
         g.add(turret);
         g.userData.turret = turret;
         radius = 2.4; hpH = 3.8;
+      } else if (typeId === 'patria') {
+        // Patria AMV 8x8 oklopnjak s daljinski upravljanom stanicom
+        addBox(2.35, 1.05, 4.4, prim, 0, 1.05, 0);
+        addBox(2.15, 0.45, 1.3, dark, 0, 1.12, 2.25); // zakošeni prednji oklop
+        for (const sx of [-1.2, 1.2]) {
+          for (const sz of [-1.5, -0.5, 0.5, 1.5]) {
+            const w = addCyl(0.45, 0.45, 0.32, 10, M.darkSteel, sx, 0.45, sz);
+            w.rotation.z = Math.PI / 2;
+          }
+        }
+        const turret = new THREE.Group();
+        turret.position.set(0, 1.62, 0.2);
+        addBox(0.95, 0.45, 1.1, dark, 0, 0.22, 0, turret);
+        const gun = addCyl(0.07, 0.08, 1.9, 8, M.steel, 0, 0.28, 1.1, turret);
+        gun.rotation.x = Math.PI / 2;
+        g.add(turret);
+        g.userData.turret = turret;
+        radius = 2.4; hpH = 3.6;
+      } else if (typeId === 'pzh2000') {
+        // Samohodna haubica PzH 2000 (155mm)
+        addTracks(4.9, 1.55);
+        addBox(2.75, 0.95, 4.7, prim, 0, 0.92, 0);
+        const turret = new THREE.Group();
+        turret.position.set(0, 1.45, -0.55);
+        addBox(2.25, 0.95, 2.6, dark, 0, 0.48, 0, turret);
+        const barrel = addCyl(0.11, 0.14, 4.4, 8, M.steel, 0, 0.65, 2.4, turret);
+        barrel.rotation.x = Math.PI * 0.42;
+        g.add(turret);
+        g.userData.turret = turret;
+        radius = 2.9; hpH = 4.4;
       } else if (typeId === 'tank_med' || typeId === 'tank_heavy') {
         const heavy = typeId === 'tank_heavy';
         const s = heavy ? 1.18 : 1.0;
@@ -699,6 +729,55 @@ window.RTS.MODELS3D = {
     }
 
     if (def.airType === 'heli') {
+      if (typeId === 'uav_drone') {
+        // Taktički dron / UAV (bijelo-sivi, široka krila, dvostruki rep)
+        addBox(0.55, 0.32, 2.6, M.white, 0, 0.6, 0);
+        addBox(4.8, 0.1, 0.55, M.white, 0, 0.65, 0.1);
+        addBox(0.12, 0.12, 1.8, M.darkSteel, -0.75, 0.62, -1.2);
+        addBox(0.12, 0.12, 1.8, M.darkSteel,  0.75, 0.62, -1.2);
+        addBox(1.6, 0.1, 0.35, trim, 0, 0.65, -2.05);
+        const cam = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 8), M.darkSteel);
+        cam.position.set(0, 0.36, 0.95);
+        g.add(cam);
+        this._attachOverlays(g, 1.8, 2.2, faction);
+        return g;
+      }
+      if (typeId === 'kiowa') {
+        // OH-58D Kiowa Warrior s prepoznatljivom MMS kupolom iznad rotora
+        addBox(1.1, 1.05, 3.2, dark, 0, 0.95, 0);
+        addBox(1.0, 0.72, 1.15, M.glass, 0, 1.0, 1.5);
+        addBox(0.32, 0.38, 3.1, prim, 0, 1.1, -2.8);
+        addBox(2.4, 0.16, 0.55, dark, 0, 0.8, 0.2);
+        addCyl(0.16, 0.16, 1.0, 8, M.gold, -1.1, 0.65, 0.3).rotation.x = Math.PI / 2;
+        addCyl(0.16, 0.16, 1.0, 8, M.gold,  1.1, 0.65, 0.3).rotation.x = Math.PI / 2;
+        const rotor = new THREE.Group();
+        rotor.position.set(0, 1.75, 0.1);
+        addBox(5.4, 0.07, 0.24, M.darkSteel, 0, 0, 0, rotor);
+        addBox(0.24, 0.07, 5.4, M.darkSteel, 0, 0, 0, rotor);
+        const mms = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 8), M.white);
+        mms.position.set(0, 0.35, 0);
+        rotor.add(mms);
+        g.add(rotor);
+        g.userData.rotor = rotor;
+        this._attachOverlays(g, 2.4, 3.6, faction);
+        return g;
+      }
+      if (typeId === 'blackhawk') {
+        // UH-60M Black Hawk — široki niski profil, bočni nosači
+        addBox(1.85, 1.18, 4.9, dark, 0, 1.0, 0);
+        addBox(1.65, 0.78, 1.35, M.glass, 0, 1.02, 2.2);
+        addBox(0.42, 0.48, 3.9, dark, 0, 1.18, -3.9);
+        addBox(0.18, 1.25, 0.85, trim, 0, 1.65, -5.5);
+        addBox(3.6, 0.2, 0.75, prim, 0, 0.95, 0.5);
+        const rotor = new THREE.Group();
+        rotor.position.set(0, 1.85, 0.2);
+        addBox(6.8, 0.08, 0.28, M.darkSteel, 0, 0, 0, rotor);
+        addBox(0.28, 0.08, 6.8, M.darkSteel, 0, 0, 0, rotor);
+        g.add(rotor);
+        g.userData.rotor = rotor;
+        this._attachOverlays(g, 3.0, 4.0, faction);
+        return g;
+      }
       const heavy = typeId === 'heli_attack';
       const s = heavy ? 1.2 : 0.92;
       addBox(1.4 * s, 1.25 * s, 4.0 * s, prim, 0, 1.0, 0);

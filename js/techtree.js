@@ -171,11 +171,23 @@ window.RTS.TECH = (() => {
     heli_scout: 3,
     heli_attack: 4,
     jet_fighter: 3,
-    jet_bomber: 4
+    jet_bomber: 4,
+    patria: 6,
+    pzh2000: 6,
+    kiowa: 6,
+    blackhawk: 6,
+    rafale: 6,
+    uav_drone: 6
   };
 
   function getEpochGate(kind, typeId, battleEpoch, capturedArmorUnlocked, mode = 'campaign', hasExistingBuilding = false) {
-    if (mode !== 'campaign') return { allowed: true, reason: '' };
+    if (mode !== 'campaign') {
+      const minEpSk = kind === 'unit' ? (UNIT_MIN_EPOCH[typeId] || 1) : 1;
+      if (minEpSk === 6 && (Number(battleEpoch) || 1) < 6) {
+        return { allowed: false, reason: 'Epoha 6' };
+      }
+      return { allowed: true, reason: '' };
+    }
     const ep = Number(battleEpoch) || 1;
     const minEp = kind === 'building' ? (BUILDING_MIN_EPOCH[typeId] || 1) : (UNIT_MIN_EPOCH[typeId] || 1);
 
@@ -183,85 +195,7 @@ window.RTS.TECH = (() => {
     if (hasExistingBuilding) return { allowed: true, reason: '' };
 
     if (ep < minEp) {
-    
-  // Faza 3: Aktivne doktrine koje se pojavljuju u tabu POTPORA tijekom bitke
-  const ACTIVE_DOCTRINES = [
-    {
-      id: 'doc_evac',
-      reqNode: 'e1_vozila',
-      icon: '🚑',
-      name: { hr: 'Taktičko izvlačenje', de: 'Taktischer Rückzug', en: 'Tactical Evac' },
-      role: { hr: 'Liječi sve postrojbe (+35% HP) i ubrzava ih 12s', de: 'Heilt Einheiten (+35% HP) & +Tempo 12s', en: 'Heals all units (+35% HP) & +speed 12s' },
-      cooldown: 65,
-      duration: 12,
-      effect: 'evac'
-    },
-    {
-      id: 'doc_hold',
-      reqNode: 'e2_urbana',
-      icon: '🛡️',
-      name: { hr: 'Čvrsta obrana', de: 'Feste Verteidigung', en: 'Hold the Line' },
-      role: { hr: 'Smanjuje primljenu štetu za 40% na 15s', de: '-40% erlittener Schaden für 15s', en: '-40% incoming damage for 15s' },
-      cooldown: 80,
-      duration: 15,
-      effect: 'hold'
-    },
-    {
-      id: 'doc_raid',
-      reqNode: 'e3_komb',
-      icon: '⚡',
-      name: { hr: 'Brzi prepad', de: 'Blitzüberfall', en: 'Rapid Raid' },
-      role: { hr: '+35% brzine i +25% štete svim postrojbama 14s', de: '+35% Tempo & +25% Schaden für 14s', en: '+35% speed & +25% damage for 14s' },
-      cooldown: 85,
-      duration: 14,
-      effect: 'raid'
-    },
-    {
-      id: 'doc_pincer',
-      reqNode: 'e5_klijesta',
-      icon: '⚔️',
-      name: { hr: 'Kliješta (Proboj)', de: 'Zangenangriff', en: 'Pincer Breakthrough' },
-      role: { hr: '+40% brzine, +35% štete i +20% HP 16s', de: '+40% Tempo, +35% Schaden, +20% HP 16s', en: '+40% speed, +35% dmg & +20% HP 16s' },
-      cooldown: 110,
-      duration: 16,
-      effect: 'pincer'
-    },
-    {
-      id: 'doc_morale',
-      reqNode: 'e5_ed_bpl',
-      icon: '📡',
-      name: { hr: 'Slom morala (ED)', de: 'Moralbruch (EK)', en: 'Morale Shock (EW)' },
-      role: { hr: 'Ometa neprijatelja: -35% štete i brzine na 15s', de: 'Stört Feind: -35% Schaden & Tempo 15s', en: 'Jams enemy: -35% dmg & speed for 15s' },
-      cooldown: 105,
-      duration: 15,
-      effect: 'morale'
-    }
-  ];
-
-  // Cijena napredovanja u sljedeću epohu unutar Brze bitke (Skirmish)
-  const SKIRMISH_EPOCH_COSTS = {
-    2: 1800,
-    3: 2800,
-    4: 3800,
-    5: 5000,
-    6: 6500
-  };
-
-  function getUnlockedDoctrines(st = load()) {
-    return ACTIVE_DOCTRINES.filter(d => !d.reqNode || st.unlocked.includes(d.reqNode));
-  }
-
-  function getNextSkirmishEpochCost(curEpoch) {
-    const next = (Number(curEpoch) || 1) + 1;
-    if (next > 6) return null;
-    return { nextEpoch: next, cost: SKIRMISH_EPOCH_COSTS[next] || 4000 };
-  }
-
-  return {
-    ACTIVE_DOCTRINES,
-    SKIRMISH_EPOCH_COSTS,
-    getUnlockedDoctrines,
-    getNextSkirmishEpochCost, allowed: false, reason: `Epoha ${minEp}` };
+      return { allowed: false, reason: `Epoha ${minEp}` };
     }
 
     // U Epohi II tvornica oklopa i tenkovi traže Zapljenu (zauzimanje zgrade inženjercem ili čvor e2_zapljena)
@@ -430,7 +364,133 @@ window.RTS.TECH = (() => {
     };
   }
 
+
+  // Faza 3: Aktivne doktrine koje se pojavljuju u tabu POTPORA tijekom bitke
+  const ACTIVE_DOCTRINES = [
+    {
+      id: 'doc_evac',
+      reqNode: 'e1_vozila',
+      icon: '🚑',
+      name: { hr: 'Taktičko izvlačenje', de: 'Taktischer Rückzug', en: 'Tactical Evac' },
+      role: { hr: 'Liječi sve postrojbe (+35% HP) i ubrzava ih 12s', de: 'Heilt Einheiten (+35% HP) & +Tempo 12s', en: 'Heals all units (+35% HP) & +speed 12s' },
+      cooldown: 65,
+      duration: 12,
+      effect: 'evac'
+    },
+    {
+      id: 'doc_hold',
+      reqNode: 'e2_urbana',
+      icon: '🛡️',
+      name: { hr: 'Čvrsta obrana', de: 'Feste Verteidigung', en: 'Hold the Line' },
+      role: { hr: 'Smanjuje primljenu štetu za 40% na 15s', de: '-40% erlittener Schaden für 15s', en: '-40% incoming damage for 15s' },
+      cooldown: 80,
+      duration: 15,
+      effect: 'hold'
+    },
+    {
+      id: 'doc_raid',
+      reqNode: 'e3_komb',
+      icon: '⚡',
+      name: { hr: 'Brzi prepad', de: 'Blitzüberfall', en: 'Rapid Raid' },
+      role: { hr: '+35% brzine i +25% štete svim postrojbama 14s', de: '+35% Tempo & +25% Schaden für 14s', en: '+35% speed & +25% damage for 14s' },
+      cooldown: 85,
+      duration: 14,
+      effect: 'raid'
+    },
+    {
+      id: 'doc_pincer',
+      reqNode: 'e5_klijesta',
+      icon: '⚔️',
+      name: { hr: 'Kliješta (Proboj)', de: 'Zangenangriff', en: 'Pincer Breakthrough' },
+      role: { hr: '+40% brzine, +35% štete i +20% HP 16s', de: '+40% Tempo, +35% Schaden, +20% HP 16s', en: '+40% speed, +35% dmg & +20% HP 16s' },
+      cooldown: 110,
+      duration: 16,
+      effect: 'pincer'
+    },
+    {
+      id: 'doc_morale',
+      reqNode: 'e5_ed_bpl',
+      icon: '📡',
+      name: { hr: 'Slom morala (ED)', de: 'Moralbruch (EK)', en: 'Morale Shock (EW)' },
+      role: { hr: 'Ometa neprijatelja: -35% štete i brzine na 15s', de: 'Stört Feind: -35% Schaden & Tempo 15s', en: 'Jams enemy: -35% dmg & speed for 15s' },
+      cooldown: 105,
+      duration: 15,
+      effect: 'morale'
+    }
+  ];
+
+  // Cijena napredovanja u sljedeću epohu unutar Brze bitke (Skirmish)
+  const SKIRMISH_EPOCH_COSTS = {
+    2: 1800,
+    3: 2800,
+    4: 3800,
+    5: 5000,
+    6: 6500
+  };
+
+  function getUnlockedDoctrines(st = load()) {
+    return ACTIVE_DOCTRINES.filter(d => !d.reqNode || st.unlocked.includes(d.reqNode));
+  }
+
+  function getNextSkirmishEpochCost(curEpoch) {
+    const next = (Number(curEpoch) || 1) + 1;
+    if (next > 6) return null;
+    return { nextEpoch: next, cost: SKIRMISH_EPOCH_COSTS[next] || 4000 };
+  }
+
+  // Faza 4: Registracija Epoha VI (NATO) jedinica u window.RTS.DATA.UNITS
+  function registerEpoch6Units() {
+    if (!window.RTS || !window.RTS.DATA || !window.RTS.DATA.UNITS) return;
+    const U = window.RTS.DATA.UNITS;
+    const natoUnits = {
+      patria: {
+        id: 'patria', cat: 'vehicle', icon: '🚐', cost: 1150, hp: 480, speed: 12.5, sight: 28,
+        req: ['warfactory', 'tech'],
+        name: { hr: 'Patria AMV (VHS-2)', de: 'Patria AMV', en: 'Patria AMV IFV' },
+        weapon: { dmg: 38, range: 24, rof: 0.55, proj: 'autocannon', target: 'both', antiInf: 1.5, antiArmor: 1.1, antiAir: 0.9 }
+      },
+      pzh2000: {
+        id: 'pzh2000', cat: 'vehicle', icon: '🎯', cost: 1850, hp: 420, speed: 8.5, sight: 30,
+        req: ['warfactory', 'tech'],
+        name: { hr: 'PzH 2000 (155mm)', de: 'PzH 2000', en: 'PzH 2000 SPG' },
+        weapon: { dmg: 145, range: 52, rof: 2.6, proj: 'arty', splash: 8.5, target: 'ground', antiBuild: 1.5, antiArmor: 1.25 }
+      },
+      kiowa: {
+        id: 'kiowa', cat: 'air', isAir: true, airType: 'heli', icon: '🚁', cost: 1450, hp: 310, speed: 17, sight: 40,
+        req: ['airfield', 'tech'],
+        name: { hr: 'OH-58D Kiowa Warrior', de: 'OH-58D Kiowa', en: 'OH-58D Kiowa Warrior' },
+        weapon: { dmg: 52, range: 28, rof: 0.85, proj: 'missile', target: 'ground', antiArmor: 1.45, antiBuild: 1.1 }
+      },
+      blackhawk: {
+        id: 'blackhawk', cat: 'air', isAir: true, airType: 'heli', icon: '🦅', cost: 1750, hp: 520, speed: 15.5, sight: 34,
+        req: ['airfield', 'tech'],
+        name: { hr: 'UH-60M Black Hawk', de: 'UH-60M Black Hawk', en: 'UH-60M Black Hawk' },
+        weapon: { dmg: 42, range: 25, rof: 0.45, burst: 2, proj: 'autocannon', target: 'both', antiInf: 1.5, antiArmor: 1.1 }
+      },
+      rafale: {
+        id: 'rafale', cat: 'air', isAir: true, airType: 'jet', maxAmmo: 6, icon: '✈️', cost: 2400, hp: 460, speed: 30, sight: 42,
+        req: ['airfield', 'tech'],
+        name: { hr: 'Dassault Rafale', de: 'Dassault Rafale', en: 'Dassault Rafale' },
+        weapon: { dmg: 155, range: 36, rof: 0.55, proj: 'missile', splash: 6.5, target: 'both', antiAir: 1.6, antiArmor: 1.4, antiBuild: 1.45 }
+      },
+      uav_drone: {
+        id: 'uav_drone', cat: 'air', isAir: true, airType: 'heli', icon: '🛸', cost: 650, hp: 140, speed: 19, sight: 50,
+        req: ['airfield', 'radar'],
+        name: { hr: 'Taktički dron (UAV)', de: 'Taktische Drohne (UAV)', en: 'Tactical UAV Drone' },
+        weapon: { dmg: 24, range: 26, rof: 1.1, proj: 'missile', target: 'ground', antiArmor: 1.2, antiInf: 1.2 }
+      }
+    };
+    Object.keys(natoUnits).forEach(k => {
+      if (!U[k]) U[k] = natoUnits[k];
+    });
+  }
+
   return {
+    ACTIVE_DOCTRINES,
+    SKIRMISH_EPOCH_COSTS,
+    getUnlockedDoctrines,
+    getNextSkirmishEpochCost,
+    registerEpoch6Units,
     TECH_KEY,
     EPOCHS,
     NODES,

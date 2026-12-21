@@ -37,6 +37,12 @@ window.RTS.ENGINE = (() => {
     heli_scout: { hr: 'Izviđački heli • Brza potpora',         en: 'Recon heli • Fast support',         de: 'Aufklärungsheli • Schnelle Hilfe' },
     heli_attack:{ hr: 'Jurišni heli • Protiv oklopa',          en: 'Attack heli • Anti-armor',          de: 'Kampfheli • Gegen Panzer' },
     jet_fighter:{ hr: 'Lovac • Ruši neprijateljske avione',    en: 'Fighter • Air superiority',         de: 'Jäger • Lufthoheit' },
+    patria:     { hr: 'NATO 8×8 oklopnjak • Brz i svestran',      en: 'NATO 8x8 IFV • Fast & versatile',       de: 'NATO 8x8 Radpanzer • Schnell' },
+    pzh2000:    { hr: 'NATO 155mm haubica • Ogroman domet',       en: 'NATO 155mm SPG • Extreme range',        de: 'NATO 155mm Haubitze • Fernkampf' },
+    kiowa:      { hr: 'NATO izviđački/PO heli • Veliki vidokrug', en: 'NATO recon/AT heli • High vision',      de: 'NATO Aufklärungs-/Kampfheli' },
+    blackhawk:  { hr: 'NATO taktički heli • Snažna potpora',      en: 'NATO tactical heli • Heavy support',    de: 'NATO Mehrzweckheli • Unterstützung' },
+    rafale:     { hr: 'NATO lovac-bombarder • Zračna nadmoć',     en: 'NATO multirole jet • Air dominance',    de: 'NATO Mehrzweckjäger • Lufthoheit' },
+    uav_drone:  { hr: 'NATO UAV dron • Ogromna vidljivost',       en: 'NATO UAV drone • Huge sight radius',    de: 'NATO UAV Drohne • Aufklärung' },
     jet_bomber: { hr: 'Bombarder • Teški udari po bazama',     en: 'Bomber • Heavy base strikes',       de: 'Bomber • Schwere Basisschläge' },
     // Zgrade
     hq:         { hr: 'Glavna baza • Omogućuje gradnju',       en: 'Main base • Enables building',      de: 'Hauptbasis • Ermöglicht Bau' },
@@ -148,6 +154,7 @@ window.RTS.ENGINE = (() => {
     activeBuffs: { evac: 0, hold: 0, raid: 0, pincer: 0, morale: 0 },
 
     init() {
+      if (TECH && TECH.registerEpoch6Units) TECH.registerEpoch6Units();
       this._initThree();
       this._initMenuUI();
       this._initHudUI();
@@ -1578,22 +1585,7 @@ window.RTS.ENGINE = (() => {
           this.clearSelection();
           if (neutral.owner === this.playerFaction && neutral.garrison.length > 0) {
             this.selectedHouse = neutral;
-            const advBtn = document.getElementById('btn-advance-epoch');
-      if (advBtn) {
-        if (this.mode === 'skirmish' && TECH && TECH.getNextSkirmishEpochCost) {
-          const info = TECH.getNextSkirmishEpochCost(this.battleEpoch);
-          if (info) {
-            advBtn.classList.remove('hidden');
-            advBtn.textContent = `⬆ E${info.nextEpoch} (${info.cost}$)`;
-            advBtn.disabled = this.credits[f] < info.cost;
-          } else {
-            advBtn.classList.add('hidden');
-          }
-        } else {
-          advBtn.classList.add('hidden');
-        }
-      }
-      this._updateSelInfo();
+            this._updateSelInfo();
           }
           return;
         } else {
@@ -2955,6 +2947,21 @@ window.RTS.ENGINE = (() => {
         const m = Math.floor(this.surviveLeft / 60);
         const s = String(Math.floor(this.surviveLeft % 60)).padStart(2, '0');
         document.getElementById('hud-timer').textContent = `${String(m).padStart(2, '0')}:${s}`;
+      }
+      const advBtn = document.getElementById('btn-advance-epoch');
+      if (advBtn) {
+        if (this.mode === 'skirmish' && TECH && TECH.getNextSkirmishEpochCost) {
+          const info = TECH.getNextSkirmishEpochCost(this.battleEpoch);
+          if (info) {
+            advBtn.classList.remove('hidden');
+            advBtn.textContent = `⬆ E${info.nextEpoch} (${info.cost}$)`;
+            advBtn.disabled = this.credits[f] < info.cost;
+          } else {
+            advBtn.classList.add('hidden');
+          }
+        } else {
+          advBtn.classList.add('hidden');
+        }
       }
       this._updateSelInfo();
     },

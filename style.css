@@ -420,3 +420,6 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg);
   background: radial-gradient(circle at center, transparent 64%, rgba(4, 8, 14, 0.42) 100%);
   z-index: 10;
 }
+
+/* v34: Full landscape & mission overhaul */
+.mut-pill { letter-spacing: 0.3px; }

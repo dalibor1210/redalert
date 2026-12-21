@@ -85,7 +85,7 @@ window.RTS.ENGINE = (() => {
     mission: null,
     mapId: 'slavonia',
     difficulty: 'easy',
-    diffCfg: DATA.DIFFICULTY.easy,
+    diffCfg: (DATA.DIFFICULTY && DATA.DIFFICULTY.easy) || { bonusCr: 0, playerHpMult: 1, aiDmg: 1, aiBuildMult: 1, aiGraceSec: 14, oreMult: 1 },
     playerFaction: 'hv',
     enemyFaction: 'sv',
     fogEnabled: true,
@@ -205,6 +205,21 @@ window.RTS.ENGINE = (() => {
         this.camera.updateProjectionMatrix();
         this.renderer.setSize(window.innerWidth, window.innerHeight);
       });
+    },
+
+    _getDiffCfg(diff) {
+      const base = (DATA.DIFFICULTY && DATA.DIFFICULTY[diff]) || (DATA.DIFFICULTY && DATA.DIFFICULTY.hard) || {
+        bonusCr: 0, playerHpMult: 1, aiDmg: 1, aiBuildMult: 1, aiGraceSec: 14, oreMult: 1
+      };
+      const extra = {
+        easy:      { bonusCr: 400,   playerHpMult: 1.15, aiDmg: 0.80, aiBuildMult: 1.25, aiGraceSec: 16, oreMult: 0.72 },
+        medium:    { bonusCr: 0,     playerHpMult: 1.00, aiDmg: 1.05, aiBuildMult: 1.00, aiGraceSec: 14, oreMult: 0.55 },
+        hard:      { bonusCr: -400,  playerHpMult: 0.90, aiDmg: 1.30, aiBuildMult: 0.80, aiGraceSec: 12, oreMult: 0.42 },
+        brutal:    { bonusCr: -800,  playerHpMult: 0.82, aiDmg: 1.60, aiBuildMult: 0.65, aiGraceSec: 10, oreMult: 0.34 },
+        hell:      { bonusCr: -1200, playerHpMult: 0.75, aiDmg: 1.95, aiBuildMult: 0.52, aiGraceSec: 8,  oreMult: 0.28 },
+        nightmare: { bonusCr: -1500, playerHpMult: 0.68, aiDmg: 2.35, aiBuildMult: 0.40, aiGraceSec: 6,  oreMult: 0.24 }
+      };
+      return Object.assign({}, base, extra[diff] || {});
     },
 
     getHeight(x, z) {
@@ -783,7 +798,7 @@ window.RTS.ENGINE = (() => {
       this.playerFaction = opts.faction || 'hv';
       this.enemyFaction = this.playerFaction === 'hv' ? 'sv' : 'hv';
       this.difficulty = opts.difficulty || 'easy';
-      this.diffCfg = DATA.DIFFICULTY[this.difficulty] || DATA.DIFFICULTY.easy;
+      this.diffCfg = this._getDiffCfg(this.difficulty);
       this.mapId = opts.mapId || 'slavonia';
       this.fogEnabled = opts.fog !== false;
       this.surviveLeft = 0;
@@ -791,7 +806,7 @@ window.RTS.ENGINE = (() => {
       this.capturedArmorUnlocked = true;
 
       const techB = TECH ? TECH.getBonuses() : { startCrBonus: 0 };
-      const diffFloorSk = this.difficulty === 'hard' ? 1800 : this.difficulty === 'medium' ? 2400 : 3200;
+      const diffFloorSk = ({ easy: 2200, medium: 1700, hard: 1300, brutal: 1050, hell: 900, nightmare: 800 })[this.difficulty] || 1500;
       const startCr = Math.max(diffFloorSk, (opts.credits || 6000) + this.diffCfg.bonusCr + techB.startCrBonus);
       this.credits[this.playerFaction] = startCr;
       this.credits[this.enemyFaction] = Math.max(4000, opts.credits || 6000);
@@ -816,7 +831,7 @@ window.RTS.ENGINE = (() => {
       this.playerFaction = bm.faction;
       this.enemyFaction = bm.enemyFaction;
       this.difficulty = diff || 'easy';
-      this.diffCfg = DATA.DIFFICULTY[this.difficulty] || DATA.DIFFICULTY.easy;
+      this.diffCfg = this._getDiffCfg(this.difficulty);
       this.mapId = bm.map;
       this.fogEnabled = true;
       this.surviveLeft = bm.objType === 'survive' ? (bm.surviveSec || 210) : 0;
@@ -827,7 +842,7 @@ window.RTS.ENGINE = (() => {
 
       const isStealth = Boolean(bm.isStealth || !bm.pBuilds || bm.pBuilds.length === 0);
       const techB = TECH ? TECH.getBonuses() : { startCrBonus: 0 };
-      const diffFloorMs = this.difficulty === 'hard' ? 2000 : this.difficulty === 'medium' ? 2600 : 3500;
+      const diffFloorMs = ({ easy: 2400, medium: 1850, hard: 1450, brutal: 1150, hell: 950, nightmare: 850 })[this.difficulty] || 1600;
       this.credits[this.playerFaction] = isStealth ? 0 : Math.max(diffFloorMs, bm.credits + this.diffCfg.bonusCr + techB.startCrBonus);
       const eMult = bm.eCreditMult != null ? bm.eCreditMult : 0.7;
       this.credits[this.enemyFaction] = isStealth ? 0 : Math.round(bm.credits * eMult);
@@ -2003,7 +2018,7 @@ window.RTS.ENGINE = (() => {
         if (!ore) return;
         const d = Math.hypot(ore.x - u.x, ore.z - u.z);
         if (d < 8.5) {
-          const take = Math.min(cap - u.cargo, ore.amount, 140 * dt);
+          const take = Math.min(cap - u.cargo, ore.amount, 65 * dt);
           u.cargo += take;
           ore.amount -= take;
           // Smanji kristale kad se polje troši
@@ -2852,7 +2867,8 @@ window.RTS.ENGINE = (() => {
         });
 
         const waveNum = Math.min(8, Math.max(1, Math.floor(progress * 7) + 1));
-        this.credits[this.playerFaction] += this.difficulty === 'easy' ? 650 : 400;
+        const waveBonus = ({ easy: 240, medium: 140, hard: 80, brutal: 40, hell: 0, nightmare: 0 })[this.difficulty] || 0;
+        this.credits[this.playerFaction] += waveBonus;
         AUDIO.eva(
           I18N.lang === 'en'
             ? `Wave ${waveNum} incoming — rebuild & hold!`
@@ -3061,7 +3077,7 @@ window.RTS.ENGINE = (() => {
       if (!this.mission || this.mission.objType === 'destroy_hq') {
         won = !eBuilds.some(b => b.typeId === 'hq') || eBuilds.length === 0;
       } else if (this.mission.objType === 'destroy_all') {
-        won = eBuilds.length === 0 && eUnits.length === 0;
+        won = eBuilds.length === 0 && eUnits.length <= 2;
       } else if (this.mission.objType === 'survive') {
         won = this.surviveLeft <= 0 && pHQ;
       } else if (this.mission.objType === 'capture_oil') {
@@ -3089,7 +3105,7 @@ window.RTS.ENGINE = (() => {
           this.saveMissionStar(this.mission.id, stars);
           if (TECH) {
             const baseCP = TECH.awardMissionCP(this.mission.id, stars);
-            const dMult = this.difficulty === 'hard' ? 0.65 : this.difficulty === 'medium' ? 0.85 : 1.0;
+            const dMult = ({ easy: 1.0, medium: 0.85, hard: 0.65, brutal: 0.55, hell: 0.45, nightmare: 0.40 })[this.difficulty] ?? 0.65;
             gainedCP = Math.max(1, Math.round(baseCP * dMult));
           }
         } else if (TECH) {
@@ -3183,7 +3199,7 @@ window.RTS.ENGINE = (() => {
       this.mission = s.missionId ? MISSIONS.getById(s.missionId) : null;
       this.mapId = s.mapId || 'slavonia';
       this.difficulty = s.difficulty || 'easy';
-      this.diffCfg = DATA.DIFFICULTY[this.difficulty] || DATA.DIFFICULTY.easy;
+      this.diffCfg = this._getDiffCfg(this.difficulty);
       this.playerFaction = s.playerFaction || 'hv';
       this.enemyFaction = s.enemyFaction || 'sv';
       this.fogEnabled = s.fogEnabled !== false;

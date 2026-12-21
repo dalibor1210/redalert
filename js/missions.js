@@ -256,9 +256,12 @@ window.RTS.MISSIONS = (() => {
 
 
   const DIFF_BALANCE = {
-    easy:   { pCreditMult: 1.25, eCreditMult: 0.75, eAggroMult: 0.82, eBuildCap: 0.80, eUnitMult: 0.80, waveIntervalMult: 1.30, aiTickMult: 1.35, aiIncome: 95 },
-    medium: { pCreditMult: 1.00, eCreditMult: 1.05, eAggroMult: 1.02, eBuildCap: 1.00, eUnitMult: 1.15, waveIntervalMult: 1.00, aiTickMult: 1.00, aiIncome: 145 },
-    hard:   { pCreditMult: 0.85, eCreditMult: 1.35, eAggroMult: 1.24, eBuildCap: 1.00, eUnitMult: 1.50, waveIntervalMult: 0.76, aiTickMult: 0.76, aiIncome: 210 }
+    easy:      { pCreditMult: 1.00, eCreditMult: 0.75, eAggroMult: 0.85, eBuildCap: 0.80, eUnitMult: 0.85, waveIntervalMult: 1.25, aiTickMult: 1.30, aiIncome: 85 },
+    medium:    { pCreditMult: 0.75, eCreditMult: 1.05, eAggroMult: 1.05, eBuildCap: 1.00, eUnitMult: 1.15, waveIntervalMult: 1.00, aiTickMult: 1.00, aiIncome: 120 },
+    hard:      { pCreditMult: 0.58, eCreditMult: 1.35, eAggroMult: 1.25, eBuildCap: 1.00, eUnitMult: 1.45, waveIntervalMult: 0.78, aiTickMult: 0.78, aiIncome: 165 },
+    brutal:    { pCreditMult: 0.45, eCreditMult: 1.65, eAggroMult: 1.45, eBuildCap: 1.00, eUnitMult: 1.75, waveIntervalMult: 0.62, aiTickMult: 0.62, aiIncome: 220 },
+    hell:      { pCreditMult: 0.35, eCreditMult: 2.00, eAggroMult: 1.68, eBuildCap: 1.00, eUnitMult: 2.05, waveIntervalMult: 0.50, aiTickMult: 0.50, aiIncome: 280 },
+    nightmare: { pCreditMult: 0.28, eCreditMult: 2.40, eAggroMult: 1.95, eBuildCap: 1.00, eUnitMult: 2.40, waveIntervalMult: 0.40, aiTickMult: 0.40, aiIncome: 360 }
   };
 
   function forDifficulty(mission, diff = 'easy') {

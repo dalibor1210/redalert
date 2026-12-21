@@ -343,7 +343,8 @@ window.RTS.TECH = (() => {
 
   function awardSkirmishCP(difficulty = 'easy') {
     const st = load();
-    const gained = difficulty === 'hard' ? 1 : difficulty === 'medium' ? 2 : 3;
+    const map = { easy: 3, medium: 2, hard: 1, brutal: 1, hell: 1, nightmare: 1 };
+    const gained = map[difficulty] || 1;
     st.cp += gained;
     st.earnedTotal = (st.earnedTotal || 0) + gained;
     save(st);

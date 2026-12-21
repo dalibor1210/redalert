@@ -534,18 +534,26 @@ window.RTS.MAPS = {
         const bx = (b.u - cv) * Math.SQRT1_2;
         const bz = (b.u + cv) * Math.SQRT1_2;
         const bg = new THREE.Group();
-        bg.position.set(bx, 0.55, bz);
-        bg.rotation.y = Math.PI / 4;
+        bg.position.set(bx, 0.65, bz);
+        bg.rotation.y = -Math.PI / 4;
 
-        const deck = new THREE.Mesh(new THREE.BoxGeometry(b.halfW * 2, 0.55, b.halfL * 2), deckMat);
+        const deck = new THREE.Mesh(new THREE.BoxGeometry(b.halfW * 2.1, 0.65, b.halfL * 2.4), deckMat);
         deck.receiveShadow = true;
         deck.castShadow = true;
         bg.add(deck);
 
-        // Središnja isprekidana crta na mostu
-        for (let z = -b.halfL + 3; z < b.halfL - 2; z += 4.5) {
-          const st = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.05, 2.2), stripeMat);
-          st.position.set(0, 0.3, z);
+        // Pristupne ceste na obje obale poravnate s osi mosta
+        const approachMat = new THREE.MeshStandardMaterial({ color: 0x3b4046, roughness: 0.94 });
+        const appRoad = new THREE.Mesh(new THREE.PlaneGeometry(b.halfW * 1.4, 24), approachMat);
+        appRoad.rotation.x = -Math.PI / 2;
+        appRoad.position.set(0, -0.52, 0);
+        appRoad.receiveShadow = true;
+        bg.add(appRoad);
+
+        // Središnja isprekidana crta duž mosta
+        for (let z = -b.halfL - 4; z < b.halfL + 4; z += 4.5) {
+          const st = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.06, 2.2), stripeMat);
+          st.position.set(0, 0.35, z);
           bg.add(st);
         }
 

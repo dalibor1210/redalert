@@ -9,10 +9,10 @@ window.RTS.MISSIONS = (() => {
       map: 'plitvice', faction: 'hv', enemyFaction: 'sv', baseCredits: 4200, aiAggro: 0.62,
       subs: [
         { sub: '1.1', map: 'plitvice', name: { hr: 'Uvodna izvidnica', de: 'Aufklärung', en: 'Reconnaissance' }, objType: 'commando', pBuilds: [], pUnits: ['commando','sniper','rifle','rifle','at','medic','scout'], eBuilds: ['hq','power','bunker'], eUnits: ['rifle','scout'] },
-        { sub: '1.2', map: 'lika', name: { hr: 'Pokret kolone', de: 'Kolonnenmarsch', en: 'Column Movement' }, objType: 'destroy_hq', pBuilds: ['hq','power','barracks'], pUnits: ['apc','rifle','rifle','at','medic'], eBuilds: ['hq','power','barracks','bunker'], eUnits: ['rifle','at','scout'] },
-        { sub: '1.3', map: 'plitvice', name: { hr: 'Zasjeda na prilazu', de: 'Hinterhalt am Zugang', en: 'Approach Ambush' }, objType: 'survive', surviveSec: 150, pBuilds: ['hq','power','barracks','bunker'], pUnits: ['rifle','rifle','at','sniper','medic'], eBuilds: ['hq','power','barracks'], eUnits: ['rifle','rifle','apc'] },
+        { sub: '1.2', map: 'slavonia', name: { hr: 'Pokret kolone', de: 'Kolonnenmarsch', en: 'Column Movement' }, objType: 'destroy_hq', pBuilds: ['hq','power','barracks'], pUnits: ['apc','rifle','rifle','at','medic'], eBuilds: ['hq','power','barracks','bunker'], eUnits: ['rifle','at','scout'] },
+        { sub: '1.3', map: 'dinara', name: { hr: 'Zasjeda na prilazu', de: 'Hinterhalt am Zugang', en: 'Approach Ambush' }, objType: 'survive', surviveSec: 135, pBuilds: ['hq','power','barracks','bunker'], pUnits: ['rifle','rifle','at','sniper','medic'], eBuilds: ['hq','power','barracks'], eUnits: ['rifle','rifle','apc'] },
         { sub: '1.4', map: 'night', name: { hr: 'Čišćenje kompleksa', de: 'Komplex räumen', en: 'Clear Complex' }, objType: 'destroy_all', pBuilds: ['hq','power','refinery','barracks'], pUnits: ['commando','rifle','rifle','flamer','medic'], eBuilds: ['hq','power','barracks','bunker','bunker'], eUnits: ['rifle','rifle','at','apc'] },
-        { sub: '1.5', map: 'plitvice', name: { hr: 'Održavanje zone', de: 'Zone halten', en: 'Hold the Zone' }, objType: 'survive', surviveSec: 180, pBuilds: ['hq','power','barracks','bunker','bunker'], pUnits: ['rifle','rifle','at','aa_inf','medic'], eBuilds: ['hq','power','barracks','warfactory'], eUnits: ['rifle','apc','tank_med'] }
+        { sub: '1.5', map: 'adriatic', name: { hr: 'Održavanje zone', de: 'Zone halten', en: 'Hold the Zone' }, objType: 'survive', surviveSec: 160, pBuilds: ['hq','power','barracks','bunker','bunker'], pUnits: ['rifle','rifle','at','aa_inf','medic'], eBuilds: ['hq','power','barracks','warfactory'], eUnits: ['rifle','apc','tank_med'] }
       ]
     },
     {

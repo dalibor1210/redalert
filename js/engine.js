@@ -129,6 +129,8 @@ window.RTS.ENGINE = (() => {
     stats: { kills: 0, lost: 0, built: 0 },
     surviveLeft: 0,
     endShown: false,
+    eventTimer: 26,
+    eventCount: 0,
 
     // Menu state
     menuCampFaction: 'hv',
@@ -615,6 +617,8 @@ window.RTS.ENGINE = (() => {
       this.time = 0;
       this.nextId = 1;
       this.endShown = false;
+      this.eventTimer = 26;
+      this.eventCount = 0;
       this.paused = false;
       this.stats = { kills: 0, lost: 0, built: 0 };
       this.fogGrid.fill(0);
@@ -1559,6 +1563,7 @@ window.RTS.ENGINE = (() => {
         this._updateEffects(dt);
         this._updateCrates(dt);
         this._updateNeutrals(dt);
+        this._updateDynamicEvents(dt);
         this._updateAI(dt);
 
         this.fogTimer -= dt;
@@ -2298,6 +2303,61 @@ window.RTS.ENGINE = (() => {
     // =========================================================
     // PAMETNI NEPRIJATELJSKI AI
     // =========================================================
+    _updateDynamicEvents(dt) {
+      this.eventTimer -= dt;
+      if (this.eventTimer > 0) return;
+      this.eventCount++;
+      this.eventTimer = this.difficulty === 'hard' ? 24 : this.difficulty === 'medium' ? 30 : 38;
+
+      const isStealth = Boolean(this.mission && (this.mission.isStealth || !this.mission.pBuilds || this.mission.pBuilds.length === 0));
+      const pAnchor = this.buildings.find(b => !b.dead && b.faction === this.playerFaction)
+        || this.units.find(u => !u.dead && u.faction === this.playerFaction);
+      const eAnchor = this.buildings.find(b => !b.dead && b.faction === this.enemyFaction)
+        || this.units.find(u => !u.dead && u.faction === this.enemyFaction);
+      if (!pAnchor || !eAnchor) return;
+
+      const roll = this.eventCount % 3;
+      if (roll === 1) {
+        // Saveznička opskrba / pojačanje (uvijek pomaže da igrač može probiti)
+        this.credits[this.playerFaction] += this.difficulty === 'easy' ? 750 : 450;
+        const reinType = isStealth ? 'medic' : (this.eventCount % 6 === 1 ? 'apc' : 'at');
+        const rx = Math.max(-92, Math.min(92, pAnchor.x + (Math.random() - 0.5) * 14));
+        const rz = Math.max(-92, Math.min(92, pAnchor.z + (Math.random() - 0.5) * 14));
+        if (this.map && this.map.isPassable(rx, rz, false)) {
+          this.spawnUnit(reinType, this.playerFaction, rx, rz);
+        }
+        AUDIO.eva(I18N.lang === 'en' ? 'Supply drop & reinforcements!' : 'Stiže opskrba i pojačanje!', true);
+      } else if (roll === 2) {
+        // Bočni neprijateljski prepad (skaliran po težini)
+        const count = this.difficulty === 'hard' ? 3 : this.difficulty === 'medium' ? 2 : 1;
+        const pool = isStealth ? ['rifle', 'scout'] : ['rifle', 'at', 'apc'];
+        for (let i = 0; i < count; i++) {
+          const t = pool[Math.floor(Math.random() * pool.length)];
+          const sx = Math.max(-92, Math.min(92, eAnchor.x + (Math.random() - 0.5) * 18));
+          const sz = Math.max(-92, Math.min(92, eAnchor.z + (Math.random() - 0.5) * 18));
+          if (this.map && this.map.isPassable(sx, sz, false)) {
+            const u = this.spawnUnit(t, this.enemyFaction, sx, sz);
+            if (u) {
+              u.attackTarget = pAnchor;
+              u.moveTarget = { x: pAnchor.x, z: pAnchor.z };
+            }
+          }
+        }
+        AUDIO.eva(I18N.lang === 'en' ? 'Flank raid detected!' : 'Ubačeni bočni prepad!', true);
+      } else {
+        // Zračni / topnički pritisak na srednjoj i teškoj težini
+        if (this.difficulty !== 'easy' && AIR && AIR.launchSupport) {
+          const tx = pAnchor.x + (Math.random() - 0.5) * 26;
+          const tz = pAnchor.z + (Math.random() - 0.5) * 26;
+          AIR.launchSupport('artillery', this.enemyFaction, tx, tz, this);
+          AUDIO.eva(I18N.lang === 'en' ? 'Incoming artillery!' : 'Dolazi topnički baraž!', true);
+        } else {
+          this.credits[this.playerFaction] += 400;
+          AUDIO.eva('Dodatni krediti za logistiku (+400$)', true);
+        }
+      }
+    },
+
     _updateAI(dt) {
       const f = this.enemyFaction;
       const aggro = this.mission ? this.mission.aiAggro : 1.0;

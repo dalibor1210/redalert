@@ -8,6 +8,21 @@ window.RTS.MODELS3D = {
     { x:  3.4, z:  2.4 }
   ],
 
+  createShockwave(radius = 4, color = 0xff9f1c) {
+    const geo = new THREE.RingGeometry(radius * 0.25, radius * 0.55, 28);
+    const mat = new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, transparent: true, opacity: 0.92, depthWrite: false });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.rotation.x = -Math.PI / 2;
+    return mesh;
+  },
+
+  createTracer(color = 0xffe680, length = 3.2) {
+    const geo = new THREE.CylinderGeometry(0.11, 0.04, length, 6);
+    geo.rotateX(Math.PI / 2);
+    const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.95 });
+    return new THREE.Mesh(geo, mat);
+  },
+
   FACTION_COLORS: {
     hv: { primary: 0x45633e, trim: 0x2c82c9, light: 0x5dade2, dark: 0x2a3b26, stripe: 0xe74c3c },
     sv: { primary: 0x555b3e, trim: 0xc0392b, light: 0xe74c3c, dark: 0x333827, stripe: 0xf1c40f }
@@ -19,7 +34,7 @@ window.RTS.MODELS3D = {
   _getTex(kind) {
     if (this._tex[kind]) return this._tex[kind];
     const c = document.createElement('canvas');
-    c.width = 128; c.height = 128;
+    c.width = 256; c.height = 256;
     const ctx = c.getContext('2d');
 
     if (kind === 'concrete') {

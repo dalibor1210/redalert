@@ -178,6 +178,10 @@ window.RTS.ENGINE = (() => {
       this.renderer.setSize(window.innerWidth, window.innerHeight);
       this.renderer.shadowMap.enabled = true;
       this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      if (THREE.ACESFilmicToneMapping !== undefined) {
+        this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        this.renderer.toneMappingExposure = 1.12;
+      }
 
       this.scene = new THREE.Scene();
       this.scene.background = new THREE.Color(0x0b1015);
@@ -190,7 +194,7 @@ window.RTS.ENGINE = (() => {
       this.sunLight = new THREE.DirectionalLight(0xfff5e0, 1.15);
       this.sunLight.position.set(75, 110, 55);
       this.sunLight.castShadow = true;
-      this.sunLight.shadow.mapSize.set(1024, 1024);
+      this.sunLight.shadow.mapSize.set(2048, 2048);
       const d = 120;
       this.sunLight.shadow.camera.left = -d;
       this.sunLight.shadow.camera.right = d;
@@ -874,9 +878,20 @@ window.RTS.ENGINE = (() => {
 
     _setupWorld() {
       this.map = MAPS.build(this.scene, this.mapId);
-      this.sunLight.color.setHex(this.map.def.sunColor || 0xfff5e0);
-      this.sunLight.intensity = this.map.def.sunInt || 1.15;
-      this.ambLight.intensity = this.map.def.ambInt || 0.58;
+      const muts = (this.mission && this.mission.mutators) || [];
+      const isNight = muts.includes('night') || this.mapId === 'night';
+      const isSnow = muts.includes('snow') || this.mapId === 'lika';
+      const hasFog = muts.includes('fog') || this.mapId === 'plitvice';
+
+      this.sunLight.color.setHex(isNight ? 0x7aa2ff : (isSnow ? 0xeaf4ff : (this.map.def.sunColor || 0xfff5e0)));
+      this.sunLight.intensity = isNight ? 0.55 : (this.map.def.sunInt || 1.25);
+      this.ambLight.intensity = isNight ? 0.34 : (isSnow ? 0.78 : (this.map.def.ambInt || 0.65));
+
+      const fogColor = isNight ? 0x0d1726 : (hasFog ? 0x9fb5c4 : (this.map.def.fog || 0x8eb8d6));
+      const fogNear = hasFog ? 58 : 120;
+      const fogFar = isNight ? 215 : (hasFog ? 250 : 340);
+      this.scene.background = new THREE.Color(isNight ? 0x070c14 : (this.map.def.sky || 0x7cb3de));
+      this.scene.fog = new THREE.Fog(fogColor, fogNear, fogFar);
     },
 
     _finalizeStart(objText) {
@@ -2546,12 +2561,19 @@ window.RTS.ENGINE = (() => {
     // =========================================================
     spawnExplosion(x, y, z, radius = 3.5, makeCrater = false) {
       const m = new THREE.Mesh(
-        new THREE.SphereGeometry(radius * 0.45, 10, 8),
-        new THREE.MeshBasicMaterial({ color: 0xff7b00, transparent: true, opacity: 0.95 })
+        new THREE.SphereGeometry(radius * 0.45, 14, 12),
+        new THREE.MeshBasicMaterial({ color: 0xff7b00, transparent: true, opacity: 0.96 })
       );
       m.position.set(x, y, z);
       this.scene.add(m);
-      this.effects.push({ kind: 'exp', mesh: m, life: 0.45, maxLife: 0.45 });
+      this.effects.push({ kind: 'exp', mesh: m, life: 0.48, maxLife: 0.48 });
+
+      if (MODELS.createShockwave) {
+        const sw = MODELS.createShockwave(radius * 1.15, radius >= 4 ? 0xffb703 : 0xff7b00);
+        sw.position.set(x, this.getHeight(x, z) + 0.25, z);
+        this.scene.add(sw);
+        this.effects.push({ kind: 'ring', mesh: sw, life: 0.55, maxLife: 0.55 });
+      }
 
       if (makeCrater && this.map && !this.map.isWater(x, z)) {
         const cr = MODELS.createCrater(Math.min(5, radius * 0.65));

@@ -898,10 +898,13 @@ window.RTS.MAPS = {
       isPassable,
       update(dt, time) {
         if (waterMesh) {
-          waterMesh.position.y = -0.52 + Math.sin(time * 1.8) * 0.06;
+          waterMesh.position.y = -0.52 + Math.sin(time * 1.8) * 0.08;
           if (waterTex) {
-            waterTex.offset.x = (time * 0.03) % 1;
-            waterTex.offset.y = (time * 0.02) % 1;
+            waterTex.offset.x = (time * 0.045) % 1;
+            waterTex.offset.y = (time * 0.032) % 1;
+          }
+          if (waterMesh.material && waterMesh.material.emissiveIntensity !== undefined) {
+            waterMesh.material.emissiveIntensity = 0.14 + Math.sin(time * 2.4) * 0.06;
           }
         }
       },

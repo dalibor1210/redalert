@@ -1231,10 +1231,13 @@ window.RTS.ENGINE = (() => {
 
     trainUnit(typeId, faction) {
       const def = DATA.UNITS[typeId];
-      if (!def || !this.hasReqs(faction, def.req)) return false;
+      if (!def) return false;
       if (faction === this.playerFaction && TECH) {
         const gate = TECH.getEpochGate('unit', typeId, this.battleEpoch, this.capturedArmorUnlocked, this.mode, false);
         if (!gate.allowed) return false;
+        if (TECH.isCpUnlockedForType && !TECH.isCpUnlockedForType('unit', typeId)) return false;
+      } else if (this.mode !== 'campaign' && !this.hasReqs(faction, def.req)) {
+        return false;
       }
       if (this.credits[faction] < def.cost) {
         if (faction === this.playerFaction) AUDIO.eva('noCredits');
@@ -1250,14 +1253,25 @@ window.RTS.ENGINE = (() => {
         }
       }
 
-      // Pronađi odgovarajuću zgradu za izlaz jedinice
+      // Pronađi odgovarajuću zgradu za izlaz jedinice (u kampanji dopusti izlaz i kod HQ/sidra ako nema vojarne)
       const prodType = def.cat === 'infantry' ? 'barracks' : def.cat === 'air' ? 'airfield' : 'warfactory';
-      const prod = this.buildings.find(b => !b.dead && !b.constructing && b.faction === faction && b.typeId === prodType);
-      if (!prod) return false;
-
+      let prod = this.buildings.find(b => !b.dead && !b.constructing && b.faction === faction && b.typeId === prodType);
+      if (!prod && faction === this.playerFaction && this.mode === 'campaign') {
+        prod = this.buildings.find(b => !b.dead && b.faction === faction && b.typeId === 'hq')
+          || this.buildings.find(b => !b.dead && b.faction === faction);
+      }
+      let sx, sz;
+      if (prod) {
+        sx = prod.x + (Math.random() - 0.5) * 6;
+        sz = prod.z + (faction === this.playerFaction ? -prod.radius - 2.5 : prod.radius + 2.5);
+      } else if (faction === this.playerFaction && this.mode === 'campaign') {
+        const anchor = this.units.find(x => !x.dead && x.faction === faction) || (this.map && this.map.playerSpawn) || { x: -60, z: 60 };
+        sx = anchor.x + (Math.random() - 0.5) * 8;
+        sz = anchor.z + (Math.random() - 0.5) * 8;
+      } else {
+        return false;
+      }
       this.credits[faction] -= def.cost;
-      const sx = prod.x + (Math.random() - 0.5) * 6;
-      const sz = prod.z + (faction === this.playerFaction ? -prod.radius - 2.5 : prod.radius + 2.5);
       const u = this.spawnUnit(typeId, faction, sx, sz);
       if (faction === this.playerFaction) {
         this.stats.built++;
@@ -3107,6 +3121,7 @@ window.RTS.ENGINE = (() => {
 
       // Poraz: igrač izgubio sve zgrade i borbene jedinice (ili HQ u survive misiji)
       const pHQ = pBuilds.some(b => b.typeId === 'hq');
+      const isSpecialObj = this.mission && ['sabotage_extract', 'convoy', 'control_points', 'siege_surrender', 'bridgehead', 'counter_battery'].includes(this.mission.objType);
       if ((this.mission && this.mission.objType === 'survive' && !pHQ) || (pBuilds.length === 0 && pUnits.length === 0)) {
         this._finishBattle(false);
         return;
@@ -3114,7 +3129,19 @@ window.RTS.ENGINE = (() => {
 
       // Provjera cilja pobjede
       let won = false;
-      if (!this.mission || this.mission.objType === 'destroy_hq') {
+      if (this.mission && this.mission.objType === 'sabotage_extract') {
+        won = eBuilds.length === 0 && this.time >= 25 && pUnits.length > 0;
+      } else if (this.mission && this.mission.objType === 'convoy') {
+        won = this.time >= 140 && pUnits.length > 0;
+      } else if (this.mission && this.mission.objType === 'control_points') {
+        won = this.time >= 135 && (pBuilds.length > 0 || pUnits.length > 0);
+      } else if (this.mission && this.mission.objType === 'siege_surrender') {
+        won = eBuilds.length === 0 && this.time >= 30;
+      } else if (this.mission && this.mission.objType === 'bridgehead') {
+        won = eBuilds.length === 0 && this.time >= 20;
+      } else if (this.mission && this.mission.objType === 'counter_battery') {
+        won = eBuilds.length === 0 && this.stats.kills >= 4;
+      } else if (!this.mission || this.mission.objType === 'destroy_hq') {
         won = !eBuilds.some(b => b.typeId === 'hq') || eBuilds.length === 0;
       } else if (this.mission.objType === 'destroy_all') {
         won = eBuilds.length === 0 && eUnits.length <= 2;
@@ -3127,6 +3154,9 @@ window.RTS.ENGINE = (() => {
         won = !eBuilds.some(b => b.typeId === 'airfield' || b.typeId === 'radar');
       } else if (this.mission.objType === 'commando') {
         won = !eBuilds.some(b => b.typeId === 'hq' || b.typeId === 'radar');
+      }
+      if (isSpecialObj && eBuilds.length === 0 && !won) {
+        // Čeka se faza izvlačenja / potvrde cilja
       }
 
       if (won) this._finishBattle(true);

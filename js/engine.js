@@ -146,6 +146,12 @@ window.RTS.ENGINE = (() => {
     missionProps: [],
     landProps: [],
     convoyTrucks: [],
+    op1Alarm: false,
+    op1RelayCaptured: false,
+    op1LossDone: false,
+    op1BufferDone: false,
+    op1Mines: [],
+    op1ZoneMesh: null,
 
     // Menu state
     menuCampFaction: 'hv',
@@ -827,6 +833,13 @@ window.RTS.ENGINE = (() => {
       this.landProps = [];
       this.missionProps = [];
       this.convoyTrucks = [];
+      this.op1Alarm = false;
+      this.op1RelayCaptured = false;
+      this.op1LossDone = false;
+      this.op1BufferDone = false;
+      (this.op1Mines || []).forEach(m => { if (m.mesh) this.scene.remove(m.mesh); });
+      this.op1Mines = [];
+      if (this.op1ZoneMesh) { this.scene.remove(this.op1ZoneMesh); this.op1ZoneMesh = null; }
     },
 
     startSkirmish(opts) {
@@ -967,6 +980,42 @@ window.RTS.ENGINE = (() => {
             tr.isConvoyTruck = true;
             tr.moveTarget = { x: es.x * 0.65, z: es.z * 0.65 };
             this.convoyTrucks.push(tr);
+          }
+        }
+      }
+      if (this.mission && this.mission.mainIndex === 1) {
+        // Mine (revealed when scouts are nearby)
+        (this.mission.mines || []).forEach(mn => {
+          const ring = new THREE.Mesh(
+            new THREE.RingGeometry(mn.r * 0.65, mn.r, 20),
+            new THREE.MeshBasicMaterial({ color: 0xff5252, side: THREE.DoubleSide, transparent: true, opacity: 0.0 })
+          );
+          ring.rotation.x = -Math.PI / 2;
+          ring.position.set(mn.x, this.getHeight(mn.x, mn.z) + 0.2, mn.z);
+          this.scene.add(ring);
+          this.op1Mines.push({ x: mn.x, z: mn.z, r: mn.r, armed: true, revealed: false, mesh: ring });
+        });
+        // Target / Relay marker
+        const zCfg = this.mission.targetZone || this.mission.relayZone;
+        if (zCfg) {
+          const zm = new THREE.Mesh(
+            new THREE.RingGeometry(zCfg.r * 0.82, zCfg.r, 28),
+            new THREE.MeshBasicMaterial({ color: 0x3498db, side: THREE.DoubleSide, transparent: true, opacity: 0.78 })
+          );
+          zm.rotation.x = -Math.PI / 2;
+          zm.position.set(zCfg.x, this.getHeight(zCfg.x, zCfg.z) + 0.28, zCfg.z);
+          this.scene.add(zm);
+          this.op1ZoneMesh = zm;
+        }
+        // 1.2 convoy police vehicle
+        if (this.mission.objType === 'convoy' && this.map) {
+          const ps = this.map.playerSpawn || { x: -60, z: 60 };
+          const truck = this.spawnUnit('scout', this.playerFaction, ps.x + 6, ps.z - 6);
+          if (truck) {
+            truck.isConvoyTruck = true;
+            const wps = this.mission.convoyWaypoints || [];
+            if (wps.length) truck.moveTarget = { x: wps[0].x, z: wps[0].z };
+            this.convoyTrucks = [truck];
           }
         }
       }
@@ -1987,6 +2036,63 @@ window.RTS.ENGINE = (() => {
           this.saveToSlot('auto', true);
         }
 
+        if (this.mission && this.mission.mainIndex === 1) {
+          const pUnits = this.units.filter(u => !u.dead && u.faction === this.playerFaction);
+          // Mines check
+          (this.op1Mines || []).forEach(mn => {
+            if (!mn.armed) return;
+            const scoutNear = pUnits.some(u => u.typeId === 'scout' && Math.hypot(u.x - mn.x, u.z - mn.z) <= mn.r + 14);
+            if (scoutNear && !mn.revealed) {
+              mn.revealed = true;
+              if (mn.mesh) mn.mesh.material.opacity = 0.65;
+            }
+            const hit = pUnits.find(u => !u.def.isAir && Math.hypot(u.x - mn.x, u.z - mn.z) <= mn.r * 0.75);
+            if (hit) {
+              mn.armed = false;
+              if (mn.mesh) mn.mesh.material.opacity = 0.12;
+              this.spawnExplosion(mn.x, this.getHeight(mn.x, mn.z) + 1, mn.z, 5.5, true);
+              this.damageEntity(hit, 65, null);
+            }
+          });
+          // Stealth alarm (1.1)
+          if (this.mission.stealthRadius && !this.op1Alarm) {
+            const eUnits = this.units.filter(u => !u.dead && u.faction === this.enemyFaction);
+            const spotted = pUnits.some(pu => eUnits.some(eu => Math.hypot(pu.x - eu.x, pu.z - eu.z) <= this.mission.stealthRadius));
+            if (spotted) {
+              this.op1Alarm = true;
+              AUDIO.eva(this._ext('op1AlarmOn', 'ALARM!'), true);
+            }
+          }
+          // 1.5 scripted loss & buffer reinforcement
+          if (this.mission.scriptedLossAt && !this.op1LossDone && this.time >= this.mission.scriptedLossAt) {
+            this.op1LossDone = true;
+            const victim = pUnits.find(u => u.typeId === 'rifle') || pUnits[0];
+            if (victim) this.destroyUnit(victim, true);
+          }
+          if (this.mission.bufferReinforceAt && !this.op1BufferDone && this.time >= this.mission.bufferReinforceAt) {
+            this.op1BufferDone = true;
+            const ps = (this.map && this.map.playerSpawn) || { x: -60, z: 60 };
+            ['rifle', 'at', 'medic'].forEach((t, i) => this.spawnUnit(t, this.playerFaction, ps.x + i * 4, ps.z - 4));
+            AUDIO.eva(this._ext('op1BufferLoss', 'Buffer forces incoming!'), true);
+          }
+          // 1.1 arrival win
+          if (this.mission.objType === 'commando' && this.mission.targetZone) {
+            const tz = this.mission.targetZone;
+            if (pUnits.some(u => Math.hypot(u.x - tz.x, u.z - tz.z) <= tz.r)) {
+              this._finishBattle(true);
+              return;
+            }
+          }
+          // 1.4 relay capture
+          if (this.mission.objType === 'sabotage_extract' && this.mission.relayZone && !this.op1RelayCaptured) {
+            const rz = this.mission.relayZone;
+            if (pUnits.some(u => Math.hypot(u.x - rz.x, u.z - rz.z) <= rz.r)) {
+              this.op1RelayCaptured = true;
+              this.supportCd[this.playerFaction].recon = 0;
+              AUDIO.eva(this._ext('op1RelayReady', 'Recon Scan unlocked!'), true);
+            }
+          }
+        }
         this._checkWinLose();
         this._drawMinimap();
       } else if (this.running) {

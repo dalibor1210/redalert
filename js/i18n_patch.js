@@ -4,7 +4,7 @@
 
   const EXTRA = {
     hr: {
-      menuSubtitle: '15 operacija • 75 podmisija • 1991.–1995. • <span class="ver-badge">v36</span>',
+      menuSubtitle: '15 operacija • 75 podmisija • 1991.–1995. • <span class="ver-badge">v38</span>',
       activeMissionBadge: 'AKTIVNA MISIJA',
       resumeMission: '▶ Natrag na misiju',
       saveBtn: '💾 Spremi',
@@ -92,10 +92,14 @@
       cpPowerReady: 'Spremno',
       cpZoneCaptured: 'Zauzeta kontrolna točka!',
       cpBatteryDown: 'Uništena topnička baterija!',
-      cpConvoyArrived: 'Konvoj stigao u sigurnu zonu!'
+      cpConvoyArrived: 'Konvoj stigao u sigurnu zonu!',
+      op1AlarmOn: 'ALARM! Neprijatelj je otkrio odred!',,
+      op1RelayReady: 'Relej zauzet — Recon Scan otključan!',,
+      op1BufferLoss: 'Izgubljena prednja izvidnica — stižu tampon snage!',,
+      op1MinesHint: 'Mine otkrivaju izviđači'
     },
     de: {
-      menuSubtitle: '15 Operationen • 75 Missionen • 1991–1995 • <span class="ver-badge">v36</span>',
+      menuSubtitle: '15 Operationen • 75 Missionen • 1991–1995 • <span class="ver-badge">v38</span>',
       activeMissionBadge: 'AKTIVE MISSION',
       resumeMission: '▶ Zurück zur Mission',
       saveBtn: '💾 Speichern',
@@ -183,10 +187,14 @@
       cpPowerReady: 'Bereit',
       cpZoneCaptured: 'Kontrollpunkt gesichert!',
       cpBatteryDown: 'Artilleriebatterie ausgeschaltet!',
-      cpConvoyArrived: 'Konvoi hat Zielzone erreicht!'
+      cpConvoyArrived: 'Konvoi hat Zielzone erreicht!',
+      op1AlarmOn: 'ALARM! Feind hat den Trupp entdeckt!',,
+      op1RelayReady: 'Relais gesichert — Recon Scan freigeschaltet!',,
+      op1BufferLoss: 'Vorhut verloren — Pufferkräfte rücken an!',,
+      op1MinesHint: 'Aufklärer decken Minen auf'
     },
     en: {
-      menuSubtitle: '15 operations • 75 missions • 1991–1995 • <span class="ver-badge">v36</span>',
+      menuSubtitle: '15 operations • 75 missions • 1991–1995 • <span class="ver-badge">v38</span>',
       activeMissionBadge: 'ACTIVE MISSION',
       resumeMission: '▶ Back to mission',
       saveBtn: '💾 Save',
@@ -274,7 +282,11 @@
       cpPowerReady: 'Ready',
       cpZoneCaptured: 'Control zone captured!',
       cpBatteryDown: 'Artillery battery destroyed!',
-      cpConvoyArrived: 'Convoy reached extraction zone!'
+      cpConvoyArrived: 'Convoy reached extraction zone!',
+      op1AlarmOn: 'ALARM! Enemy spotted the squad!',,
+      op1RelayReady: 'Relay captured — Recon Scan unlocked!',,
+      op1BufferLoss: 'Vanguard lost — buffer forces incoming!',,
+      op1MinesHint: 'Scouts reveal mines'
     }
   };
 

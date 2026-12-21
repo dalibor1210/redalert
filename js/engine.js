@@ -13,6 +13,51 @@ window.RTS.ENGINE = (() => {
   const PROG_KEY = 'rts_progress_v1';
   const FOG_N = 56;
 
+  const ROLE_HINTS = {
+    // Pješadija
+    rifle:      { hr: 'Protiv pješadije • Ulazi u kuće',       en: 'Anti-infantry • Can garrison',      de: 'Gegen Infanterie • Besetzt Häuser' },
+    at:         { hr: 'Protiv tenkova i oklopa',               en: 'Anti-tank & armor',                 de: 'Gegen Panzer & Fahrzeuge' },
+    aa_inf:     { hr: 'PZO • Ruši helikoptere i avione',       en: 'AA • Shoots down aircraft',         de: 'Flak • Gegen Luftziele' },
+    sniper:     { hr: 'Dalekometni • Protiv pješadije',        en: 'Long-range anti-infantry',          de: 'Scharfschütze • Gegen Infanterie' },
+    flamer:     { hr: 'Čisti pješadiju i zgrade',              en: 'Clears infantry & buildings',       de: 'Stark gegen Infanterie & Gebäude' },
+    medic:      { hr: 'Liječi obližnju pješadiju',             en: 'Heals nearby infantry',             de: 'Heilt nahe Infanterie' },
+    engineer:   { hr: 'Zauzima zgrade i bušotine',             en: 'Captures buildings & oil wells',    de: 'Erobert Gebäude & Ölquellen' },
+    commando:   { hr: 'Specijalac • Brzi prepadi i zgrade',    en: 'Commando • Raids & structures',     de: 'Kommando • Überfälle & Gebäude' },
+    // Vozila
+    harvester:  { hr: 'Skuplja rudu za kredite',               en: 'Harvests ore for credits',          de: 'Sammelt Erz für Kredite' },
+    scout:      { hr: 'Brzo izviđanje • Protiv pješadije',     en: 'Fast recon • Anti-infantry',        de: 'Schnelle Aufklärung • Infanterie' },
+    apc:        { hr: 'Oklopnjak • Protiv pješadije',          en: 'APC • Anti-infantry support',       de: 'Schützenpanzer • Gegen Infanterie' },
+    aa_veh:     { hr: 'Mobilni PZO • Ruši avione',             en: 'Mobile AA • Anti-aircraft',         de: 'Mobile Flak • Gegen Flugzeuge' },
+    tank_med:   { hr: 'Svestrani tenk • Protiv vozila',        en: 'Versatile tank • Anti-armor',       de: 'Kampfpanzer • Gegen Fahrzeuge' },
+    tank_heavy: { hr: 'Teški proboj • Tenkovi i baze',         en: 'Heavy armor • Tanks & bases',       de: 'Schwerer Panzer • Panzer & Basen' },
+    vbr:        { hr: 'Raketni bacač • Veliko područje',       en: 'Rocket artillery • Area splash',    de: 'Raketenwerfer • Flächenschaden' },
+    howitzer:   { hr: 'Dalekometno topništvo • Ruši baze',     en: 'Long-range artillery • Anti-base',  de: 'Artillerie • Gegen Basen' },
+    // Zrakoplovstvo
+    heli_scout: { hr: 'Izviđački heli • Brza potpora',         en: 'Recon heli • Fast support',         de: 'Aufklärungsheli • Schnelle Hilfe' },
+    heli_attack:{ hr: 'Jurišni heli • Protiv oklopa',          en: 'Attack heli • Anti-armor',          de: 'Kampfheli • Gegen Panzer' },
+    jet_fighter:{ hr: 'Lovac • Ruši neprijateljske avione',    en: 'Fighter • Air superiority',         de: 'Jäger • Lufthoheit' },
+    jet_bomber: { hr: 'Bombarder • Teški udari po bazama',     en: 'Bomber • Heavy base strikes',       de: 'Bomber • Schwere Basisschläge' },
+    // Zgrade
+    hq:         { hr: 'Glavna baza • Omogućuje gradnju',       en: 'Main base • Enables building',      de: 'Hauptbasis • Ermöglicht Bau' },
+    power:      { hr: 'Proizvodi struju za bazu',              en: 'Generates base power',              de: 'Erzeugt Strom für die Basis' },
+    advpower:   { hr: 'Veliki izvor struje',                   en: 'High-output power plant',           de: 'Großkraftwerk' },
+    refinery:   { hr: 'Prerađuje rudu (+ kamion)',             en: 'Refines ore (+ harvester)',         de: 'Verarbeitet Erz (+ Sammler)' },
+    barracks:   { hr: 'Obučava pješadiju',                     en: 'Trains infantry units',             de: 'Bildet Infanterie aus' },
+    warfactory: { hr: 'Proizvodi vozila i tenkove',            en: 'Produces vehicles & tanks',         de: 'Produziert Fahrzeuge & Panzer' },
+    radar:      { hr: 'Otkriva kartu i potporu',               en: 'Reveals map & supports',            de: 'Deckt Karte & Hilfe auf' },
+    depot:      { hr: 'Popravlja vozila • Teški oklop',        en: 'Repairs vehicles • Heavy armor',    de: 'Repariert Fahrzeuge' },
+    airfield:   { hr: 'Pista za helikoptere i avione',         en: 'Pad for helis & jets',              de: 'Flugplatz für Luftwaffe' },
+    tech:       { hr: 'Najjače jedinice (+20% rude)',          en: 'Top-tier units (+20% ore)',         de: 'Hightech-Einheiten (+20% Erz)' },
+    bunker:     { hr: 'Obrana protiv pješadije',               en: 'Anti-infantry defense',             de: 'Abwehr gegen Infanterie' },
+    aabattery:  { hr: 'PZO obrana protiv aviona',              en: 'Anti-aircraft defense',             de: 'Flak gegen Flugzeuge' },
+    turret:     { hr: 'Teški top protiv tenkova',              en: 'Heavy anti-tank turret',            de: 'Schweres Geschütz gegen Panzer' },
+    // Potpore
+    artillery:  { hr: 'Topnički udar po označenoj zoni',       en: 'Artillery barrage on target',       de: 'Artillerieschlag auf Ziel' },
+    airstrike:  { hr: 'Zračni udar bombardera',                en: 'Bomber airstrike',                  de: 'Luftschlag' },
+    paratroops: { hr: 'Spušta padobrance na lokaciju',         en: 'Drops paratroopers on target',      de: 'Fallschirmjäger absetzen' },
+    recon:      { hr: 'Otkriva skriveni dio karte',            en: 'Reveals hidden map area',           de: 'Deckt Kartenbereich auf' }
+  };
+
   const E = {
     scene: null,
     camera: null,
@@ -762,7 +807,9 @@ window.RTS.ENGINE = (() => {
             <div class="bc-cost">${cd > 0 ? cd + 's' : (ok ? 'READY' : '')}</div>
             ${!ok ? `<div class="bc-req">${I18N.t('needReq')} ${sup.req.map(r => DATA.BUILDINGS[r].icon).join(' ')}</div>` : ''}
           `;
+          card.addEventListener('pointerenter', () => this._showCardInfo(sup.icon, sup.name[lang] || sup.name.hr, sup.id));
           card.addEventListener('click', () => {
+            this._showCardInfo(sup.icon, sup.name[lang] || sup.name.hr, sup.id);
             if (!ok || cd > 0) return;
             AUDIO.playSfx('click');
             this.cancelPlaceAndTools();
@@ -789,7 +836,9 @@ window.RTS.ENGINE = (() => {
               <div class="bc-cost">${b.cost}$</div>
               ${!ok ? `<div class="bc-req">${I18N.t('needReq')} ${b.req.map(r => DATA.BUILDINGS[r].icon).join(' ')}</div>` : ''}
             `;
+            card.addEventListener('pointerenter', () => this._showCardInfo(b.icon, b.name[lang] || b.name.hr, b.id));
             card.addEventListener('click', () => {
+              this._showCardInfo(b.icon, b.name[lang] || b.name.hr, b.id);
               if (!ok) return;
               if (this.credits[f] < b.cost) { AUDIO.eva('noCredits'); return; }
               AUDIO.playSfx('click');
@@ -813,7 +862,9 @@ window.RTS.ENGINE = (() => {
             <div class="bc-cost">${u.cost}$</div>
             ${!ok ? `<div class="bc-req">${I18N.t('needReq')} ${u.req.map(r => DATA.BUILDINGS[r].icon).join(' ')}</div>` : ''}
           `;
+          card.addEventListener('pointerenter', () => this._showCardInfo(u.icon, DATA.getUnitName(u, f, lang), u.id));
           card.addEventListener('click', () => {
+            this._showCardInfo(u.icon, DATA.getUnitName(u, f, lang), u.id);
             if (!ok) return;
             this.trainUnit(u.id, f);
           });
@@ -1279,15 +1330,45 @@ window.RTS.ENGINE = (() => {
       this._updateSelInfo();
     },
 
+    _getRoleHint(typeId, lang = I18N.lang) {
+      const h = ROLE_HINTS[typeId];
+      return h ? (h[lang] || h.hr) : '';
+    },
+
+    _getRoleEl() {
+      let el = document.getElementById('sel-role');
+      if (!el) {
+        const wrap = document.getElementById('sel-info');
+        if (wrap) {
+          el = document.createElement('div');
+          el.id = 'sel-role';
+          el.style.cssText = 'font-size:0.62rem;color:#85c1e9;line-height:1.15;white-space:normal;margin-top:1px;';
+          wrap.appendChild(el);
+        }
+      }
+      return el;
+    },
+
+    _showCardInfo(icon, name, typeId) {
+      const nameEl = document.getElementById('sel-name');
+      const statsEl = document.getElementById('sel-stats');
+      const roleEl = this._getRoleEl();
+      if (nameEl) nameEl.textContent = `${icon} ${name}`;
+      if (statsEl) statsEl.textContent = '';
+      if (roleEl) roleEl.textContent = this._getRoleHint(typeId);
+    },
+
     _updateSelInfo() {
       const nameEl = document.getElementById('sel-name');
       const statsEl = document.getElementById('sel-stats');
+      const roleEl = this._getRoleEl();
       const ejBtn = document.getElementById('qc-eject');
       const lang = I18N.lang;
 
       if (this.selectedHouse) {
         nameEl.textContent = `🏠 Garrison (${this.selectedHouse.garrison.length}/${this.selectedHouse.capacity})`;
         statsEl.textContent = `HP ${Math.round(this.selectedHouse.hp)}/${this.selectedHouse.maxHp}`;
+        if (roleEl) roleEl.textContent = lang === 'en' ? 'Infantry shelter • Bonus range' : lang === 'de' ? 'Deckung • Mehr Reichweite' : 'Zaklon pješadije • Veći domet';
         ejBtn.classList.remove('hidden');
         return;
       }
@@ -1296,6 +1377,7 @@ window.RTS.ENGINE = (() => {
       if (!this.selected.length) {
         nameEl.textContent = lang === 'en' ? 'No selection' : lang === 'de' ? 'Keine Auswahl' : 'Nema odabira';
         statsEl.textContent = '';
+        if (roleEl) roleEl.textContent = '';
         return;
       }
       if (this.selected.length === 1) {
@@ -1308,6 +1390,7 @@ window.RTS.ENGINE = (() => {
           } else {
             statsEl.textContent = `HP ${Math.round(e.hp)}/${e.maxHp}`;
           }
+          if (roleEl) roleEl.textContent = this._getRoleHint(e.typeId, lang);
         } else {
           const stars = e.rank === 2 ? ' ⭐⭐' : e.rank === 1 ? ' ⭐' : '';
           nameEl.textContent = `${e.def.icon} ${DATA.getUnitName(e.def, e.faction, lang)}${stars}`;
@@ -1315,10 +1398,14 @@ window.RTS.ENGINE = (() => {
           if (e.def.airType === 'jet') extra = ` • 🚀 ${e.ammo}/${e.maxAmmo}`;
           else if (e.def.isHarvester) extra = ` • 💰 ${Math.round(e.cargo)}`;
           statsEl.textContent = `HP ${Math.round(e.hp)}/${e.maxHp}${extra}`;
+          if (roleEl) roleEl.textContent = this._getRoleHint(e.typeId, lang);
         }
       } else {
         nameEl.textContent = `${this.selected.length} ${lang === 'en' ? 'units selected' : lang === 'de' ? 'Einheiten' : 'odabranih postrojbi'}`;
         statsEl.textContent = '';
+        const firstType = this.selected[0] && this.selected[0].typeId;
+        const sameType = this.selected.every(x => x.typeId === firstType);
+        if (roleEl) roleEl.textContent = sameType ? this._getRoleHint(firstType, lang) : '';
       }
     },
 
@@ -1439,6 +1526,10 @@ window.RTS.ENGINE = (() => {
     _updateBuildings(dt) {
       for (const b of this.buildings) {
         if (b.dead) continue;
+
+        if (b.mesh && MODELS.updateFlags) {
+          MODELS.updateFlags(b.mesh, this.time);
+        }
 
         if (b.constructing) {
           const prevFrac = b.buildProgress / b.buildTime;

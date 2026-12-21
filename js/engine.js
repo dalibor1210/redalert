@@ -142,6 +142,8 @@ window.RTS.ENGINE = (() => {
     briefingMission: null,
     expandedOps: { 1: true },
     techSelectedEpoch: 1,
+    battleEpoch: 1,
+    capturedArmorUnlocked: false,
 
     init() {
       this._initThree();
@@ -197,6 +199,16 @@ window.RTS.ENGINE = (() => {
     getHeight(x, z) {
       return this.map ? this.map.getHeight(x, z) : 0;
     },
+
+    getDisplayUnitName(def, faction, lang = I18N.lang) {
+      if (TECH && faction === 'hv' && lang === 'hr') {
+        const ev = TECH.getUnitEvolution(def.id, this.battleEpoch, faction);
+        if (ev && ev.name) return ev.name;
+      }
+      return DATA.getUnitName(def, faction, lang);
+    },
+
+
 
     // =========================================================
     // IZBORNICI, KAMPANJA I BRIFING
@@ -400,7 +412,7 @@ window.RTS.ENGINE = (() => {
         header.className = 'op-header';
         header.innerHTML = `
           <div class="op-title-wrap">
-            <span class="op-year">${mm.year}. • OPERACIJA ${mm.code}</span>
+            <span class="op-year">${mm.year}. • OPERACIJA ${mm.code} • EPOHA ${TECH ? TECH.getEpochForOp(mm.code) : 1}</span>
             <span class="op-title">${mm.title[lang] || mm.title.hr}</span>
           </div>
           <div class="op-meta">
@@ -535,7 +547,8 @@ window.RTS.ENGINE = (() => {
       this.briefingMission = m;
       const lang = I18N.lang;
       const mapDef = MAPS.LIST[m.map] || MAPS.LIST.slavonia;
-      document.getElementById('br-num').textContent = `MISIJA ${String(m.id).padStart(2, '0')} • ${m.faction.toUpperCase()}`;
+      const mEp = TECH ? TECH.getEpochForOp(m.mainIndex) : 1;
+      document.getElementById('br-num').textContent = `MISIJA ${m.code || String(m.id).padStart(2, '0')} • EPOHA ${mEp} • ${m.faction.toUpperCase()}`;
       document.getElementById('br-title').textContent = m.title[lang] || m.title.hr;
       document.getElementById('br-desc').textContent = m.desc[lang] || m.desc.hr;
       document.getElementById('br-map').textContent = mapDef.name[lang] || mapDef.name.hr;
@@ -736,6 +749,8 @@ window.RTS.ENGINE = (() => {
       this.mapId = opts.mapId || 'slavonia';
       this.fogEnabled = opts.fog !== false;
       this.surviveLeft = 0;
+      this.battleEpoch = TECH ? TECH.getCurrentEpoch() : 1;
+      this.capturedArmorUnlocked = true;
 
       const techB = TECH ? TECH.getBonuses() : { startCrBonus: 0 };
       const startCr = Math.max(1500, (opts.credits || 6000) + this.diffCfg.bonusCr + techB.startCrBonus);
@@ -766,6 +781,10 @@ window.RTS.ENGINE = (() => {
       this.mapId = bm.map;
       this.fogEnabled = true;
       this.surviveLeft = bm.objType === 'survive' ? (bm.surviveSec || 210) : 0;
+      this.battleEpoch = TECH ? TECH.getEpochForOp(bm.mainIndex) : 1;
+      this.capturedArmorUnlocked = this.battleEpoch >= 3
+        || Boolean(bm.pBuilds && bm.pBuilds.includes('warfactory'))
+        || Boolean(TECH && TECH.isUnlocked('e2_zapljena'));
 
       const isStealth = Boolean(bm.isStealth || !bm.pBuilds || bm.pBuilds.length === 0);
       const techB = TECH ? TECH.getBonuses() : { startCrBonus: 0 };
@@ -805,7 +824,7 @@ window.RTS.ENGINE = (() => {
       const lang = I18N.lang;
       const codeEl = document.getElementById('hud-mission-code');
       const nameEl = document.getElementById('hud-mission-name');
-      if (codeEl) codeEl.textContent = this.mission ? (this.mission.code || ('#' + this.mission.id)) : 'PVP';
+      if (codeEl) codeEl.textContent = (this.mission ? (this.mission.code || ('#' + this.mission.id)) : 'PVP') + ' • E' + (this.battleEpoch || 1);
       if (nameEl) nameEl.textContent = this.mission ? (this.mission.title[lang] || this.mission.title.hr) : (lang === 'de' ? 'Schnellgefecht' : lang === 'en' ? 'Skirmish' : 'Brza bitka');
       document.getElementById('hud-objective').textContent = objText;
 
@@ -942,7 +961,9 @@ window.RTS.ENGINE = (() => {
       this.scene.add(mesh);
 
       const techB = (TECH && faction === this.playerFaction) ? TECH.getBonuses() : { hpMult: 1.0 };
-      const hpMult = faction === this.playerFaction ? this.diffCfg.playerHpMult * techB.hpMult : 1.0;
+      const evo = (TECH && faction === 'hv') ? TECH.getUnitEvolution(typeId, this.battleEpoch, faction) : null;
+      const evoHp = evo ? evo.hp : 1.0;
+      const hpMult = faction === this.playerFaction ? this.diffCfg.playerHpMult * techB.hpMult * evoHp : 1.0;
       const u = {
         id: this.nextId++,
         kind: 'unit',
@@ -1035,7 +1056,12 @@ window.RTS.ENGINE = (() => {
         Object.values(DATA.BUILDINGS)
           .filter(b => b.cat === this.activeCat)
           .forEach(b => {
-            const ok = this.hasReqs(f, b.req);
+            const hasEx = this.buildings.some(x => !x.dead && x.faction === f && x.typeId === b.id);
+            const gate = TECH ? TECH.getEpochGate('building', b.id, this.battleEpoch, this.capturedArmorUnlocked, this.mode, hasEx) : { allowed: true, reason: '' };
+            const ok = gate.allowed && this.hasReqs(f, b.req);
+            const reqText = !gate.allowed
+              ? `${I18N.t('needReq')} ${gate.reason}`
+              : (!this.hasReqs(f, b.req) ? `${I18N.t('needReq')} ${b.req.map(r => DATA.BUILDINGS[r].icon).join(' ')}` : '');
             const card = document.createElement('div');
             card.className = 'build-card' + (!ok ? ' locked' : '') + (this.placingType === b.id ? ' active-place' : '');
             card.title = b.role || '';
@@ -1043,7 +1069,7 @@ window.RTS.ENGINE = (() => {
               <div class="bc-icon">${b.icon}</div>
               <div class="bc-name">${b.name[lang] || b.name.hr}</div>
               <div class="bc-cost">${b.cost}$</div>
-              ${!ok ? `<div class="bc-req">${I18N.t('needReq')} ${b.req.map(r => DATA.BUILDINGS[r].icon).join(' ')}</div>` : ''}
+              ${reqText ? `<div class="bc-req">${reqText}</div>` : ''}
             `;
             card.addEventListener('pointerenter', () => this._showCardInfo(b.icon, b.name[lang] || b.name.hr, b.id));
             card.addEventListener('click', () => {
@@ -1062,18 +1088,28 @@ window.RTS.ENGINE = (() => {
       Object.values(DATA.UNITS)
         .filter(u => u.cat === this.activeCat)
         .forEach(u => {
-          const ok = this.hasReqs(f, u.req);
+          const hasProd = u.cat === 'air'
+            ? this.buildings.some(x => !x.dead && x.faction === f && x.typeId === 'airfield')
+            : u.cat === 'vehicle'
+              ? this.buildings.some(x => !x.dead && x.faction === f && x.typeId === 'warfactory')
+              : false;
+          const gate = TECH ? TECH.getEpochGate('unit', u.id, this.battleEpoch, this.capturedArmorUnlocked, this.mode, hasProd) : { allowed: true, reason: '' };
+          const ok = gate.allowed && this.hasReqs(f, u.req);
+          const reqText = !gate.allowed
+            ? `${I18N.t('needReq')} ${gate.reason}`
+            : (!this.hasReqs(f, u.req) ? `${I18N.t('needReq')} ${u.req.map(r => DATA.BUILDINGS[r].icon).join(' ')}` : '');
+          const dispName = this.getDisplayUnitName(u, f, lang);
           const card = document.createElement('div');
           card.className = 'build-card' + (!ok ? ' locked' : '');
           card.innerHTML = `
             <div class="bc-icon">${u.icon}</div>
-            <div class="bc-name">${DATA.getUnitName(u, f, lang)}</div>
+            <div class="bc-name">${dispName}</div>
             <div class="bc-cost">${u.cost}$</div>
-            ${!ok ? `<div class="bc-req">${I18N.t('needReq')} ${u.req.map(r => DATA.BUILDINGS[r].icon).join(' ')}</div>` : ''}
+            ${reqText ? `<div class="bc-req">${reqText}</div>` : ''}
           `;
-          card.addEventListener('pointerenter', () => this._showCardInfo(u.icon, DATA.getUnitName(u, f, lang), u.id));
+          card.addEventListener('pointerenter', () => this._showCardInfo(u.icon, dispName, u.id));
           card.addEventListener('click', () => {
-            this._showCardInfo(u.icon, DATA.getUnitName(u, f, lang), u.id);
+            this._showCardInfo(u.icon, dispName, u.id);
             if (!ok) return;
             this.trainUnit(u.id, f);
           });
@@ -1602,7 +1638,7 @@ window.RTS.ENGINE = (() => {
           if (roleEl) roleEl.textContent = this._getRoleHint(e.typeId, lang);
         } else {
           const stars = e.rank === 2 ? ' ⭐⭐' : e.rank === 1 ? ' ⭐' : '';
-          nameEl.textContent = `${e.def.icon} ${DATA.getUnitName(e.def, e.faction, lang)}${stars}`;
+          nameEl.textContent = `${e.def.icon} ${this.getDisplayUnitName(e.def, e.faction, lang)}${stars}`;
           let extra = '';
           if (e.def.airType === 'jet') extra = ` • 🚀 ${e.ammo}/${e.maxAmmo}`;
           else if (e.def.isHarvester) extra = ` • 💰 ${Math.round(e.cargo)}`;
@@ -1894,13 +1930,37 @@ window.RTS.ENGINE = (() => {
         if (dest.captureBuilding && dist < dest.captureBuilding.radius + 4.2) {
           const tb = dest.captureBuilding;
           if (!tb.dead && tb.faction !== u.faction) {
+            const wasPlayer = u.faction === this.playerFaction;
             tb.faction = u.faction;
             this.scene.remove(tb.mesh);
             tb.mesh = MODELS.createBuilding(tb.typeId, u.faction);
             tb.mesh.position.set(tb.x, tb.y, tb.z);
             this.scene.add(tb.mesh);
             this.recalcPower();
+
+            // MEHANIKA ZAPLJENE (Faza 2): Zauzimanje zgrade/vojarne donosi zarobljene tenkove i otključava oklop!
+            if (wasPlayer) {
+              this.capturedArmorUnlocked = true;
+              this.credits[this.playerFaction] += 500;
+              const isMilitary = ['barracks', 'warfactory', 'hq'].includes(tb.typeId);
+              const prizes = isMilitary ? ['tank_med', 'tank_med'] : ['tank_med', 'apc'];
+              prizes.forEach((pType, idx) => {
+                const px = Math.max(-94, Math.min(94, tb.x + (idx === 0 ? -5.5 : 5.5)));
+                const pz = Math.max(-94, Math.min(94, tb.z + 5.5));
+                if (this.map && this.map.isPassable(px, pz, false)) {
+                  this.spawnUnit(pType, this.playerFaction, px, pz);
+                }
+              });
+              AUDIO.eva(
+                I18N.lang === 'en'
+                  ? 'SEIZURE! Captured arsenal: +2 Tanks & +500$!'
+                  : '⚔️ ZAPLJENA! Zarobljen arsenal: +2 tenka i +500$!',
+                true
+              );
+            }
+
             this.renderBuildGrid();
+            this.updateHud();
             AUDIO.playSfx('capture');
             this.destroyUnit(u, false);
           }
@@ -2080,7 +2140,13 @@ window.RTS.ENGINE = (() => {
       // Izračun štete (s težinom i veteranstvom)
       let dmg = w.dmg;
       if (attacker.faction === this.enemyFaction) dmg *= this.diffCfg.aiDmg;
-      else if (TECH) dmg *= TECH.getBonuses().dmgMult;
+      else if (TECH) {
+        dmg *= TECH.getBonuses().dmgMult;
+        if (attacker.kind === 'unit' && attacker.faction === 'hv') {
+          const evo = TECH.getUnitEvolution(attacker.typeId, this.battleEpoch, 'hv');
+          if (evo) dmg *= evo.dmg;
+        }
+      }
       if (attacker.rank === 1) dmg *= 1.22;
       if (attacker.rank >= 2) dmg *= 1.48;
 
@@ -2247,8 +2313,15 @@ window.RTS.ENGINE = (() => {
         }
         AUDIO.playSfx(big ? 'explosion' : 'bullet', big ? 0.8 : 0.4);
       }
-      if (u.faction === this.enemyFaction) this.stats.kills++;
-      else this.stats.lost++;
+      if (u.faction === this.enemyFaction) {
+        this.stats.kills++;
+        if (explode && u.def.cat === 'vehicle' && TECH) {
+          const salv = TECH.getBonuses().salvageBonus;
+          if (salv > 0) this.credits[this.playerFaction] += salv;
+        }
+      } else {
+        this.stats.lost++;
+      }
       this._updateSelInfo();
     },
 
@@ -2844,6 +2917,8 @@ window.RTS.ENGINE = (() => {
         playerFaction: this.playerFaction,
         enemyFaction: this.enemyFaction,
         fogEnabled: this.fogEnabled,
+        battleEpoch: this.battleEpoch,
+        capturedArmorUnlocked: this.capturedArmorUnlocked,
         credits: { ...this.credits },
         time: this.time,
         surviveLeft: this.surviveLeft,
@@ -2880,6 +2955,8 @@ window.RTS.ENGINE = (() => {
       this.playerFaction = s.playerFaction || 'hv';
       this.enemyFaction = s.enemyFaction || 'sv';
       this.fogEnabled = s.fogEnabled !== false;
+      this.battleEpoch = s.battleEpoch || (this.mission && TECH ? TECH.getEpochForOp(this.mission.mainIndex) : 1);
+      this.capturedArmorUnlocked = Boolean(s.capturedArmorUnlocked);
       this.credits = { ...s.credits };
       this.time = s.time || 0;
       this.surviveLeft = s.surviveLeft || 0;

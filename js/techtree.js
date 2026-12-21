@@ -12,6 +12,188 @@ window.RTS.TECH = (() => {
     { id: 6, code: 'E6', name: 'Epoha VI — NATO standard (Bonus)', minUnlocked: 24 }
   ];
 
+  // Mapiranje 15 operacija kampanje na Epohe I–V
+  function getEpochForOp(mainIndex) {
+    const op = Number(mainIndex) || 1;
+    if (op <= 2) return 1;      // Plitvice, Borovo Selo
+    if (op <= 6) return 2;      // Vojarne, Vukovar, Dubrovnik, Otkos/Orkan
+    if (op <= 10) return 3;     // Miljevački plato, Tigar, Maslenica, Medački džep
+    if (op <= 11) return 4;     // Zima '94
+    return 5;                   // Bljesak, Ljeto '95, Oluja, Maestral
+  }
+
+  // Evolucija HV jedinica kroz Epohe I–VI (naziv + blagi multiplikatori HP/štete)
+  const UNIT_EVOLUTION = {
+    rifle: [
+      null,
+      { name: 'Temeljna policija MUP',      hp: 0.92, dmg: 0.90 },
+      { name: 'ZNG / Rane brigade',         hp: 1.00, dmg: 1.00 },
+      { name: 'Profesionalna brigada',      hp: 1.12, dmg: 1.12 },
+      { name: 'Planinsko-zimska postrojba', hp: 1.22, dmg: 1.18 },
+      { name: 'Mehanizirana brigada',       hp: 1.32, dmg: 1.28 },
+      { name: 'Digitalizirana satnija',     hp: 1.45, dmg: 1.42 }
+    ],
+    at: [
+      null,
+      { name: 'PO tim (Zolja)',             hp: 0.92, dmg: 0.92 },
+      { name: 'PO tim (Osa / RPG)',         hp: 1.00, dmg: 1.00 },
+      { name: 'PO vođene rakete',           hp: 1.12, dmg: 1.14 },
+      { name: 'Planinski PO tim',           hp: 1.20, dmg: 1.20 },
+      { name: 'Udarni PO tim',              hp: 1.28, dmg: 1.28 },
+      { name: 'Suvremeni PO sustav',        hp: 1.40, dmg: 1.42 }
+    ],
+    commando: [
+      null,
+      { name: 'ATJ Lučko / Rakitje',        hp: 0.95, dmg: 0.95 },
+      { name: 'Specijalna policija',        hp: 1.02, dmg: 1.04 },
+      { name: 'Izvidničko-diverzantski',    hp: 1.12, dmg: 1.14 },
+      { name: 'Planinski specijalci',       hp: 1.22, dmg: 1.22 },
+      { name: 'Zračno-pokretni specijalci', hp: 1.32, dmg: 1.32 },
+      { name: 'ZSS (NATO specijalci)',      hp: 1.48, dmg: 1.45 }
+    ],
+    scout: [
+      null,
+      { name: 'Civilni kombi / izvidnica',  hp: 0.88, dmg: 0.85 },
+      { name: 'Improvizirani oklopnjak',    hp: 1.00, dmg: 1.00 },
+      { name: 'Izvidničko vozilo',          hp: 1.12, dmg: 1.10 },
+      { name: 'Planinska izvidnica',        hp: 1.20, dmg: 1.18 },
+      { name: 'ED / BPL izvidnica',         hp: 1.30, dmg: 1.25 },
+      { name: 'Taktički dron / izvidnica',  hp: 1.42, dmg: 1.38 }
+    ],
+    apc: [
+      null,
+      { name: 'Oklopljeni kamion',          hp: 0.90, dmg: 0.90 },
+      { name: 'Improvizirani oklopnjak',    hp: 1.00, dmg: 1.00 },
+      { name: 'BVP M-80',                   hp: 1.14, dmg: 1.15 },
+      { name: 'BVP M-80 (Zima)',            hp: 1.22, dmg: 1.22 },
+      { name: 'Mehanizirani BVP M-80',      hp: 1.32, dmg: 1.30 },
+      { name: 'Patria AMV (VHS-2)',         hp: 1.48, dmg: 1.45 }
+    ],
+    tank_med: [
+      null,
+      { name: 'Zarobljeni T-55',            hp: 0.96, dmg: 0.96 },
+      { name: 'Zarobljeni T-55',            hp: 1.00, dmg: 1.00 },
+      { name: 'Tenkovska satnija T-55',     hp: 1.12, dmg: 1.12 },
+      { name: 'Tenk T-55 (Zima)',           hp: 1.20, dmg: 1.18 },
+      { name: 'Tenk M-84',                  hp: 1.32, dmg: 1.30 },
+      { name: 'Modernizirani M-84A4',       hp: 1.44, dmg: 1.42 }
+    ],
+    tank_heavy: [
+      null,
+      { name: 'Zarobljeni M-84',            hp: 0.98, dmg: 0.98 },
+      { name: 'Zarobljeni M-84',            hp: 1.00, dmg: 1.00 },
+      { name: 'Teški oklop M-84',           hp: 1.12, dmg: 1.12 },
+      { name: 'Teški oklop M-84',           hp: 1.22, dmg: 1.20 },
+      { name: 'Oklopni ešalon M-84',        hp: 1.34, dmg: 1.32 },
+      { name: 'Oklopni ešalon M-84A4',      hp: 1.46, dmg: 1.44 }
+    ],
+    vbr: [
+      null,
+      { name: 'Zarobljeni VBR',             hp: 0.95, dmg: 0.95 },
+      { name: 'Zarobljeni VBR',             hp: 1.00, dmg: 1.00 },
+      { name: 'VBR sustav',                 hp: 1.10, dmg: 1.12 },
+      { name: 'VBR (Planinska potpora)',    hp: 1.18, dmg: 1.20 },
+      { name: 'Masovni VBR udar',           hp: 1.28, dmg: 1.32 },
+      { name: 'Precizni VBR sustav',        hp: 1.40, dmg: 1.42 }
+    ],
+    howitzer: [
+      null,
+      { name: 'Vučna haubica',              hp: 0.95, dmg: 0.95 },
+      { name: 'Zarobljena haubica',         hp: 1.00, dmg: 1.00 },
+      { name: 'Samohodno topništvo',        hp: 1.12, dmg: 1.12 },
+      { name: 'Planinsko topništvo',        hp: 1.20, dmg: 1.20 },
+      { name: 'Teško topništvo',            hp: 1.30, dmg: 1.32 },
+      { name: 'Samohodna PzH 2000',         hp: 1.45, dmg: 1.48 }
+    ],
+    heli_scout: [
+      null,
+      { name: 'Mi-8 izvidnica',             hp: 1.00, dmg: 1.00 },
+      { name: 'Mi-8 izvidnica',             hp: 1.00, dmg: 1.00 },
+      { name: 'Mi-8 potpora',               hp: 1.08, dmg: 1.08 },
+      { name: 'Mi-8 planinski',             hp: 1.16, dmg: 1.16 },
+      { name: 'Mi-8 desantni',              hp: 1.24, dmg: 1.24 },
+      { name: 'OH-58D Kiowa Warrior',       hp: 1.40, dmg: 1.42 }
+    ],
+    heli_attack: [
+      null,
+      { name: 'Naoružani Mi-8',             hp: 1.00, dmg: 1.00 },
+      { name: 'Naoružani Mi-8',             hp: 1.00, dmg: 1.00 },
+      { name: 'Borbeni Mi-8',               hp: 1.08, dmg: 1.08 },
+      { name: 'Borbeni Mi-24 Hind',         hp: 1.20, dmg: 1.22 },
+      { name: 'Jurišni Mi-24 Hind',         hp: 1.30, dmg: 1.32 },
+      { name: 'UH-60M / Kiowa udar',        hp: 1.44, dmg: 1.45 }
+    ],
+    jet_fighter: [
+      null,
+      { name: 'MiG-21 bis',                 hp: 1.00, dmg: 1.00 },
+      { name: 'MiG-21 bis',                 hp: 1.00, dmg: 1.00 },
+      { name: 'MiG-21 bis (Zemunik)',       hp: 1.08, dmg: 1.08 },
+      { name: 'MiG-21 presretač',           hp: 1.16, dmg: 1.16 },
+      { name: 'MiG-21 zračna nadmoć',       hp: 1.26, dmg: 1.26 },
+      { name: 'Dassault Rafale',            hp: 1.46, dmg: 1.48 }
+    ],
+    jet_bomber: [
+      null,
+      { name: 'Jurišni MiG-21',             hp: 1.00, dmg: 1.00 },
+      { name: 'Jurišni MiG-21',             hp: 1.00, dmg: 1.00 },
+      { name: 'MiG-21 jurišnik',            hp: 1.08, dmg: 1.10 },
+      { name: 'MiG-21 potpora',             hp: 1.16, dmg: 1.18 },
+      { name: 'SEAD neutralizacija radara', hp: 1.28, dmg: 1.30 },
+      { name: 'Rafale precizni udar',       hp: 1.48, dmg: 1.50 }
+    ]
+  };
+
+  function getUnitEvolution(typeId, epoch = 1, faction = 'hv') {
+    if (faction !== 'hv') return null;
+    const arr = UNIT_EVOLUTION[typeId];
+    if (!arr) return null;
+    const ep = Math.max(1, Math.min(6, Number(epoch) || 1));
+    return arr[ep] || null;
+  }
+
+  // Minimalna epoha za zgrade i jedinice u kampanji (Epoha I = pješaštvo/zaklon, Epoha II = zapljena oklopa, Epoha III = Zemunik/zrak)
+  const BUILDING_MIN_EPOCH = {
+    warfactory: 2,
+    turret: 2,
+    aabattery: 2,
+    depot: 2,
+    radar: 2,
+    airfield: 3,
+    tech: 4
+  };
+
+  const UNIT_MIN_EPOCH = {
+    tank_med: 2,
+    tank_heavy: 3,
+    vbr: 3,
+    howitzer: 3,
+    aa_veh: 2,
+    heli_scout: 3,
+    heli_attack: 4,
+    jet_fighter: 3,
+    jet_bomber: 4
+  };
+
+  function getEpochGate(kind, typeId, battleEpoch, capturedArmorUnlocked, mode = 'campaign', hasExistingBuilding = false) {
+    if (mode !== 'campaign') return { allowed: true, reason: '' };
+    const ep = Number(battleEpoch) || 1;
+    const minEp = kind === 'building' ? (BUILDING_MIN_EPOCH[typeId] || 1) : (UNIT_MIN_EPOCH[typeId] || 1);
+
+    // Ako misija već na početku ima zgradu ili oklop, ne zaključavaj je
+    if (hasExistingBuilding) return { allowed: true, reason: '' };
+
+    if (ep < minEp) {
+      return { allowed: false, reason: `Epoha ${minEp}` };
+    }
+
+    // U Epohi II tvornica oklopa i tenkovi traže Zapljenu (zauzimanje zgrade inženjercem ili čvor e2_zapljena)
+    if (ep === 2 && !capturedArmorUnlocked && (typeId === 'warfactory' || typeId === 'tank_med' || typeId === 'tank_heavy')) {
+      return { allowed: false, reason: 'Zapljena' };
+    }
+
+    return { allowed: true, reason: '' };
+  }
+
   const NODES = [
     // EPOHA I
     { id: 'e1_mup', epoch: 1, branch: 'Jedinice', name: 'Temeljna policija MUP-a', cost: 0, prereqs: [], role: 'Početno lako pješaštvo', bonus: {} },
@@ -24,9 +206,9 @@ window.RTS.TECH = (() => {
     // EPOHA II
     { id: 'e2_zng', epoch: 2, branch: 'Jedinice', name: 'Rane gardijske brigade / ZNG', cost: 3, prereqs: ['e1_atj', 'e1_straze'], role: '+12% HP svih postrojbi', bonus: { hp: 0.12 } },
     { id: 'e2_po', epoch: 2, branch: 'Oružje i tehnika', name: 'Ručni bacači (Osa, Zolja, RPG)', cost: 3, prereqs: ['e2_zng'], role: '+10% štete protiv oklopa i zgrada', bonus: { dmg: 0.10 } },
-    { id: 'e2_zapljena', epoch: 2, branch: 'Nadogradnje', name: 'Mehanika zapljene (vojarne)', cost: 3, prereqs: ['e1_barikade', 'e2_zng'], role: '+15% prihoda rude i +300 početnih kredita', bonus: { ore: 0.15, startCr: 300 } },
+    { id: 'e2_zapljena', epoch: 2, branch: 'Nadogradnje', name: 'Mehanika zapljene (vojarne)', cost: 3, prereqs: ['e1_barikade', 'e2_zng'], role: 'Otključava oklop u E2 • +15% rude • +300$ start', bonus: { ore: 0.15, startCr: 300 } },
     { id: 'e2_urbana', epoch: 2, branch: 'Nadogradnje', name: 'Urbana utvrđenja i mine', cost: 2, prereqs: ['e1_barikade'], role: '+15% HP obrambenih zgrada', bonus: { buildHp: 0.15 } },
-    { id: 'e2_reciklaza', epoch: 2, branch: 'Doktrine', name: 'Ratna improvizacija i reciklaža', cost: 2, prereqs: ['e2_zapljena'], role: '+12% prihoda rude', bonus: { ore: 0.12 } },
+    { id: 'e2_reciklaza', epoch: 2, branch: 'Doktrine', name: 'Ratna improvizacija i reciklaža', cost: 2, prereqs: ['e2_zapljena'], role: '+12% rude • +45$ za svako uništeno vozilo', bonus: { ore: 0.12, salvage: 45 } },
 
     // EPOHA III
     { id: 'e3_gard', epoch: 3, branch: 'Jedinice', name: 'Profesionalne gardijske brigade', cost: 4, prereqs: ['e2_zng'], role: '+10% HP i +8% štete', bonus: { hp: 0.10, dmg: 0.08 } },
@@ -118,7 +300,7 @@ window.RTS.TECH = (() => {
     const st = load();
     const prev = st.awardedStars[missionId] || 0;
     const diff = Math.max(0, stars - prev);
-    const gained = diff > 0 ? diff * 2 : 1; // +2 CP po novoj zvjezdici, +1 CP za ponovljenu pobjedu
+    const gained = diff > 0 ? diff * 2 : 1;
     st.awardedStars[missionId] = Math.max(prev, stars);
     st.cp += gained;
     st.earnedTotal = (st.earnedTotal || 0) + gained;
@@ -145,7 +327,7 @@ window.RTS.TECH = (() => {
   }
 
   function getBonuses(st = load()) {
-    let hp = 1, buildHp = 1, dmg = 1, speed = 1, ore = 1, vision = 0, startCr = 0;
+    let hp = 1, buildHp = 1, dmg = 1, speed = 1, ore = 1, vision = 0, startCr = 0, salvage = 0;
     st.unlocked.forEach(id => {
       const n = NODES.find(x => x.id === id);
       if (!n || !n.bonus) return;
@@ -156,6 +338,7 @@ window.RTS.TECH = (() => {
       if (n.bonus.ore) ore += n.bonus.ore;
       if (n.bonus.vision) vision += n.bonus.vision;
       if (n.bonus.startCr) startCr += n.bonus.startCr;
+      if (n.bonus.salvage) salvage += n.bonus.salvage;
     });
     return {
       hpMult: +hp.toFixed(2),
@@ -164,7 +347,8 @@ window.RTS.TECH = (() => {
       speedMult: +speed.toFixed(2),
       oreMult: +ore.toFixed(2),
       visionBonus: vision,
-      startCrBonus: startCr
+      startCrBonus: startCr,
+      salvageBonus: salvage
     };
   }
 
@@ -172,6 +356,10 @@ window.RTS.TECH = (() => {
     TECH_KEY,
     EPOCHS,
     NODES,
+    UNIT_EVOLUTION,
+    getEpochForOp,
+    getUnitEvolution,
+    getEpochGate,
     load,
     save,
     isUnlocked,

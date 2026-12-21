@@ -1,4 +1,4 @@
-const CACHE_NAME = 'crvena-uzbuna-v1';
+const CACHE_NAME = 'crvena-uzbuna-v2';
 
 self.addEventListener('install', () => {
   self.skipWaiting();
@@ -17,7 +17,7 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     fetch(event.request)
       .then((res) => {
-        if (res && res.status === 200 && res.type === 'basic') {
+        if (res && res.status === 200 && (res.type === 'basic' || res.type === 'cors')) {
           const copy = res.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
         }

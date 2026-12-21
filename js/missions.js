@@ -1,418 +1,269 @@
 window.RTS = window.RTS || {};
 
 window.RTS.MISSIONS = (() => {
-  // 25 jedinstvenih taktičkih scenarija (koriste se za HV 1–25 i zrcalno s prilagođenim nazivima za SV 26–50)
-  const TEMPLATES = [
+  const MAIN_MISSIONS = [
     {
-      map: 'slavonia', objType: 'destroy_hq', credits: 6500, aiAggro: 0.7,
-      pBuilds: ['hq', 'power', 'barracks'],
-      pUnits: ['rifle', 'rifle', 'rifle', 'at', 'scout'],
-      eBuilds: ['hq', 'power', 'barracks', 'bunker'],
-      eUnits: ['rifle', 'rifle', 'scout'],
-      hv: { hr: 'Mostobran na rijeci', de: 'Brückenkopf am Fluss', en: 'River Bridgehead' },
-      sv: { hr: 'Prodor preko mosta', de: 'Vorstoß über die Brücke', en: 'Bridge Breakthrough' },
-      desc: {
-        hr: 'Uspostavi bazu na južnoj obali, osiguraj prijelaze i neutraliziraj suparničko zapovjedništvo.',
-        de: 'Errichte die Basis am Südufer, sichere die Brücken und schalte den gegnerischen Bauhof aus.',
-        en: 'Establish your forward base, secure the river crossings, and neutralize the enemy HQ.'
-      }
+      year: 1991, code: 1,
+      title: { hr: 'Krvavi Uskrs na Plitvicama', de: 'Blutige Ostern an den Plitvicer Seen', en: 'Plitvice Lakes Clash' },
+      type: { hr: 'Taktika iznenađenja i čišćenje zone (lako pješaštvo, magla rata)', de: 'Überraschungstaktik & Zonenräumung', en: 'Surprise & Zone Clearance' },
+      map: 'lika', faction: 'hv', enemyFaction: 'sv', baseCredits: 4200, aiAggro: 0.65,
+      subs: [
+        { sub: '1.1', name: { hr: 'Uvodna izvidnica', de: 'Aufklärung', en: 'Reconnaissance' }, objType: 'capture_oil', pBuilds: ['hq','power','barracks'], pUnits: ['scout','rifle','rifle','sniper'], eBuilds: ['hq','power','bunker'], eUnits: ['rifle','scout'] },
+        { sub: '1.2', name: { hr: 'Pokret kolone', de: 'Kolonnenmarsch', en: 'Column Movement' }, objType: 'destroy_hq', pBuilds: ['hq','power','barracks'], pUnits: ['apc','rifle','rifle','at','medic'], eBuilds: ['hq','power','barracks','bunker'], eUnits: ['rifle','at','scout'] },
+        { sub: '1.3', name: { hr: 'Zasjeda na prilazu', de: 'Hinterhalt am Zugang', en: 'Approach Ambush' }, objType: 'survive', surviveSec: 150, pBuilds: ['hq','power','barracks','bunker'], pUnits: ['rifle','rifle','at','sniper','medic'], eBuilds: ['hq','power','barracks'], eUnits: ['rifle','rifle','apc'] },
+        { sub: '1.4', name: { hr: 'Čišćenje kompleksa', de: 'Komplex räumen', en: 'Clear Complex' }, objType: 'destroy_all', pBuilds: ['hq','power','refinery','barracks'], pUnits: ['commando','rifle','rifle','flamer','medic'], eBuilds: ['hq','power','barracks','bunker','bunker'], eUnits: ['rifle','rifle','at','apc'] },
+        { sub: '1.5', name: { hr: 'Održavanje zone', de: 'Zone halten', en: 'Hold the Zone' }, objType: 'survive', surviveSec: 180, pBuilds: ['hq','power','barracks','bunker','bunker'], pUnits: ['rifle','rifle','at','aa_inf','medic'], eBuilds: ['hq','power','barracks','warfactory'], eUnits: ['rifle','apc','tank_med'] }
+      ]
     },
     {
-      map: 'dinara', objType: 'capture_oil', credits: 7000, aiAggro: 0.75,
-      pBuilds: ['hq', 'power', 'refinery', 'barracks'],
-      pUnits: ['rifle', 'rifle', 'engineer', 'engineer', 'apc'],
-      eBuilds: ['hq', 'power', 'barracks', 'bunker', 'bunker'],
-      eUnits: ['rifle', 'rifle', 'at', 'apc'],
-      hv: { hr: 'Izvori u kršu', de: 'Quellen im Karst', en: 'Karst Oil Fields' },
-      sv: { hr: 'Kontrola goriva', de: 'Treibstoffkontrolle', en: 'Fuel Control' },
-      desc: {
-        hr: 'Pošalji inženjerce i zauzmi obje strateške naftne bušotine na krškom platou.',
-        de: 'Schicke Ingenieure los und erobere beide strategischen Ölquellen im Karst.',
-        en: 'Escort your Combat Engineers to capture both strategic oil derricks in the pass.'
-      }
+      year: 1991, code: 2,
+      title: { hr: 'Masakr u Borovu Selu', de: 'Vorfall in Borovo Selo', en: 'Borovo Selo Extraction' },
+      type: { hr: 'Spašavanje i taktičko izvlačenje pod opsadom', de: 'Rettung & taktischer Rückzug', en: 'Rescue & Tactical Extraction' },
+      map: 'slavonia', faction: 'hv', enemyFaction: 'sv', baseCredits: 4800, aiAggro: 0.72,
+      subs: [
+        { sub: '2.1', name: { hr: 'Noćna ophodnja', de: 'Nachtstreife', en: 'Night Patrol' }, objType: 'capture_oil', pBuilds: ['hq','power','barracks'], pUnits: ['scout','rifle','sniper','engineer'], eBuilds: ['hq','power','bunker'], eUnits: ['rifle','scout'] },
+        { sub: '2.2', name: { hr: 'Proboj u naselje', de: 'Durchbruch ins Dorf', en: 'Breach the Settlement' }, objType: 'destroy_hq', pBuilds: ['hq','power','refinery','barracks'], pUnits: ['apc','apc','rifle','rifle','at','medic'], eBuilds: ['hq','power','barracks','bunker'], eUnits: ['rifle','at','apc'] },
+        { sub: '2.3', name: { hr: 'Izlazak iz okruženja', de: 'Ausbruch aus Einkreisung', en: 'Break Encirclement' }, objType: 'survive', surviveSec: 165, pBuilds: ['hq','power','barracks','bunker'], pUnits: ['apc','rifle','at','flamer','medic'], eBuilds: ['hq','power','warfactory'], eUnits: ['apc','tank_med','rifle'] },
+        { sub: '2.4', name: { hr: 'Izvlačenje ranjenika', de: 'Verwundetenbergung', en: 'Casualty Extraction' }, objType: 'capture_oil', pBuilds: ['hq','power','refinery','barracks','depot'], pUnits: ['medic','medic','engineer','apc','tank_med'], eBuilds: ['hq','power','barracks','bunker','turret'], eUnits: ['rifle','at','tank_med'] },
+        { sub: '2.5', name: { hr: 'Evakuacija pod pritiskom', de: 'Evakuierung unter Druck', en: 'Evacuation Under Fire' }, objType: 'survive', surviveSec: 210, pBuilds: ['hq','power','barracks','warfactory','bunker'], pUnits: ['apc','tank_med','at','aa_inf','medic'], eBuilds: ['hq','power','refinery','warfactory'], eUnits: ['tank_med','tank_med','apc'] }
+      ]
     },
     {
-      map: 'urban', objType: 'survive', surviveSec: 210, credits: 7500, aiAggro: 0.85,
-      pBuilds: ['hq', 'power', 'barracks', 'bunker', 'bunker'],
-      pUnits: ['rifle', 'rifle', 'rifle', 'at', 'medic', 'sniper'],
-      eBuilds: ['hq', 'power', 'barracks', 'warfactory'],
-      eUnits: ['rifle', 'rifle', 'apc', 'tank_med'],
-      hv: { hr: 'Obrana gradske jezgre', de: 'Verteidigung des Zentrums', en: 'Hold the City Center' },
-      sv: { hr: 'Čvrsta točka', de: 'Fester Stützpunkt', en: 'Hold the Perimeter' },
-      desc: {
-        hr: 'Zaposjedni civilne zgrade pješadijom i izdrži valove napada dok ne stigne pojačanje.',
-        de: 'Besetze Gebäude mit Infanterie und halte den Angriffswellen bis zur Verstärkung stand.',
-        en: 'Garrison city buildings with infantry and hold your HQ until reinforcements arrive.'
-      }
+      year: 1991, code: 3,
+      title: { hr: 'Bitka za vojarne i "Rujanski rat"', de: 'Kasernenschlacht (Septemberkrieg)', en: 'Battle of the Barracks' },
+      type: { hr: 'Upravljanje resursima i višetaktna obrana', de: 'Ressourcen & Verteidigung', en: 'Resource & Multi-Front Defense' },
+      map: 'urban', faction: 'hv', enemyFaction: 'sv', baseCredits: 6500, aiAggro: 0.82,
+      subs: [
+        { sub: '3.1', name: { hr: 'Opća blokada', de: 'Allgemeine Blockade', en: 'General Blockade' }, objType: 'capture_oil', pBuilds: ['hq','power','refinery','barracks'], pUnits: ['engineer','engineer','rifle','at','apc'], eBuilds: ['hq','power','refinery','bunker'], eUnits: ['rifle','apc','tank_med'] },
+        { sub: '3.2', name: { hr: 'Zauzimanje arsenala', de: 'Einnahme der Arsenale', en: 'Seize Arsenals' }, objType: 'destroy_hq', pBuilds: ['hq','power','refinery','barracks','warfactory'], pUnits: ['engineer','tank_med','apc','flamer'], eBuilds: ['hq','power','barracks','warfactory','bunker'], eUnits: ['tank_med','apc','rifle'] },
+        { sub: '3.3', name: { hr: 'Obrana Šibenika', de: 'Verteidigung von Šibenik', en: 'Defend Šibenik' }, objType: 'survive', surviveSec: 210, pBuilds: ['hq','power','refinery','barracks','warfactory','aabattery'], pUnits: ['tank_med','aa_veh','at','rifle'], eBuilds: ['hq','power','warfactory','radar'], eUnits: ['tank_med','tank_heavy','vbr'] },
+        { sub: '3.4', name: { hr: 'Obrana Zadra', de: 'Verteidigung von Zadar', en: 'Defend Zadar' }, objType: 'survive', surviveSec: 225, pBuilds: ['hq','power','refinery','barracks','warfactory','bunker','turret'], pUnits: ['tank_med','tank_heavy','aa_inf','sniper'], eBuilds: ['hq','power','refinery','warfactory','radar'], eUnits: ['tank_med','apc','vbr'] },
+        { sub: '3.5', name: { hr: 'Utvrđivanje bojišnice', de: 'Frontbefestigung', en: 'Fortify the Front' }, objType: 'destroy_all', pBuilds: ['hq','power','advpower','refinery','barracks','warfactory','radar','depot'], pUnits: ['tank_heavy','tank_med','vbr','aa_veh','medic'], eBuilds: ['hq','power','refinery','warfactory','radar','turret'], eUnits: ['tank_med','tank_heavy','apc'] }
+      ]
     },
     {
-      map: 'lika', objType: 'destroy_hq', credits: 8000, aiAggro: 0.85,
-      pBuilds: ['hq', 'power', 'refinery', 'barracks', 'warfactory'],
-      pUnits: ['rifle', 'rifle', 'tank_med', 'tank_med', 'scout'],
-      eBuilds: ['hq', 'power', 'refinery', 'barracks', 'warfactory', 'bunker'],
-      eUnits: ['rifle', 'at', 'tank_med', 'apc'],
-      hv: { hr: 'Zimski oklopni prodor', de: 'Winter-Panzervorstoß', en: 'Winter Armor Push' },
-      sv: { hr: 'Snježna ofenziva', de: 'Schnee-Offensive', en: 'Snow Offensive' },
-      desc: {
-        hr: 'Probij se kroz zaleđenu šumu i potisni neprijateljsku oklopnu kolonu.',
-        de: 'Brich durch den verschneiten Wald und schlage die feindliche Panzerkolonne zurück.',
-        en: 'Push through the winter forest and break the enemy armored column.'
-      }
+      year: 1991, code: 4,
+      title: { hr: 'Bitka za Vukovar', de: 'Schlacht um Vukovar', en: 'Battle of Vukovar' },
+      type: { hr: 'Dugotrajna urbana obrana i preživljavanje', de: 'Urbane Verteidigung & Überleben', en: 'Urban Defense & Survival' },
+      map: 'urban', faction: 'hv', enemyFaction: 'sv', baseCredits: 5200, aiAggro: 1.05,
+      subs: [
+        { sub: '4.1', name: { hr: 'Prilazi gradu', de: 'Stadtzugänge', en: 'City Approaches' }, objType: 'survive', surviveSec: 180, pBuilds: ['hq','power','barracks','bunker','bunker'], pUnits: ['at','at','rifle','rifle','scout'], eBuilds: ['hq','power','warfactory'], eUnits: ['tank_med','tank_med','apc'] },
+        { sub: '4.2', name: { hr: 'Četiri sektora', de: 'Vier Sektoren', en: 'Four Sectors' }, objType: 'survive', surviveSec: 240, pBuilds: ['hq','power','refinery','barracks','bunker','turret'], pUnits: ['at','flamer','sniper','medic','tank_med'], eBuilds: ['hq','power','refinery','warfactory','radar'], eUnits: ['tank_med','tank_heavy','apc','vbr'] },
+        { sub: '4.3', name: { hr: 'Opsada bez opskrbe', de: 'Belagerung ohne Nachschub', en: 'Siege Without Supply' }, objType: 'survive', surviveSec: 240, pBuilds: ['hq','power','barracks','bunker'], pUnits: ['rifle','at','aa_inf','medic'], eBuilds: ['hq','power','refinery','warfactory','radar','turret'], eUnits: ['tank_heavy','tank_med','vbr','howitzer'] },
+        { sub: '4.4', name: { hr: 'Pokušaj deblokade', de: 'Entsatzversuch', en: 'Relief Attempt' }, objType: 'destroy_air', pBuilds: ['hq','power','refinery','barracks','warfactory','radar'], pUnits: ['tank_med','tank_heavy','apc','aa_veh','commando'], eBuilds: ['hq','power','radar','airfield','turret','aabattery'], eUnits: ['tank_heavy','vbr','heli_attack'] },
+        { sub: '4.5', name: { hr: 'Završni otpor', de: 'Letzter Widerstand', en: 'Final Stand' }, objType: 'survive', surviveSec: 270, pBuilds: ['hq','power','barracks','bunker','aabattery'], pUnits: ['rifle','at','flamer','sniper','medic'], eBuilds: ['hq','power','refinery','warfactory','radar','tech'], eUnits: ['tank_heavy','tank_heavy','howitzer','vbr'] }
+      ]
     },
     {
-      map: 'adriatic', objType: 'destroy_air', credits: 9000, aiAggro: 0.9,
-      pBuilds: ['hq', 'power', 'refinery', 'barracks', 'warfactory', 'radar'],
-      pUnits: ['rifle', 'aa_inf', 'aa_inf', 'aa_veh', 'tank_med', 'tank_med'],
-      eBuilds: ['hq', 'power', 'advpower', 'radar', 'airfield', 'aabattery'],
-      eUnits: ['heli_scout', 'heli_attack', 'apc', 'rifle'],
-      hv: { hr: 'Jadranski zračni štit', de: 'Adria-Luftschutz', en: 'Adriatic Air Shield' },
-      sv: { hr: 'Obalna uzletna staza', de: 'Küsten-Flugfeld', en: 'Coastal Runway' },
-      desc: {
-        hr: 'Postavi PZO obranu duž obale i uništi neprijateljski Aerodrom i Radarski centar.',
-        de: 'Errichte eine Flak-Abwehr an der Küste und zerstöre Flugplatz und Radarzentrum.',
-        en: 'Deploy AA defenses along the coast and destroy the enemy Airfield and Radar Dome.'
-      }
+      year: 1991, code: 5,
+      title: { hr: 'Opsada Dubrovnika', de: 'Belagerung von Dubrovnik', en: 'Siege of Dubrovnik' },
+      type: { hr: 'Obrana opkoljenog grada', de: 'Verteidigung der Küstenstadt', en: 'Besieged City Defense' },
+      map: 'adriatic', faction: 'hv', enemyFaction: 'sv', baseCredits: 6000, aiAggro: 0.95,
+      subs: [
+        { sub: '5.1', name: { hr: 'Udar s tri strane', de: 'Angriff von drei Seiten', en: 'Three-Pronged Assault' }, objType: 'survive', surviveSec: 195, pBuilds: ['hq','power','barracks','bunker','aabattery'], pUnits: ['rifle','at','aa_inf','medic'], eBuilds: ['hq','power','warfactory','radar'], eUnits: ['tank_med','apc','heli_scout'] },
+        { sub: '5.2', name: { hr: 'Povlačenje prema gradu', de: 'Rückzug zur Stadt', en: 'Fallback to the City' }, objType: 'capture_oil', pBuilds: ['hq','power','refinery','barracks'], pUnits: ['engineer','rifle','at','apc'], eBuilds: ['hq','power','barracks','bunker','turret'], eUnits: ['tank_med','apc','rifle'] },
+        { sub: '5.3', name: { hr: 'Život pod blokadom', de: 'Leben unter Blockade', en: 'Life Under Blockade' }, objType: 'survive', surviveSec: 225, pBuilds: ['hq','power','refinery','barracks','depot'], pUnits: ['rifle','at','aa_inf','sniper','medic'], eBuilds: ['hq','power','refinery','warfactory','radar'], eUnits: ['tank_med','vbr','howitzer'] },
+        { sub: '5.4', name: { hr: 'Tvrđava Imperial', de: 'Fort Imperial', en: 'Fort Imperial' }, objType: 'survive', surviveSec: 255, pBuilds: ['hq','power','advpower','barracks','bunker','turret','aabattery'], pUnits: ['at','flamer','sniper','aa_inf','medic'], eBuilds: ['hq','power','refinery','warfactory','radar','airfield'], eUnits: ['tank_heavy','tank_med','apc','heli_attack'] },
+        { sub: '5.5', name: { hr: 'Izdržljivost linije', de: 'Standhaftigkeit der Linie', en: 'Line Endurance' }, objType: 'survive', surviveSec: 240, pBuilds: ['hq','power','refinery','barracks','warfactory','depot','turret'], pUnits: ['tank_med','aa_veh','at','medic'], eBuilds: ['hq','power','warfactory','radar','tech'], eUnits: ['tank_heavy','howitzer','vbr'] }
+      ]
     },
     {
-      map: 'night', objType: 'commando', credits: 6000, aiAggro: 0.85,
-      pBuilds: ['hq', 'power', 'barracks', 'radar'],
-      pUnits: ['commando', 'commando', 'sniper', 'sniper', 'medic', 'scout'],
-      eBuilds: ['hq', 'power', 'barracks', 'radar', 'bunker', 'turret'],
-      eUnits: ['rifle', 'rifle', 'rifle', 'apc', 'tank_med'],
-      hv: { hr: 'Noćna sabotaža', de: 'Nacht-Sabotage', en: 'Midnight Sabotage' },
-      sv: { hr: 'Tihi upad', de: 'Stiller Vorstoß', en: 'Silent Incursion' },
-      desc: {
-        hr: 'Pod okriljem noći vodi specijalce i snajperiste u uništenje protivničkog radara i stožera.',
-        de: 'Führe Kommandos und Scharfschützen im Schutz der Nacht gegen Radar und Hauptquartier.',
-        en: 'Lead your Spec-Ops Commandos and Snipers under cover of darkness to dismantle enemy command.'
-      }
+      year: 1991, code: 6,
+      title: { hr: 'Operacije Otkos 10 i Orkan 91', de: 'Operationen Otkos 10 & Orkan 91', en: 'Operations Otkos 10 & Orkan 91' },
+      type: { hr: 'Prva velika ofenziva (šumski i brdski teren)', de: 'Erste Großoffensive', en: 'First Major Offensive' },
+      map: 'dinara', faction: 'hv', enemyFaction: 'sv', baseCredits: 8200, aiAggro: 0.92,
+      subs: [
+        { sub: '6.1', name: { hr: 'Otkos 10', de: 'Otkos 10', en: 'Otkos 10' }, objType: 'destroy_hq', pBuilds: ['hq','power','refinery','barracks','warfactory'], pUnits: ['tank_med','apc','rifle','sniper'], eBuilds: ['hq','power','barracks','bunker','turret'], eUnits: ['tank_med','apc','rifle'] },
+        { sub: '6.2', name: { hr: 'Pokretanje Orkana 91', de: 'Start von Orkan 91', en: 'Launch of Orkan 91' }, objType: 'destroy_air', pBuilds: ['hq','power','refinery','barracks','warfactory','radar'], pUnits: ['vbr','tank_med','apc','aa_veh'], eBuilds: ['hq','power','radar','bunker','turret'], eUnits: ['tank_med','vbr','at'] },
+        { sub: '6.3', name: { hr: 'Papuk 91', de: 'Papuk 91', en: 'Papuk 91' }, objType: 'capture_oil', pBuilds: ['hq','power','refinery','barracks','warfactory'], pUnits: ['engineer','engineer','tank_med','apc','medic'], eBuilds: ['hq','power','refinery','bunker','turret'], eUnits: ['tank_med','apc','rifle'] },
+        { sub: '6.4', name: { hr: 'Borba za Lipik', de: 'Kampf um Lipik', en: 'Battle for Lipik' }, objType: 'destroy_all', pBuilds: ['hq','power','refinery','barracks','warfactory','depot'], pUnits: ['tank_med','tank_heavy','flamer','medic'], eBuilds: ['hq','power','barracks','warfactory','bunker','turret'], eUnits: ['tank_med','tank_heavy','apc'] },
+        { sub: '6.5', name: { hr: 'Linija primirja', de: 'Waffenstillstandslinie', en: 'Truce Line' }, objType: 'survive', surviveSec: 210, pBuilds: ['hq','power','advpower','refinery','barracks','warfactory','radar','turret'], pUnits: ['tank_heavy','tank_med','vbr','aa_veh'], eBuilds: ['hq','power','refinery','warfactory','radar'], eUnits: ['tank_heavy','tank_med','vbr'] }
+      ]
     },
     {
-      map: 'slavonia', objType: 'destroy_all', credits: 9500, aiAggro: 0.95,
-      pBuilds: ['hq', 'power', 'refinery', 'barracks', 'warfactory', 'radar', 'depot'],
-      pUnits: ['tank_med', 'tank_med', 'tank_heavy', 'apc', 'aa_veh'],
-      eBuilds: ['hq', 'power', 'refinery', 'barracks', 'warfactory', 'radar', 'turret'],
-      eUnits: ['tank_med', 'tank_med', 'vbr', 'rifle', 'at'],
-      hv: { hr: 'Topnička ravnica', de: 'Artillerie-Ebene', en: 'Artillery Plains' },
-      sv: { hr: 'Vatreni val', de: 'Feuerwalze', en: 'Firestorm Valley' },
-      desc: {
-        hr: 'Upotrijebi Servisnu radionicu za popravak teških tenkova i očisti cijeli sektor.',
-        de: 'Nutze die Reparaturwerkstatt für schwere Panzer und räume den gesamten Sektor.',
-        en: 'Use your Service Depot to sustain heavy armor and clear all hostile presence from the valley.'
-      }
+      year: 1992, code: 7,
+      title: { hr: 'Operacija Miljevački plato', de: 'Operation Miljevački Plato', en: 'Operation Miljevci Plateau' },
+      type: { hr: 'Munjevita infiltracija i prepad (bez zračne potpore)', de: 'Blitz-Infiltration ohne Luftwaffe', en: 'Stealth Raid Without Air Support' },
+      map: 'dinara', faction: 'hv', enemyFaction: 'sv', baseCredits: 7000, aiAggro: 0.96,
+      subs: [
+        { sub: '7.1', name: { hr: 'Prijelaz kanjona', de: 'Schluchtüberquerung', en: 'Canyon Crossing' }, objType: 'commando', pBuilds: ['hq','power','barracks'], pUnits: ['commando','sniper','scout','rifle'], eBuilds: ['hq','power','bunker','turret'], eUnits: ['rifle','apc','scout'] },
+        { sub: '7.2', name: { hr: 'Sedam sela', de: 'Sieben Dörfer', en: 'Seven Villages' }, objType: 'destroy_hq', pBuilds: ['hq','power','refinery','barracks','warfactory'], pUnits: ['scout','apc','tank_med','rifle','at'], eBuilds: ['hq','power','barracks','bunker','turret'], eUnits: ['tank_med','apc','rifle'] },
+        { sub: '7.3', name: { hr: 'Nadzor kota', de: 'Höhenkontrolle', en: 'Ridge Control' }, objType: 'capture_oil', pBuilds: ['hq','power','refinery','barracks','radar'], pUnits: ['engineer','sniper','at','aa_inf'], eBuilds: ['hq','power','warfactory','turret'], eUnits: ['tank_med','apc'] },
+        { sub: '7.4', name: { hr: 'Odbijanje protunapada', de: 'Gegenangriff abwehren', en: 'Repel Counterattack' }, objType: 'survive', surviveSec: 210, pBuilds: ['hq','power','refinery','barracks','warfactory','bunker','turret'], pUnits: ['tank_med','at','aa_veh','medic'], eBuilds: ['hq','power','refinery','warfactory','radar'], eUnits: ['tank_heavy','tank_med','vbr'] },
+        { sub: '7.5', name: { hr: 'Utvrđivanje platoa', de: 'Plateau befestigen', en: 'Fortify Plateau' }, objType: 'destroy_all', pBuilds: ['hq','power','advpower','refinery','barracks','warfactory','depot','turret'], pUnits: ['tank_heavy','tank_med','vbr','aa_veh'], eBuilds: ['hq','power','warfactory','radar','turret'], eUnits: ['tank_heavy','tank_med','apc'] }
+      ]
     },
     {
-      map: 'dinara', objType: 'survive', surviveSec: 240, credits: 8500, aiAggro: 1.0,
-      pBuilds: ['hq', 'power', 'advpower', 'barracks', 'warfactory', 'radar', 'bunker', 'turret'],
-      pUnits: ['tank_med', 'at', 'at', 'aa_inf', 'sniper', 'medic'],
-      eBuilds: ['hq', 'power', 'refinery', 'barracks', 'warfactory', 'radar'],
-      eUnits: ['tank_med', 'tank_heavy', 'apc', 'vbr', 'rifle'],
-      hv: { hr: 'Bedem na Dinari', de: 'Bollwerk am Dinara', en: 'Bastion on Dinara' },
-      sv: { hr: 'Planinska utvrda', de: 'Bergfestung', en: 'Mountain Fortress' },
-      desc: {
-        hr: 'Zadrži planinski prijevoj pune 4 minute pred nadolazećim oklopnim valovima.',
-        de: 'Halte den Bergpass volle 4 Minuten gegen anrückende Panzerwellen.',
-        en: 'Hold the mountain pass for 4 full minutes against relentless armored assaults.'
-      }
+      year: 1992, code: 8,
+      title: { hr: 'Operacija Tigar i deblokada Dubrovnika', de: 'Operation Tiger & Entsatz Dubrovniks', en: 'Operation Tiger & Dubrovnik Relief' },
+      type: { hr: 'Kombinirana kopneno-pomorska ofenziva', de: 'Kombinierte Küstenoffensive', en: 'Combined Coastal Offensive' },
+      map: 'adriatic', faction: 'hv', enemyFaction: 'sv', baseCredits: 9200, aiAggro: 1.02,
+      subs: [
+        { sub: '8.1', name: { hr: 'Golubov kamen', de: 'Golubov Kamen', en: 'Golubov Kamen' }, objType: 'destroy_air', pBuilds: ['hq','power','refinery','barracks','warfactory','radar'], pUnits: ['commando','sniper','tank_med','aa_veh'], eBuilds: ['hq','power','radar','turret','aabattery'], eUnits: ['tank_med','apc','rifle'] },
+        { sub: '8.2', name: { hr: 'Rijeka dubrovačka', de: 'Rijeka Dubrovačka', en: 'Rijeka Dubrovačka' }, objType: 'destroy_hq', pBuilds: ['hq','power','refinery','barracks','warfactory'], pUnits: ['tank_med','apc','rifle','at'], eBuilds: ['hq','power','barracks','bunker','turret'], eUnits: ['tank_med','apc'] },
+        { sub: '8.3', name: { hr: 'Oslobođena zemlja', de: 'Befreites Land', en: 'Liberated Hinterland' }, objType: 'capture_oil', pBuilds: ['hq','power','refinery','barracks','warfactory','depot'], pUnits: ['engineer','tank_heavy','tank_med','medic'], eBuilds: ['hq','power','refinery','warfactory','turret'], eUnits: ['tank_heavy','tank_med','apc'] },
+        { sub: '8.4', name: { hr: 'Desant na Konavle', de: 'Landung in Konavle', en: 'Konavle Landing' }, objType: 'commando', pBuilds: ['hq','power','refinery','barracks','warfactory','radar','airfield'], pUnits: ['commando','commando','heli_attack','tank_med'], eBuilds: ['hq','power','radar','airfield','aabattery','turret'], eUnits: ['tank_med','heli_attack','apc'] },
+        { sub: '8.5', name: { hr: 'Prevlaka', de: 'Prevlaka', en: 'Prevlaka Peninsula' }, objType: 'destroy_all', pBuilds: ['hq','power','advpower','refinery','barracks','warfactory','radar','depot'], pUnits: ['tank_heavy','tank_heavy','vbr','aa_veh'], eBuilds: ['hq','power','refinery','warfactory','radar','turret','aabattery'], eUnits: ['tank_heavy','tank_med','vbr'] }
+      ]
     },
     {
-      map: 'urban', objType: 'destroy_hq', credits: 9500, aiAggro: 1.0,
-      pBuilds: ['hq', 'power', 'refinery', 'barracks', 'warfactory'],
-      pUnits: ['flamer', 'flamer', 'rifle', 'rifle', 'apc', 'tank_med', 'medic'],
-      eBuilds: ['hq', 'power', 'barracks', 'warfactory', 'bunker', 'bunker', 'turret'],
-      eUnits: ['rifle', 'rifle', 'sniper', 'flamer', 'tank_med'],
-      hv: { hr: 'Čišćenje blokova', de: 'Häuserkampf-Sektor', en: 'Block by Block' },
-      sv: { hr: 'Ulični juriš', de: 'Straßensturm', en: 'Urban Assault' },
-      desc: {
-        hr: 'Plamenobacači i oklopnjaci su ključni za probijanje utvrđenih gradskih položaja.',
-        de: 'Flammenwerfer und Schützenpanzer sind der Schlüssel gegen befestigte Stadtstellungen.',
-        en: 'Flamethrowers and IFVs are vital to clear fortified urban strongpoints and reach the HQ.'
-      }
+      year: 1993, code: 9,
+      title: { hr: 'Operacija Maslenica', de: 'Operation Maslenica', en: 'Operation Maslenica' },
+      type: { hr: 'Strateški proboj i zaštita inženjerije', de: 'Strategischer Durchbruch & Pionierschutz', en: 'Strategic Breach & Engineer Escort' },
+      map: 'adriatic', faction: 'hv', enemyFaction: 'sv', baseCredits: 10500, aiAggro: 1.12,
+      subs: [
+        { sub: '9.1', name: { hr: 'Novsko ždrilo', de: 'Novsko Ždrilo', en: 'Novsko Ždrilo' }, objType: 'destroy_hq', pBuilds: ['hq','power','refinery','barracks','warfactory'], pUnits: ['tank_med','tank_heavy','apc','rifle'], eBuilds: ['hq','power','warfactory','bunker','turret'], eUnits: ['tank_med','apc','at'] },
+        { sub: '9.2', name: { hr: 'Zračna luka Zemunik', de: 'Flughafen Zemunik', en: 'Zemunik Airfield' }, objType: 'destroy_air', pBuilds: ['hq','power','advpower','refinery','barracks','warfactory','radar','airfield'], pUnits: ['jet_fighter','heli_attack','tank_heavy','aa_veh'], eBuilds: ['hq','power','radar','airfield','aabattery','turret'], eUnits: ['jet_fighter','heli_attack','tank_med'] },
+        { sub: '9.3', name: { hr: 'Tulove grede', de: 'Tulove Grede', en: 'Tulove Grede' }, objType: 'capture_oil', pBuilds: ['hq','power','refinery','barracks','radar'], pUnits: ['sniper','sniper','at','aa_inf','engineer'], eBuilds: ['hq','power','bunker','turret'], eUnits: ['rifle','apc'] },
+        { sub: '9.4', name: { hr: 'Crta Novigrad – Kašić – Paljuv', de: 'Linie Novigrad – Kašić – Paljuv', en: 'Novigrad–Kašić–Paljuv Line' }, objType: 'survive', surviveSec: 240, pBuilds: ['hq','power','advpower','refinery','barracks','warfactory','radar','depot','turret'], pUnits: ['tank_heavy','tank_med','vbr','aa_veh'], eBuilds: ['hq','power','refinery','warfactory','radar','tech'], eUnits: ['tank_heavy','tank_heavy','vbr','howitzer'] },
+        { sub: '9.5', name: { hr: 'Pontonski most', de: 'Pontonbrücke', en: 'Pontoon Bridge' }, objType: 'survive', surviveSec: 255, pBuilds: ['hq','power','advpower','refinery','barracks','warfactory','radar','airfield','aabattery'], pUnits: ['engineer','tank_heavy','jet_fighter','aa_veh'], eBuilds: ['hq','power','refinery','warfactory','radar','airfield'], eUnits: ['tank_heavy','howitzer','jet_bomber'] }
+      ]
     },
     {
-      map: 'adriatic', objType: 'destroy_hq', credits: 11000, aiAggro: 1.05,
-      pBuilds: ['hq', 'power', 'advpower', 'refinery', 'barracks', 'warfactory', 'radar', 'airfield'],
-      pUnits: ['heli_attack', 'heli_attack', 'jet_fighter', 'tank_med', 'aa_veh'],
-      eBuilds: ['hq', 'power', 'advpower', 'refinery', 'warfactory', 'radar', 'airfield', 'aabattery', 'turret'],
-      eUnits: ['heli_attack', 'jet_fighter', 'tank_med', 'aa_veh'],
-      hv: { hr: 'Nebeski juriš', de: 'Luftangriff Adria', en: 'Skies of the Adriatic' },
-      sv: { hr: 'Zračna bitka za obalu', de: 'Luftschlacht an der Küste', en: 'Coastal Dogfight' },
-      desc: {
-        hr: 'Prva velika zračna operacija: iskoristi piste Aerodroma, lovce MiG-21 i borbene helikoptere.',
-        de: 'Erste große Luftoperation: Nutze Flugplatz, MiG-21 Jäger und Kampfhubschrauber.',
-        en: 'First major air operation: scramble MiG-21 fighters and Mi-24 gunships from your Airfield.'
-      }
+      year: 1993, code: 10,
+      title: { hr: 'Operacija Medački džep', de: 'Operation Medački Džep', en: 'Operation Medak Pocket' },
+      type: { hr: 'Brzi taktički prodor i neutralizacija topništva', de: 'Schneller Vorstoß & Artilleriebekämpfung', en: 'Rapid Thrust & Artillery Suppression' },
+      map: 'lika', faction: 'hv', enemyFaction: 'sv', baseCredits: 9800, aiAggro: 1.15,
+      subs: [
+        { sub: '10.1', name: { hr: 'Početni udar', de: 'Auftaktschlag', en: 'Opening Strike' }, objType: 'destroy_hq', pBuilds: ['hq','power','refinery','barracks','warfactory'], pUnits: ['tank_heavy','tank_med','apc','rifle'], eBuilds: ['hq','power','barracks','bunker','turret'], eUnits: ['tank_med','apc'] },
+        { sub: '10.2', name: { hr: 'Džep i raskrižja', de: 'Tasche & Kreuzungen', en: 'Pocket & Crossroads' }, objType: 'capture_oil', pBuilds: ['hq','power','refinery','barracks','warfactory','radar'], pUnits: ['engineer','engineer','tank_heavy','apc'], eBuilds: ['hq','power','warfactory','turret'], eUnits: ['tank_med','vbr'] },
+        { sub: '10.3', name: { hr: 'Utišavanje topništva', de: 'Artillerie ausschalten', en: 'Silence Artillery' }, objType: 'destroy_all', pBuilds: ['hq','power','refinery','barracks','warfactory','radar','airfield'], pUnits: ['jet_fighter','heli_attack','tank_heavy','commando'], eBuilds: ['hq','power','radar','tech','turret','aabattery'], eUnits: ['howitzer','vbr','tank_med'] },
+        { sub: '10.4', name: { hr: 'Zaštita bokova', de: 'Flankenschutz', en: 'Flank Protection' }, objType: 'survive', surviveSec: 210, pBuilds: ['hq','power','advpower','refinery','barracks','warfactory','depot','turret'], pUnits: ['tank_heavy','at','aa_veh','medic'], eBuilds: ['hq','power','refinery','warfactory','radar'], eUnits: ['tank_heavy','tank_med','apc'] },
+        { sub: '10.5', name: { hr: 'Predaja zone', de: 'Übergabe der Zone', en: 'Zone Handover' }, objType: 'survive', surviveSec: 150, pBuilds: ['hq','power','barracks','warfactory','bunker'], pUnits: ['rifle','apc','tank_med','medic'], eBuilds: ['hq','power','barracks','bunker'], eUnits: ['rifle','scout'] }
+      ]
     },
     {
-      map: 'lika', objType: 'capture_oil', credits: 9000, aiAggro: 1.05,
-      pBuilds: ['hq', 'power', 'refinery', 'barracks', 'warfactory', 'radar'],
-      pUnits: ['engineer', 'engineer', 'apc', 'tank_med', 'vbr', 'aa_inf'],
-      eBuilds: ['hq', 'power', 'refinery', 'barracks', 'warfactory', 'bunker', 'turret'],
-      eUnits: ['tank_med', 'tank_med', 'apc', 'rifle', 'at'],
-      hv: { hr: 'Zaleđene bušotine', de: 'Gefrorene Ölfelder', en: 'Frozen Derricks' },
-      sv: { hr: 'Zimska opskrba', de: 'Winterversorgung', en: 'Winter Supply Line' },
-      desc: {
-        hr: 'Osiguraj energetske resurse u snježnoj Lici zauzimanjem obje bušotine.',
-        de: 'Sichere die Energieressourcen im verschneiten Lika durch Einnahme beider Ölquellen.',
-        en: 'Secure vital winter supply lines by capturing both oil derricks across the frozen river.'
-      }
+      year: 1994, code: 11,
+      title: { hr: "Operacija Zima '94", de: "Operation Winter '94", en: "Operation Winter '94" },
+      type: { hr: 'Zimsko ratovanje i preživljavanje', de: 'Winterkrieg & Überleben', en: 'Winter Warfare & Survival' },
+      map: 'lika', faction: 'hv', enemyFaction: 'sv', baseCredits: 10500, aiAggro: 1.18,
+      subs: [
+        { sub: '11.1', name: { hr: 'Združeni raspored', de: 'Gemeinsamer Aufmarsch', en: 'Joint Deployment' }, objType: 'capture_oil', pBuilds: ['hq','power','refinery','barracks','warfactory'], pUnits: ['tank_med','apc','engineer','rifle'], eBuilds: ['hq','power','barracks','bunker'], eUnits: ['tank_med','apc'] },
+        { sub: '11.2', name: { hr: 'Ekstremna zima', de: 'Extremer Winter', en: 'Extreme Winter' }, objType: 'survive', surviveSec: 225, pBuilds: ['hq','power','advpower','refinery','barracks','depot'], pUnits: ['medic','medic','rifle','at','tank_med'], eBuilds: ['hq','power','warfactory','radar'], eUnits: ['tank_med','vbr'] },
+        { sub: '11.3', name: { hr: 'Visovi Dinare', de: 'Höhen der Dinara', en: 'Dinara Peaks' }, objType: 'destroy_air', pBuilds: ['hq','power','refinery','barracks','warfactory','radar'], pUnits: ['sniper','at','aa_inf','tank_heavy'], eBuilds: ['hq','power','radar','turret','aabattery'], eUnits: ['tank_med','apc'] },
+        { sub: '11.4', name: { hr: 'Livanjsko polje', de: 'Livno-Ebene', en: 'Livno Valley' }, objType: 'destroy_hq', pBuilds: ['hq','power','advpower','refinery','barracks','warfactory','depot'], pUnits: ['tank_heavy','tank_med','vbr','aa_veh'], eBuilds: ['hq','power','refinery','warfactory','radar','turret'], eUnits: ['tank_heavy','tank_med','vbr'] },
+        { sub: '11.5', name: { hr: 'Zimska baza', de: 'Winterbasis', en: 'Winter Base' }, objType: 'destroy_all', pBuilds: ['hq','power','advpower','refinery','barracks','warfactory','radar','depot','tech'], pUnits: ['tank_heavy','howitzer','vbr','medic'], eBuilds: ['hq','power','refinery','warfactory','radar','tech','turret'], eUnits: ['tank_heavy','howitzer','apc'] }
+      ]
     },
     {
-      map: 'night', objType: 'destroy_air', credits: 10500, aiAggro: 1.1,
-      pBuilds: ['hq', 'power', 'advpower', 'refinery', 'barracks', 'warfactory', 'radar', 'airfield'],
-      pUnits: ['jet_fighter', 'jet_fighter', 'heli_scout', 'aa_veh', 'tank_heavy'],
-      eBuilds: ['hq', 'power', 'advpower', 'radar', 'airfield', 'airfield', 'aabattery', 'aabattery'],
-      eUnits: ['jet_fighter', 'heli_attack', 'aa_veh', 'tank_med'],
-      hv: { hr: 'Noćni lovci', de: 'Nachtjäger', en: 'Night Interceptors' },
-      sv: { hr: 'Ponoćna eskadrila', de: 'Mitternachts-Geschwader', en: 'Midnight Squadron' },
-      desc: {
-        hr: 'Presretni neprijateljske letjelice u noćnom zračnom prostoru i razori njihove uzletne piste.',
-        de: 'Fange feindliche Flugzeuge bei Nacht ab und zerstöre ihre Startbahnen.',
-        en: 'Intercept enemy aircraft under night skies and knock out every hostile Airfield and Radar.'
-      }
+      year: 1995, code: 12,
+      title: { hr: 'Operacija Bljesak', de: 'Operation Bljesak', en: 'Operation Flash' },
+      type: { hr: '"Kliješta" / munjevita mehanizirana ofenziva', de: 'Mechanisierte Blitzoffensive', en: 'Mechanized Pincer Offensive' },
+      map: 'slavonia', faction: 'hv', enemyFaction: 'sv', baseCredits: 13000, aiAggro: 1.25,
+      subs: [
+        { sub: '12.1', name: { hr: 'Dvostruki udar', de: 'Doppelschlag', en: 'Twin Thrust' }, objType: 'destroy_hq', pBuilds: ['hq','power','advpower','refinery','barracks','warfactory','radar','airfield'], pUnits: ['tank_heavy','tank_med','apc','jet_fighter'], eBuilds: ['hq','power','warfactory','radar','turret'], eUnits: ['tank_heavy','tank_med','apc'] },
+        { sub: '12.2', name: { hr: 'Spajanje kod Okučana', de: 'Verbindung bei Okučani', en: 'Linkup at Okučani' }, objType: 'capture_oil', pBuilds: ['hq','power','refinery','barracks','warfactory','depot'], pUnits: ['tank_heavy','tank_heavy','apc','engineer'], eBuilds: ['hq','power','refinery','warfactory','turret'], eUnits: ['tank_heavy','vbr'] },
+        { sub: '12.3', name: { hr: 'Autocesta Zagreb – Lipovac', de: 'Autobahn Zagreb–Lipovac', en: 'Highway Corridor' }, objType: 'destroy_air', pBuilds: ['hq','power','advpower','refinery','barracks','warfactory','radar'], pUnits: ['tank_heavy','vbr','aa_veh','commando'], eBuilds: ['hq','power','radar','aabattery','turret'], eUnits: ['tank_med','apc','vbr'] },
+        { sub: '12.4', name: { hr: 'Južni bok (Jasenovac)', de: 'Südflanke (Jasenovac)', en: 'Southern Flank (Jasenovac)' }, objType: 'destroy_hq', pBuilds: ['hq','power','refinery','barracks','warfactory','depot','airfield'], pUnits: ['tank_heavy','heli_attack','jet_bomber','apc'], eBuilds: ['hq','power','warfactory','radar','turret'], eUnits: ['tank_heavy','apc'] },
+        { sub: '12.5', name: { hr: 'Okruženje Pakraca', de: 'Einkreisung von Pakrac', en: 'Encircling Pakrac' }, objType: 'destroy_all', pBuilds: ['hq','power','advpower','refinery','barracks','warfactory','radar','depot','airfield','tech'], pUnits: ['tank_heavy','tank_heavy','howitzer','vbr','jet_bomber'], eBuilds: ['hq','power','refinery','warfactory','radar','tech','turret','aabattery'], eUnits: ['tank_heavy','howitzer','vbr','tank_med'] }
+      ]
     },
     {
-      map: 'slavonia', objType: 'survive', surviveSec: 270, credits: 10000, aiAggro: 1.12,
-      pBuilds: ['hq', 'power', 'advpower', 'refinery', 'barracks', 'warfactory', 'radar', 'depot', 'aabattery'],
-      pUnits: ['tank_heavy', 'tank_med', 'vbr', 'aa_veh', 'medic', 'at'],
-      eBuilds: ['hq', 'power', 'advpower', 'refinery', 'warfactory', 'radar', 'airfield'],
-      eUnits: ['tank_heavy', 'tank_med', 'heli_attack', 'vbr', 'apc'],
-      hv: { hr: 'Crta bez povlačenja', de: 'Linie ohne Rückzug', en: 'No Step Back' },
-      sv: { hr: 'Željezni štit', de: 'Eiserner Schild', en: 'Iron Shield' },
-      desc: {
-        hr: 'Kombinirani kopneni i zračni napadi kreću preko oba mosta — izdrži do dolaska divizije.',
-        de: 'Kombinierte Boden- und Luftangriffe rollen über beide Brücken — halte stand!',
-        en: 'Combined armor and air assaults are crossing both bridges — hold out until relief arrives.'
-      }
+      year: 1995, code: 13,
+      title: { hr: "Operacija Ljeto '95", de: "Operation Sommer '95", en: "Operation Summer '95" },
+      type: { hr: 'Kombinirana planinsko-dolinska ofenziva', de: 'Gebirgs- & Taloffensive', en: 'Mountain-Valley Offensive' },
+      map: 'dinara', faction: 'hv', enemyFaction: 'sv', baseCredits: 13500, aiAggro: 1.28,
+      subs: [
+        { sub: '13.1', name: { hr: 'Silazak s planine', de: 'Abstieg vom Gebirge', en: 'Descent from the Ridge' }, objType: 'destroy_hq', pBuilds: ['hq','power','advpower','refinery','barracks','warfactory','radar'], pUnits: ['tank_heavy','tank_med','vbr','apc'], eBuilds: ['hq','power','warfactory','bunker','turret'], eUnits: ['tank_heavy','tank_med'] },
+        { sub: '13.2', name: { hr: 'Bosansko Grahovo', de: 'Bosansko Grahovo', en: 'Bosansko Grahovo' }, objType: 'capture_oil', pBuilds: ['hq','power','refinery','barracks','warfactory','depot'], pUnits: ['engineer','tank_heavy','aa_veh','apc'], eBuilds: ['hq','power','refinery','warfactory','turret'], eUnits: ['tank_med','vbr'] },
+        { sub: '13.3', name: { hr: 'Glamoč i Šator', de: 'Glamoč & Šator', en: 'Glamoč & Šator' }, objType: 'destroy_air', pBuilds: ['hq','power','advpower','refinery','barracks','warfactory','radar','airfield','tech'], pUnits: ['howitzer','jet_bomber','tank_heavy','heli_attack'], eBuilds: ['hq','power','radar','airfield','aabattery','turret'], eUnits: ['tank_heavy','howitzer','heli_attack'] },
+        { sub: '13.4', name: { hr: 'Obrana Grahova', de: 'Verteidigung von Grahovo', en: 'Defend Grahovo' }, objType: 'survive', surviveSec: 225, pBuilds: ['hq','power','advpower','refinery','barracks','warfactory','radar','depot','turret','aabattery'], pUnits: ['tank_heavy','tank_heavy','aa_veh','jet_fighter'], eBuilds: ['hq','power','refinery','warfactory','radar','tech'], eUnits: ['tank_heavy','tank_heavy','vbr','jet_bomber'] },
+        { sub: '13.5', name: { hr: 'Obruč oko Knina', de: 'Ring um Knin', en: 'Knin Encirclement' }, objType: 'destroy_all', pBuilds: ['hq','power','advpower','refinery','barracks','warfactory','radar','depot','airfield','tech'], pUnits: ['tank_heavy','tank_heavy','howitzer','vbr','jet_fighter'], eBuilds: ['hq','power','refinery','warfactory','radar','tech','turret','aabattery'], eUnits: ['tank_heavy','howitzer','vbr','heli_attack'] }
+      ]
     },
     {
-      map: 'dinara', objType: 'destroy_hq', credits: 12000, aiAggro: 1.15,
-      pBuilds: ['hq', 'power', 'advpower', 'refinery', 'barracks', 'warfactory', 'radar', 'depot', 'tech'],
-      pUnits: ['tank_heavy', 'tank_heavy', 'howitzer', 'aa_veh', 'commando'],
-      eBuilds: ['hq', 'power', 'advpower', 'refinery', 'warfactory', 'radar', 'tech', 'turret', 'turret'],
-      eUnits: ['tank_heavy', 'howitzer', 'vbr', 'tank_med', 'aa_veh'],
-      hv: { hr: 'Grmljavina haubica', de: 'Donner der Haubitzen', en: 'Thunder of Howitzers' },
-      sv: { hr: 'Teška vatra s brda', de: 'Schweres Bergfeuer', en: 'Ridge Artillery Duel' },
-      desc: {
-        hr: 'Tier 3 arsenal je otključan: 155mm haubice i M-84A probijaju planinske utvrde.',
-        de: 'Tier-3-Arsenal freigeschaltet: Panzerhaubitzen und M-84A brechen die Bergstellungen.',
-        en: 'Tier 3 unlocked: deploy 155mm self-propelled artillery and M-84A tanks to smash enemy bunkers.'
-      }
+      year: 1995, code: 14,
+      title: { hr: 'Operacija Oluja', de: 'Operation Oluja', en: 'Operation Storm' },
+      type: { hr: 'Velika završnica na više sektora', de: 'Großoffensive über mehrere Sektoren', en: 'Multi-Sector Grand Offensive' },
+      map: 'night', faction: 'hv', enemyFaction: 'sv', baseCredits: 16000, aiAggro: 1.38,
+      subs: [
+        { sub: '14.1', name: { hr: 'Vatrena priprema', de: 'Feuervorbereitung', en: 'Fire Preparation' }, objType: 'destroy_air', pBuilds: ['hq','power','advpower','refinery','barracks','warfactory','radar','airfield','tech'], pUnits: ['howitzer','vbr','jet_fighter','jet_bomber'], eBuilds: ['hq','power','radar','airfield','aabattery','turret'], eUnits: ['tank_heavy','howitzer','jet_fighter'] },
+        { sub: '14.2', name: { hr: 'Kninski i lički smjer', de: 'Richtung Knin & Lika', en: 'Knin & Lika Thrust' }, objType: 'destroy_hq', pBuilds: ['hq','power','advpower','refinery','barracks','warfactory','radar','depot','airfield','tech'], pUnits: ['tank_heavy','tank_heavy','tank_heavy','heli_attack','jet_bomber'], eBuilds: ['hq','power','refinery','warfactory','radar','tech','turret','aabattery'], eUnits: ['tank_heavy','tank_heavy','vbr','howitzer'] },
+        { sub: '14.3', name: { hr: 'Sektor Banovina', de: 'Sektor Banovina', en: 'Banovina Sector' }, objType: 'destroy_hq', pBuilds: ['hq','power','advpower','refinery','barracks','warfactory','radar','depot','tech'], pUnits: ['tank_heavy','tank_heavy','apc','commando','howitzer'], eBuilds: ['hq','power','refinery','warfactory','radar','turret','aabattery'], eUnits: ['tank_heavy','tank_med','vbr'] },
+        { sub: '14.4', name: { hr: 'Deblokada Bihaća', de: 'Entsatz von Bihać', en: 'Bihać Linkup' }, objType: 'capture_oil', pBuilds: ['hq','power','advpower','refinery','barracks','warfactory','radar','depot','airfield'], pUnits: ['engineer','tank_heavy','tank_heavy','heli_attack','aa_veh'], eBuilds: ['hq','power','refinery','warfactory','radar','turret'], eUnits: ['tank_heavy','vbr','apc'] },
+        { sub: '14.5', name: { hr: 'Predaja Korduna', de: 'Kapitulation von Kordun', en: 'Kordun Surrender' }, objType: 'destroy_all', pBuilds: ['hq','power','advpower','refinery','barracks','warfactory','radar','depot','airfield','tech'], pUnits: ['tank_heavy','tank_heavy','tank_heavy','howitzer','vbr','jet_fighter','jet_bomber'], eBuilds: ['hq','power','refinery','warfactory','radar','airfield','tech','turret','aabattery'], eUnits: ['tank_heavy','tank_heavy','howitzer','vbr','jet_bomber','heli_attack'] }
+      ]
     },
     {
-      map: 'urban', objType: 'destroy_all', credits: 12000, aiAggro: 1.18,
-      pBuilds: ['hq', 'power', 'advpower', 'refinery', 'barracks', 'warfactory', 'radar', 'depot'],
-      pUnits: ['tank_heavy', 'flamer', 'flamer', 'sniper', 'commando', 'apc', 'medic'],
-      eBuilds: ['hq', 'power', 'advpower', 'barracks', 'warfactory', 'radar', 'bunker', 'bunker', 'turret', 'aabattery'],
-      eUnits: ['tank_heavy', 'tank_med', 'flamer', 'sniper', 'at', 'apc'],
-      hv: { hr: 'Čelični grad', de: 'Stadt aus Stahl', en: 'City of Steel' },
-      sv: { hr: 'Opsada betona', de: 'Beton-Belagerung', en: 'Concrete Siege' },
-      desc: {
-        hr: 'Eliminiraj sva protivnička uporišta u gusto izgrađenom urbanom sektoru.',
-        de: 'Beseitige alle feindlichen Stützpunkte im dicht bebauten Stadtsektor.',
-        en: 'Clear every hostile bastion and combat unit across the fortified urban grid.'
-      }
-    },
-    {
-      map: 'adriatic', objType: 'capture_oil', credits: 11500, aiAggro: 1.18,
-      pBuilds: ['hq', 'power', 'advpower', 'refinery', 'barracks', 'warfactory', 'radar', 'airfield'],
-      pUnits: ['engineer', 'engineer', 'heli_attack', 'jet_fighter', 'tank_heavy', 'aa_veh'],
-      eBuilds: ['hq', 'power', 'advpower', 'refinery', 'warfactory', 'radar', 'airfield', 'aabattery', 'turret'],
-      eUnits: ['jet_fighter', 'heli_attack', 'tank_heavy', 'apc', 'aa_inf'],
-      hv: { hr: 'Naftni terminal', de: 'Ölterminal an der Küste', en: 'Coastal Oil Terminal' },
-      sv: { hr: 'Energetski koridor', de: 'Energiekorridor', en: 'Energy Corridor' },
-      desc: {
-        hr: 'Uz zračnu potporu probij obalnu obranu i inženjercima preuzmi oba naftna postrojenja.',
-        de: 'Durchbrich mit Luftunterstützung die Küstenabwehr und übernimm beide Ölquellen.',
-        en: 'Use air cover to escort your Engineers and capture both strategic oil derricks.'
-      }
-    },
-    {
-      map: 'lika', objType: 'destroy_air', credits: 13000, aiAggro: 1.22,
-      pBuilds: ['hq', 'power', 'advpower', 'refinery', 'barracks', 'warfactory', 'radar', 'depot', 'airfield', 'tech'],
-      pUnits: ['jet_fighter', 'jet_bomber', 'heli_attack', 'aa_veh', 'tank_heavy'],
-      eBuilds: ['hq', 'power', 'advpower', 'refinery', 'radar', 'airfield', 'airfield', 'aabattery', 'aabattery', 'turret'],
-      eUnits: ['jet_fighter', 'jet_bomber', 'heli_attack', 'aa_veh', 'tank_med'],
-      hv: { hr: 'Operacija Orao', de: 'Operation Adler', en: 'Operation Eagle' },
-      sv: { hr: 'Zimska eskadrila', de: 'Winter-Geschwader', en: 'Winter Air Wing' },
-      desc: {
-        hr: 'Bombarderi i lovci odlučuju bitku iznad zaleđenih šuma — uništi neprijateljske aerodrome i radare.',
-        de: 'Bomber und Jäger entscheiden über den vereisten Wäldern — zerstöre alle Flugplätze.',
-        en: 'Bombers and interceptors rule the winter sky — neutralize all enemy Airfields and Radars.'
-      }
-    },
-    {
-      map: 'night', objType: 'survive', surviveSec: 300, credits: 12500, aiAggro: 1.25,
-      pBuilds: ['hq', 'power', 'advpower', 'refinery', 'barracks', 'warfactory', 'radar', 'depot', 'turret', 'aabattery'],
-      pUnits: ['tank_heavy', 'tank_heavy', 'aa_veh', 'vbr', 'sniper', 'medic'],
-      eBuilds: ['hq', 'power', 'advpower', 'refinery', 'warfactory', 'radar', 'airfield', 'tech'],
-      eUnits: ['tank_heavy', 'howitzer', 'jet_bomber', 'heli_attack', 'commando'],
-      hv: { hr: 'Najduža noć', de: 'Die längste Nacht', en: 'The Longest Night' },
-      sv: { hr: 'Noćna straža', de: 'Nachtwache', en: 'Night Watch' },
-      desc: {
-        hr: 'Izdrži 5 minuta masivnih noćnih napada tenkova, topništva i zračnih udara.',
-        de: 'Überstehe 5 Minuten massiver Nachtangriffe aus Panzern, Artillerie und Luftschlägen.',
-        en: 'Survive 5 minutes of intense nighttime armored, artillery, and aerial waves.'
-      }
-    },
-    {
-      map: 'slavonia', objType: 'destroy_hq', credits: 14000, aiAggro: 1.28,
-      pBuilds: ['hq', 'power', 'advpower', 'refinery', 'barracks', 'warfactory', 'radar', 'depot', 'airfield', 'tech'],
-      pUnits: ['tank_heavy', 'tank_heavy', 'vbr', 'howitzer', 'jet_fighter', 'jet_bomber'],
-      eBuilds: ['hq', 'power', 'advpower', 'refinery', 'barracks', 'warfactory', 'radar', 'depot', 'airfield', 'tech', 'turret', 'aabattery'],
-      eUnits: ['tank_heavy', 'tank_heavy', 'howitzer', 'jet_fighter', 'heli_attack', 'aa_veh'],
-      hv: { hr: 'Velika tenkovska bitka', de: 'Große Panzerschlacht', en: 'Grand Armor Clash' },
-      sv: { hr: 'Oklopni klin', de: 'Panzerkeil', en: 'Armored Wedge' },
-      desc: {
-        hr: 'Obje strane imaju punu Tier 3 tehnologiju — uskladi tenkove, haubice i avijaciju za proboj.',
-        de: 'Beide Seiten verfügen über volle Tier-3-Technik — koordiniere Panzer, Haubitzen und Luftwaffe.',
-        en: 'Full Tier 3 warfare on both sides — combine M-84As, artillery, and airstrikes to shatter their HQ.'
-      }
-    },
-    {
-      map: 'dinara', objType: 'commando', credits: 10000, aiAggro: 1.25,
-      pBuilds: ['hq', 'power', 'advpower', 'barracks', 'radar', 'airfield', 'tech'],
-      pUnits: ['commando', 'commando', 'commando', 'sniper', 'sniper', 'heli_attack', 'jet_bomber'],
-      eBuilds: ['hq', 'power', 'advpower', 'refinery', 'warfactory', 'radar', 'tech', 'turret', 'aabattery', 'bunker'],
-      eUnits: ['tank_heavy', 'tank_med', 'apc', 'aa_veh', 'rifle', 'at'],
-      hv: { hr: 'Munjeviti udar', de: 'Blitzschlag im Gebirge', en: 'Lightning Strike' },
-      sv: { hr: 'Specijalni desant', de: 'Spezial-Luftlandung', en: 'Special Airborne Strike' },
-      desc: {
-        hr: 'Kombiniraj padobranski desant, zračne udare i specijalce za kirurško uništenje stožera.',
-        de: 'Kombiniere Fallschirmjäger, Luftschläge und Kommandos für einen Präzisionsschlag.',
-        en: 'Combine paratroopers, bombers, and Spec-Ops teams for a precision strike on enemy command.'
-      }
-    },
-    {
-      map: 'urban', objType: 'destroy_hq', credits: 14500, aiAggro: 1.32,
-      pBuilds: ['hq', 'power', 'advpower', 'refinery', 'barracks', 'warfactory', 'radar', 'depot', 'airfield', 'tech'],
-      pUnits: ['tank_heavy', 'tank_heavy', 'flamer', 'commando', 'howitzer', 'heli_attack', 'aa_veh'],
-      eBuilds: ['hq', 'power', 'advpower', 'refinery', 'barracks', 'warfactory', 'radar', 'airfield', 'tech', 'turret', 'turret', 'aabattery', 'bunker'],
-      eUnits: ['tank_heavy', 'tank_heavy', 'vbr', 'howitzer', 'heli_attack', 'flamer', 'sniper'],
-      hv: { hr: 'Oslobođenje metropole', de: 'Befreiung der Metropole', en: 'Liberation of the Hub' },
-      sv: { hr: 'Bitka za raskrižje', de: 'Schlacht am Knotenpunkt', en: 'Battle for the Hub' },
-      desc: {
-        hr: 'Teške ulične borbe uz potporu bombardera i topništva — zauzmi grad i sruši zapovjedništvo.',
-        de: 'Schwere Straßenkämpfe mit Bomber- und Artillerieunterstützung — erobere die Stadt.',
-        en: 'Heavy urban warfare supported by gunships and artillery — push through the avenues to the HQ.'
-      }
-    },
-    {
-      map: 'lika', objType: 'destroy_all', credits: 15000, aiAggro: 1.35,
-      pBuilds: ['hq', 'power', 'advpower', 'refinery', 'barracks', 'warfactory', 'radar', 'depot', 'airfield', 'tech'],
-      pUnits: ['tank_heavy', 'tank_heavy', 'tank_heavy', 'vbr', 'howitzer', 'jet_fighter', 'jet_bomber'],
-      eBuilds: ['hq', 'power', 'advpower', 'refinery', 'barracks', 'warfactory', 'radar', 'depot', 'airfield', 'tech', 'turret', 'turret', 'aabattery', 'aabattery'],
-      eUnits: ['tank_heavy', 'tank_heavy', 'howitzer', 'vbr', 'jet_fighter', 'jet_bomber', 'heli_attack'],
-      hv: { hr: 'Zimska oluja', de: 'Wintersturm', en: 'Winter Storm' },
-      sv: { hr: 'Ledeni obruč', de: 'Eisiger Ring', en: 'Frozen Encirclement' },
-      desc: {
-        hr: 'Potpuni obračun po snijegu i ledu — uništi sve neprijateljske zgrade i oklopne snage.',
-        de: 'Totaler Schlagabtausch in Eis und Schnee — vernichte alle feindlichen Kräfte.',
-        en: 'All-out clash in snow and ice — eliminate every hostile structure and armored formation.'
-      }
-    },
-    {
-      map: 'adriatic', objType: 'destroy_all', credits: 15500, aiAggro: 1.38,
-      pBuilds: ['hq', 'power', 'advpower', 'refinery', 'barracks', 'warfactory', 'radar', 'depot', 'airfield', 'tech'],
-      pUnits: ['jet_fighter', 'jet_fighter', 'jet_bomber', 'jet_bomber', 'heli_attack', 'tank_heavy', 'howitzer'],
-      eBuilds: ['hq', 'power', 'advpower', 'refinery', 'warfactory', 'radar', 'airfield', 'airfield', 'tech', 'aabattery', 'aabattery', 'turret', 'turret'],
-      eUnits: ['jet_fighter', 'jet_fighter', 'jet_bomber', 'heli_attack', 'tank_heavy', 'tank_heavy', 'aa_veh'],
-      hv: { hr: 'Gospodari Jadrana', de: 'Herren der Adria', en: 'Masters of the Adriatic' },
-      sv: { hr: 'Obalna prevlast', de: 'Küsten-Vorherrschaft', en: 'Coastal Supremacy' },
-      desc: {
-        hr: 'Masovna zračno-kopnena bitka duž jadranske obale za potpunu kontrolu sektora.',
-        de: 'Massive Luft-Boden-Schlacht entlang der Adriaküste um die vollständige Kontrolle.',
-        en: 'Massive air-land battle along the Adriatic coast for complete theater supremacy.'
-      }
-    },
-    {
-      map: 'night', objType: 'destroy_hq', credits: 16000, aiAggro: 1.42,
-      pBuilds: ['hq', 'power', 'advpower', 'refinery', 'barracks', 'warfactory', 'radar', 'depot', 'airfield', 'tech'],
-      pUnits: ['tank_heavy', 'tank_heavy', 'howitzer', 'commando', 'commando', 'jet_fighter', 'jet_bomber', 'aa_veh'],
-      eBuilds: ['hq', 'power', 'advpower', 'refinery', 'barracks', 'warfactory', 'radar', 'depot', 'airfield', 'tech', 'turret', 'turret', 'aabattery', 'aabattery'],
-      eUnits: ['tank_heavy', 'tank_heavy', 'tank_heavy', 'howitzer', 'vbr', 'jet_fighter', 'jet_bomber', 'heli_attack'],
-      hv: { hr: 'Pred zoru', de: 'Vor der Morgendämmerung', en: 'Before Dawn' },
-      sv: { hr: 'Ponoćni proboj', de: 'Mitternachts-Durchbruch', en: 'Midnight Breakthrough' },
-      desc: {
-        hr: 'Predzadnji veliki ispit pod noćnim nebom — probij najjaču PZO i oklopnu obranu.',
-        de: 'Die vorletzte große Prüfung bei Nacht — durchbrich stärkste Flak- und Panzerlinien.',
-        en: 'Penultimate clash under night skies — breach heavy AA and armored lines to reach enemy HQ.'
-      }
-    },
-    {
-      map: 'slavonia', objType: 'destroy_all', credits: 18000, aiAggro: 1.5,
-      pBuilds: ['hq', 'power', 'advpower', 'refinery', 'barracks', 'warfactory', 'radar', 'depot', 'airfield', 'tech'],
-      pUnits: ['tank_heavy', 'tank_heavy', 'tank_heavy', 'howitzer', 'vbr', 'commando', 'jet_fighter', 'jet_fighter', 'jet_bomber', 'heli_attack'],
-      eBuilds: ['hq', 'power', 'advpower', 'refinery', 'barracks', 'warfactory', 'radar', 'depot', 'airfield', 'airfield', 'tech', 'turret', 'turret', 'aabattery', 'aabattery', 'bunker'],
-      eUnits: ['tank_heavy', 'tank_heavy', 'tank_heavy', 'howitzer', 'howitzer', 'vbr', 'jet_fighter', 'jet_fighter', 'jet_bomber', 'heli_attack', 'aa_veh'],
-      hv: { hr: 'Završna operacija: Oluja', de: 'Finale Operation: Sturm', en: 'Final Operation: Storm' },
-      sv: { hr: 'Završna bitka: Crvena Zora', de: 'Endschlacht: Rote Dämmerung', en: 'Final Battle: Red Dawn' },
-      desc: {
-        hr: 'Veliko finale kampanje! Sve gardijske brigade, teški oklop, topništvo i puna eskadrila u završnom obračunu.',
-        de: 'Das große Finale der Kampagne! Alle Brigaden, schwere Panzer, Artillerie und die volle Luftwaffe im Endkampf.',
-        en: 'The grand finale! Full armor divisions, heavy artillery, and air wings collide in the decisive battle.'
-      }
+      year: 1995, code: 15,
+      title: { hr: 'Operacije Maestral i Južni potez', de: 'Operationen Maestral & Južni Potez', en: 'Operations Maestral & Southern Move' },
+      type: { hr: 'Koalicijski završni pohod', de: 'Koalitions-Finaloffensive', en: 'Coalition Final Campaign' },
+      map: 'slavonia', faction: 'hv', enemyFaction: 'sv', baseCredits: 18000, aiAggro: 1.48,
+      subs: [
+        { sub: '15.1', name: { hr: 'Proboj Maestrala', de: 'Durchbruch Maestral', en: 'Maestral Breakthrough' }, objType: 'destroy_hq', pBuilds: ['hq','power','advpower','refinery','barracks','warfactory','radar','depot','airfield','tech'], pUnits: ['tank_heavy','tank_heavy','vbr','heli_attack','jet_fighter'], eBuilds: ['hq','power','refinery','warfactory','radar','turret'], eUnits: ['tank_heavy','tank_med','vbr'] },
+        { sub: '15.2', name: { hr: 'Prometna čvorišta', de: 'Verkehrsknoten', en: 'Transit Hubs' }, objType: 'capture_oil', pBuilds: ['hq','power','advpower','refinery','barracks','warfactory','radar','depot','airfield'], pUnits: ['engineer','engineer','tank_heavy','tank_heavy','howitzer'], eBuilds: ['hq','power','refinery','warfactory','radar','turret','aabattery'], eUnits: ['tank_heavy','howitzer','vbr'] },
+        { sub: '15.3', name: { hr: 'Pokretanje Južnog poteza', de: 'Start Južni Potez', en: 'Southern Move Launch' }, objType: 'destroy_air', pBuilds: ['hq','power','advpower','refinery','barracks','warfactory','radar','depot','airfield','tech'], pUnits: ['howitzer','vbr','jet_fighter','jet_bomber','tank_heavy'], eBuilds: ['hq','power','radar','airfield','tech','turret','aabattery'], eUnits: ['tank_heavy','howitzer','jet_fighter','heli_attack'] },
+        { sub: '15.4', name: { hr: 'Mrkonjić Grad i HE Bočac', de: 'Mrkonjić Grad & HE Bočac', en: 'Mrkonjić Grad & Bočac Dam' }, objType: 'destroy_hq', pBuilds: ['hq','power','advpower','refinery','barracks','warfactory','radar','depot','airfield','tech'], pUnits: ['tank_heavy','tank_heavy','commando','jet_bomber','howitzer'], eBuilds: ['hq','power','refinery','warfactory','radar','tech','turret','aabattery'], eUnits: ['tank_heavy','tank_heavy','howitzer','vbr'] },
+        { sub: '15.5', name: { hr: 'Visovi Manjače', de: 'Höhen von Manjača', en: 'Manjača Heights' }, objType: 'destroy_all', pBuilds: ['hq','power','advpower','refinery','barracks','warfactory','radar','depot','airfield','tech'], pUnits: ['tank_heavy','tank_heavy','tank_heavy','howitzer','vbr','jet_fighter','jet_bomber','heli_attack'], eBuilds: ['hq','power','refinery','warfactory','radar','airfield','airfield','tech','turret','aabattery','bunker'], eUnits: ['tank_heavy','tank_heavy','tank_heavy','howitzer','vbr','jet_fighter','jet_bomber','heli_attack'] }
+      ]
     }
   ];
 
   const OBJ_LABELS = {
-    destroy_hq:  { hr: 'Uništi neprijateljsko Zapovjedništvo', de: 'Zerstöre den feindlichen Bauhof', en: 'Destroy enemy Construction Yard' },
-    destroy_all: { hr: 'Uništi sve neprijateljske baze i snage', de: 'Vernichte alle feindlichen Basen & Truppen', en: 'Destroy all enemy bases & forces' },
-    survive:     { hr: 'Obrani svoje Zapovjedništvo do isteka vremena', de: 'Verteidige deinen Bauhof bis die Zeit abläuft', en: 'Defend your HQ until timer expires' },
-    capture_oil: { hr: 'Zauzmi obje naftne bušotine inženjercima', de: 'Erobere beide Ölquellen mit Ingenieuren', en: 'Capture both Oil Derricks with Engineers' },
-    destroy_air: { hr: 'Uništi sve neprijateljske Aerodrome i Radare', de: 'Zerstöre alle feindlichen Flugplätze & Radare', en: 'Destroy all enemy Airfields & Radars' },
-    commando:    { hr: 'Uništi neprijateljski Radar i Zapovjedništvo', de: 'Zerstöre feindliches Radar & Bauhof', en: 'Destroy enemy Radar & HQ' }
+    destroy_hq:  { hr: 'Uništi neprijateljsko Zapovjedništvo', de: 'Zerstöre den feindlichen Bauhof', en: 'Destroy enemy HQ' },
+    destroy_all: { hr: 'Uništi sve neprijateljske baze i snage', de: 'Vernichte alle feindlichen Basen & Kräfte', en: 'Destroy all enemy bases & forces' },
+    survive:     { hr: 'Obrani položaj do isteka vremena', de: 'Halte die Stellung bis Zeitablauf', en: 'Hold position until timer expires' },
+    capture_oil: { hr: 'Zauzmi strateške točke / izvore inženjercima', de: 'Sichere Schlüsselziele mit Ingenieuren', en: 'Secure key objectives with Engineers' },
+    destroy_air: { hr: 'Uništi neprijateljske Aerodrome, Radare i PZO', de: 'Zerstöre Flugplätze, Radar & Flak', en: 'Destroy enemy Airfields, Radars & AA' },
+    commando:    { hr: 'Izvedi prepad i uništi zapovjedne ciljeve', de: 'Führe Überfall aus & zerstöre Ziele', en: 'Execute raid & destroy command targets' }
   };
 
   const ALL = [];
+  let seq = 1;
 
-  // 1–25: Hrvatska vojska (HV)
-  TEMPLATES.forEach((tpl, i) => {
-    ALL.push({
-      id: i + 1,
-      faction: 'hv',
-      enemyFaction: 'sv',
-      map: tpl.map,
-      objType: tpl.objType,
-      surviveSec: tpl.surviveSec || 0,
-      credits: tpl.credits,
-      aiAggro: tpl.aiAggro,
-      pBuilds: tpl.pBuilds.slice(),
-      pUnits: tpl.pUnits.slice(),
-      eBuilds: tpl.eBuilds.slice(),
-      eUnits: tpl.eUnits.slice(),
-      title: tpl.hv,
-      desc: tpl.desc
+  MAIN_MISSIONS.forEach((mm, mIdx) => {
+    mm.subs.forEach((s, sIdx) => {
+      const id = seq++;
+      const scale = 1 + mIdx * 0.06 + sIdx * 0.03;
+      ALL.push({
+        id,
+        code: s.sub,
+        year: mm.year,
+        mainIndex: mm.code,
+        subIndex: sIdx + 1,
+        faction: mm.faction,
+        enemyFaction: mm.enemyFaction,
+        map: mm.map,
+        objType: s.objType,
+        surviveSec: s.surviveSec || 0,
+        credits: Math.round(mm.baseCredits * (0.85 + sIdx * 0.1)),
+        aiAggro: +(mm.aiAggro * scale).toFixed(2),
+        pBuilds: s.pBuilds.slice(),
+        pUnits: s.pUnits.slice(),
+        eBuilds: s.eBuilds.slice(),
+        eUnits: s.eUnits.slice(),
+        title: {
+          hr: `${s.sub} ${s.name.hr}`,
+          de: `${s.sub} ${s.name.de}`,
+          en: `${s.sub} ${s.name.en}`
+        },
+        groupTitle: mm.title,
+        groupType: mm.type,
+        desc: {
+          hr: `${mm.year}. — ${mm.title.hr} (${mm.type.hr}). ${s.name.hr}.`,
+          de: `${mm.year}. — ${mm.title.de} (${mm.type.de}). ${s.name.de}.`,
+          en: `${mm.year}. — ${mm.title.en} (${mm.type.en}). ${s.name.en}.`
+        }
+      });
     });
   });
 
-  // 26–50: SV / JNA (zrcalna kampanja sa svih 25 različitih misija)
-  TEMPLATES.forEach((tpl, i) => {
-    ALL.push({
-      id: i + 26,
-      faction: 'sv',
-      enemyFaction: 'hv',
-      map: tpl.map,
-      objType: tpl.objType,
-      surviveSec: tpl.surviveSec || 0,
-      credits: tpl.credits,
-      aiAggro: tpl.aiAggro,
-      pBuilds: tpl.pBuilds.slice(),
-      pUnits: tpl.pUnits.slice(),
-      eBuilds: tpl.eBuilds.slice(),
-      eUnits: tpl.eUnits.slice(),
-      title: tpl.sv,
-      desc: tpl.desc
-    });
-  });
+  function isUnlocked(missionId, progressMap = {}) {
+    const id = Number(missionId);
+    if (id <= 1) return true;
+    return (progressMap[id - 1] || 0) > 0;
+  }
 
   return {
     ALL,
+    MAIN_MISSIONS,
+    isUnlocked,
     getById(id) {
       return ALL.find(m => m.id === Number(id)) || ALL[0];
     },
     getByFaction(faction) {
-      return ALL.filter(m => m.faction === faction);
+      if (faction === 'sv') return [];
+      return ALL.filter(m => m.faction === 'hv');
     },
     getObjText(mission, lang = 'hr') {
       const o = OBJ_LABELS[mission.objType] || OBJ_LABELS.destroy_hq;

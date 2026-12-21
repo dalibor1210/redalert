@@ -8,6 +8,7 @@ window.RTS.ENGINE = (() => {
   const MODELS = window.RTS.MODELS3D;
   const AIR = window.RTS.AIRFORCE;
   const MISSIONS = window.RTS.MISSIONS;
+  const TECH = window.RTS.TECH;
 
   const SAVE_KEY = 'rts_saves_v1';
   const PROG_KEY = 'rts_progress_v1';
@@ -140,6 +141,7 @@ window.RTS.ENGINE = (() => {
     menuSkRes: 6000,
     briefingMission: null,
     expandedOps: { 1: true },
+    techSelectedEpoch: 1,
 
     init() {
       this._initThree();
@@ -221,6 +223,7 @@ window.RTS.ENGINE = (() => {
           const panel = document.getElementById('tab-' + btn.dataset.tab);
           if (panel) panel.classList.add('active');
           if (btn.dataset.tab === 'saves') this.renderSaveSlots('save-slots-menu', false);
+          if (btn.dataset.tab === 'tech') this.renderTechTree();
         });
       });
 
@@ -285,6 +288,13 @@ window.RTS.ENGINE = (() => {
         AUDIO.playSfx('click');
         this.expandedOps = {};
         this.renderMissionList();
+      });
+      const btnTechReset = document.getElementById('btn-tech-reset');
+      if (btnTechReset) btnTechReset.addEventListener('click', () => {
+        if (!TECH) return;
+        AUDIO.playSfx('click');
+        TECH.resetAll();
+        this.renderTechTree();
       });
       const btnQsNow = document.getElementById('btn-quicksave-now');
       if (btnQsNow) btnQsNow.addEventListener('click', () => {
@@ -436,6 +446,89 @@ window.RTS.ENGINE = (() => {
       });
 
       this.updateMenuActiveBanner();
+    },
+
+    renderTechTree() {
+      if (!TECH) return;
+      const st = TECH.load();
+      const bonuses = TECH.getBonuses(st);
+      const curEp = TECH.getCurrentEpoch(st);
+
+      const cpEl = document.getElementById('tech-cp-val');
+      if (cpEl) cpEl.textContent = `${st.cp} CP`;
+      const epEl = document.getElementById('tech-epoch-label');
+      if (epEl) epEl.textContent = `Aktivna Epoha ${curEp}`;
+
+      const sumEl = document.getElementById('tech-bonus-summary');
+      if (sumEl) {
+        const pills = [
+          `❤️ +${Math.round((bonuses.hpMult - 1) * 100)}% HP`,
+          `💥 +${Math.round((bonuses.dmgMult - 1) * 100)}% Šteta`,
+          `⚡ +${Math.round((bonuses.speedMult - 1) * 100)}% Brzina`,
+          `💰 +${Math.round((bonuses.oreMult - 1) * 100)}% Ruda`,
+          `👁️ +${bonuses.visionBonus} Vidljivost`
+        ];
+        if (bonuses.startCrBonus > 0) pills.push(`🏦 +${bonuses.startCrBonus}$ Start`);
+        sumEl.innerHTML = pills.map(p => `<span class="tech-bonus-pill">${p}</span>`).join('');
+      }
+
+      const pillsWrap = document.getElementById('tech-epoch-pills');
+      if (pillsWrap) {
+        pillsWrap.innerHTML = '';
+        TECH.EPOCHS.forEach(ep => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'tech-ep-btn' + (this.techSelectedEpoch === ep.id ? ' active' : '');
+          b.textContent = `${ep.code} (${ep.id})`;
+          b.addEventListener('click', () => {
+            AUDIO.playSfx('click');
+            this.techSelectedEpoch = ep.id;
+            this.renderTechTree();
+          });
+          pillsWrap.appendChild(b);
+        });
+      }
+
+      const listEl = document.getElementById('tech-node-list');
+      if (!listEl) return;
+      listEl.innerHTML = '';
+      const nodes = TECH.NODES.filter(n => n.epoch === this.techSelectedEpoch);
+      nodes.forEach(n => {
+        const isUnl = TECH.isUnlocked(n.id, st);
+        const canBuy = TECH.canUnlock(n.id, st);
+        const card = document.createElement('div');
+        card.className = 'tech-node-card ' + (isUnl ? 'unlocked' : canBuy ? 'available' : 'locked');
+
+        const missingReqs = n.prereqs
+          .filter(pid => !st.unlocked.includes(pid))
+          .map(pid => {
+            const pn = TECH.NODES.find(x => x.id === pid);
+            return pn ? pn.name : pid;
+          });
+
+        card.innerHTML = `
+          <div class="tn-head">
+            <span>${n.branch}</span>
+            <span>${n.cost === 0 ? 'POČETNO' : n.cost + ' CP'}</span>
+          </div>
+          <div class="tn-name">${n.name}</div>
+          <div class="tn-role">${n.role}</div>
+          ${missingReqs.length ? `<div class="tn-req">Traži: ${missingReqs.join(', ')}</div>` : ''}
+          <button type="button" class="tn-btn ${isUnl ? 'done' : canBuy ? 'buy' : 'dis'}" ${!canBuy ? 'disabled' : ''}>
+            ${isUnl ? '✓ Otključano' : canBuy ? `Otključaj (${n.cost} CP)` : (st.cp < n.cost ? `Nedovoljno CP (${n.cost})` : 'Zaključano')}
+          </button>
+        `;
+        const btn = card.querySelector('.tn-btn');
+        if (btn && canBuy) {
+          btn.addEventListener('click', () => {
+            if (TECH.unlock(n.id)) {
+              AUDIO.playSfx('promote', 0.7);
+              this.renderTechTree();
+            }
+          });
+        }
+        listEl.appendChild(card);
+      });
     },
 
     openBriefing(m) {
@@ -644,7 +737,8 @@ window.RTS.ENGINE = (() => {
       this.fogEnabled = opts.fog !== false;
       this.surviveLeft = 0;
 
-      const startCr = Math.max(1500, (opts.credits || 6000) + this.diffCfg.bonusCr);
+      const techB = TECH ? TECH.getBonuses() : { startCrBonus: 0 };
+      const startCr = Math.max(1500, (opts.credits || 6000) + this.diffCfg.bonusCr + techB.startCrBonus);
       this.credits[this.playerFaction] = startCr;
       this.credits[this.enemyFaction] = Math.max(4000, opts.credits || 6000);
 
@@ -674,7 +768,8 @@ window.RTS.ENGINE = (() => {
       this.surviveLeft = bm.objType === 'survive' ? (bm.surviveSec || 210) : 0;
 
       const isStealth = Boolean(bm.isStealth || !bm.pBuilds || bm.pBuilds.length === 0);
-      this.credits[this.playerFaction] = isStealth ? 0 : Math.max(2500, bm.credits + this.diffCfg.bonusCr);
+      const techB = TECH ? TECH.getBonuses() : { startCrBonus: 0 };
+      this.credits[this.playerFaction] = isStealth ? 0 : Math.max(2500, bm.credits + this.diffCfg.bonusCr + techB.startCrBonus);
       const eMult = bm.eCreditMult != null ? bm.eCreditMult : 0.7;
       this.credits[this.enemyFaction] = isStealth ? 0 : Math.round(bm.credits * eMult);
 
@@ -785,7 +880,8 @@ window.RTS.ENGINE = (() => {
       }
       this.scene.add(mesh);
 
-      const hpMult = faction === this.playerFaction ? this.diffCfg.playerHpMult : 1.0;
+      const techB = (TECH && faction === this.playerFaction) ? TECH.getBonuses() : { buildHpMult: 1.0 };
+      const hpMult = faction === this.playerFaction ? this.diffCfg.playerHpMult * techB.buildHpMult : 1.0;
       const maxHp = Math.round(def.hp * hpMult);
       const b = {
         id: this.nextId++,
@@ -845,7 +941,8 @@ window.RTS.ENGINE = (() => {
       mesh.position.set(x, y, z);
       this.scene.add(mesh);
 
-      const hpMult = faction === this.playerFaction ? this.diffCfg.playerHpMult : 1.0;
+      const techB = (TECH && faction === this.playerFaction) ? TECH.getBonuses() : { hpMult: 1.0 };
+      const hpMult = faction === this.playerFaction ? this.diffCfg.playerHpMult * techB.hpMult : 1.0;
       const u = {
         id: this.nextId++,
         kind: 'unit',
@@ -1737,7 +1834,8 @@ window.RTS.ENGINE = (() => {
         const d = Math.hypot(ref.x - u.x, ref.z - u.z);
         if (d < 9.5) {
           const hasTech = this.hasReqs(u.faction, ['tech']);
-          const mult = (u.faction === this.playerFaction ? this.diffCfg.oreMult : 1.0) * (hasTech ? 1.2 : 1.0);
+          const techOre = (TECH && u.faction === this.playerFaction) ? TECH.getBonuses().oreMult : 1.0;
+          const mult = (u.faction === this.playerFaction ? this.diffCfg.oreMult * techOre : 1.0) * (hasTech ? 1.2 : 1.0);
           this.credits[u.faction] += Math.round(u.cargo * mult);
           u.cargo = 0;
           u.harvestState = 'to_ore';
@@ -1810,7 +1908,8 @@ window.RTS.ENGINE = (() => {
         }
 
         if (dist > stopDist) {
-          const step = Math.min(dist - stopDist * 0.3, u.def.speed * dt);
+          const spdMult = (TECH && u.faction === this.playerFaction) ? TECH.getBonuses().speedMult : 1.0;
+          const step = Math.min(dist - stopDist * 0.3, u.def.speed * spdMult * dt);
           let nx = u.x + (dx / dist) * step;
           let nz = u.z + (dz / dist) * step;
 
@@ -1981,6 +2080,7 @@ window.RTS.ENGINE = (() => {
       // Izračun štete (s težinom i veteranstvom)
       let dmg = w.dmg;
       if (attacker.faction === this.enemyFaction) dmg *= this.diffCfg.aiDmg;
+      else if (TECH) dmg *= TECH.getBonuses().dmgMult;
       if (attacker.rank === 1) dmg *= 1.22;
       if (attacker.rank >= 2) dmg *= 1.48;
 
@@ -2532,8 +2632,9 @@ window.RTS.ENGINE = (() => {
       this.buildings.forEach(b => {
         if (!b.dead && b.faction === this.playerFaction) reveal(b.x, b.z, b.typeId === 'radar' ? 46 : 32);
       });
+      const visB = TECH ? TECH.getBonuses().visionBonus : 0;
       this.units.forEach(u => {
-        if (!u.dead && u.faction === this.playerFaction) reveal(u.x, u.z, u.def.sight || 24);
+        if (!u.dead && u.faction === this.playerFaction) reveal(u.x, u.z, (u.def.sight || 24) + visB);
       });
     },
 
@@ -2680,17 +2781,22 @@ window.RTS.ENGINE = (() => {
       AUDIO.playSfx(victory ? 'promote' : 'big_explosion');
 
       let stars = 0;
+      let gainedCP = 0;
       if (victory) {
         stars = this.stats.lost <= 3 ? 3 : this.stats.lost <= 10 ? 2 : 1;
         if (this.mode === 'campaign' && this.mission) {
           this.saveMissionStar(this.mission.id, stars);
+          if (TECH) gainedCP = TECH.awardMissionCP(this.mission.id, stars);
+        } else if (TECH) {
+          gainedCP = TECH.awardSkirmishCP(this.difficulty);
         }
       }
 
       document.getElementById('end-title').textContent = I18N.t(victory ? 'victory' : 'defeat');
       document.getElementById('end-stars').textContent = victory ? '⭐'.repeat(stars) : '💥';
       document.getElementById('end-stats').textContent =
-        `⏱ ${Math.floor(this.time)}s • 🎯 ${this.stats.kills} • 💀 ${this.stats.lost} • 🏗️ ${this.stats.built}`;
+        `⏱ ${Math.floor(this.time)}s • 🎯 ${this.stats.kills} • 💀 ${this.stats.lost} • 🏗️ ${this.stats.built}` +
+        (gainedCP ? ` • 🎖️ +${gainedCP} CP` : '');
       document.getElementById('end-modal').classList.remove('hidden');
     },
 

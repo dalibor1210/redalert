@@ -1,385 +1,2552 @@
 window.RTS = window.RTS || {};
+
 window.RTS.ENGINE = (() => {
-  const DATA = window.RTS.DATA, I18N = window.RTS.I18N, AUDIO = window.RTS.AUDIO, MAPS = window.RTS.MAPS, MODELS = window.RTS.MODELS3D, AIR = window.RTS.AIRFORCE, MISSIONS = window.RTS.MISSIONS;
-  const SAVE_KEY = 'rts_saves_v1', PROG_KEY = 'rts_progress_v1', FOG_N = 56;
+  const DATA = window.RTS.DATA;
+  const I18N = window.RTS.I18N;
+  const AUDIO = window.RTS.AUDIO;
+  const MAPS = window.RTS.MAPS;
+  const MODELS = window.RTS.MODELS3D;
+  const AIR = window.RTS.AIRFORCE;
+  const MISSIONS = window.RTS.MISSIONS;
+
+  const SAVE_KEY = 'rts_saves_v1';
+  const PROG_KEY = 'rts_progress_v1';
+  const FOG_N = 56;
+
   const E = {
-    scene: null, camera: null, renderer: null, sunLight: null, ambLight: null, raycaster: new THREE.Raycaster(), map: null,
-    running: false, paused: false, time: 0, lastFrame: 0, autosaveTimer: 60, nextId: 1,
-    mode: 'skirmish', mission: null, mapId: 'slavonia', difficulty: 'easy', diffCfg: DATA.DIFFICULTY.easy,
-    playerFaction: 'hv', enemyFaction: 'sv', fogEnabled: true,
-    credits: { hv: 6000, sv: 6000 }, power: { hv: { gen: 0, use: 0 }, sv: { gen: 0, use: 0 } }, supportCd: { hv: {}, sv: {} },
-    buildings: [], units: [], projectiles: [], effects: [], crates: [], baseFlags: [], selected: [], selectedHouse: null,
-    activeCat: 'building', placingType: null, placeGhost: null, supportAim: null, toolMode: null, boxMode: false,
-    camTarget: new THREE.Vector3(-60, 0, 60), camDist: 72, camAngle: Math.PI * 0.25, camPitch: 0.78, keys: {},
-    pointerDown: false, dragKind: null, pStart: { x: 0, y: 0 }, pLast: { x: 0, y: 0 }, pinchDist: 0,
-    fogGrid: new Uint8Array(FOG_N * FOG_N), fogTimer: 0, aiTimer: 6, aiWaveTimer: 30, crateTimer: 28, oilTimer: 0,
-    stats: { kills: 0, lost: 0, built: 0 }, surviveLeft: 0, endShown: false,
-    menuCampFaction: 'hv', menuCampDiff: 'easy', menuSkFaction: 'hv', menuSkDiff: 'easy', menuSkRes: 6000, briefingMission: null,
+    scene: null,
+    camera: null,
+    renderer: null,
+    sunLight: null,
+    ambLight: null,
+    raycaster: new THREE.Raycaster(),
+    map: null,
+
+    running: false,
+    paused: false,
+    time: 0,
+    lastFrame: 0,
+    autosaveTimer: 0,
+    nextId: 1,
+
+    mode: 'skirmish', // 'campaign' | 'skirmish'
+    mission: null,
+    mapId: 'slavonia',
+    difficulty: 'easy',
+    diffCfg: DATA.DIFFICULTY.easy,
+    playerFaction: 'hv',
+    enemyFaction: 'sv',
+    fogEnabled: true,
+
+    credits: { hv: 6000, sv: 6000 },
+    power: { hv: { gen: 0, use: 0 }, sv: { gen: 0, use: 0 } },
+    supportCd: { hv: {}, sv: {} },
+
+    buildings: [],
+    units: [],
+    projectiles: [],
+    effects: [],
+    crates: [],
+    selected: [],
+    selectedHouse: null,
+
+    // UI / alati
+    activeCat: 'building',
+    placingType: null,
+    placeGhost: null,
+    supportAim: null,
+    toolMode: null, // 'repair' | 'sell' | null
+    boxMode: false,
+
+    // Kamera
+    camTarget: new THREE.Vector3(-60, 0, 60),
+    camDist: 72,
+    camAngle: Math.PI * 0.25,
+    camPitch: 0.78,
+    keys: {},
+
+    // Pointer / Touch
+    pointerDown: false,
+    dragKind: null, // 'pan' | 'box'
+    pStart: { x: 0, y: 0 },
+    pLast: { x: 0, y: 0 },
+    pinchDist: 0,
+
+    // Fog of war (0 = neistraženo, 1 = istraženo, 2 = trenutno vidljivo)
+    fogGrid: new Uint8Array(FOG_N * FOG_N),
+    fogTimer: 0,
+
+    // AI tajmeri
+    aiTimer: 0,
+    aiWaveTimer: 0,
+    crateTimer: 28,
+    oilTimer: 0,
+    stats: { kills: 0, lost: 0, built: 0 },
+    surviveLeft: 0,
+    endShown: false,
+
+    // Menu state
+    menuCampFaction: 'hv',
+    menuCampDiff: 'easy',
+    menuSkFaction: 'hv',
+    menuSkDiff: 'easy',
+    menuSkRes: 6000,
+    briefingMission: null,
+
     init() {
-      this._initThree(); this._initMenuUI(); this._initHudUI(); this._initInput(); I18N.applyDOM();
-      this.renderMissionList(); this.renderSaveSlots('save-slots-menu', false);
-      this.lastFrame = performance.now(); requestAnimationFrame(t => this._loop(t));
+      this._initThree();
+      this._initMenuUI();
+      this._initHudUI();
+      this._initInput();
+      I18N.applyDOM();
+      this.renderMissionList();
+      this.renderSaveSlots('save-slots-menu', false);
+      this.lastFrame = performance.now();
+      requestAnimationFrame(t => this._loop(t));
     },
+
+    // =========================================================
+    // THREE.JS INICIJALIZACIJA
+    // =========================================================
     _initThree() {
       const canvas = document.getElementById('game-canvas');
       this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
       this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       this.renderer.setSize(window.innerWidth, window.innerHeight);
-      this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-      this.scene = new THREE.Scene(); this.scene.background = new THREE.Color(0x0b1015);
+      this.renderer.shadowMap.enabled = true;
+      this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+      this.scene = new THREE.Scene();
+      this.scene.background = new THREE.Color(0x0b1015);
+
       this.camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 1, 520);
-      this.ambLight = new THREE.HemisphereLight(0xdbeeff, 0x3b4d32, 0.62); this.scene.add(this.ambLight);
-      this.sunLight = new THREE.DirectionalLight(0xfff5e0, 1.2); this.sunLight.position.set(75, 110, 55); this.sunLight.castShadow = true; this.scene.add(this.sunLight);
-      window.addEventListener('resize', () => { this.camera.aspect = window.innerWidth / window.innerHeight; this.camera.updateProjectionMatrix(); this.renderer.setSize(window.innerWidth, window.innerHeight); });
+
+      this.ambLight = new THREE.HemisphereLight(0xdbeeff, 0x3b4d32, 0.6);
+      this.scene.add(this.ambLight);
+
+      this.sunLight = new THREE.DirectionalLight(0xfff5e0, 1.15);
+      this.sunLight.position.set(75, 110, 55);
+      this.sunLight.castShadow = true;
+      this.sunLight.shadow.mapSize.set(1024, 1024);
+      const d = 120;
+      this.sunLight.shadow.camera.left = -d;
+      this.sunLight.shadow.camera.right = d;
+      this.sunLight.shadow.camera.top = d;
+      this.sunLight.shadow.camera.bottom = -d;
+      this.sunLight.shadow.camera.near = 10;
+      this.sunLight.shadow.camera.far = 280;
+      this.scene.add(this.sunLight);
+
+      window.addEventListener('resize', () => {
+        this.camera.aspect = window.innerWidth / window.innerHeight;
+        this.camera.updateProjectionMatrix();
+        this.renderer.setSize(window.innerWidth, window.innerHeight);
+      });
     },
-    getHeight(x, z) { return this.map ? this.map.getHeight(x, z) : 0; },
+
+    getHeight(x, z) {
+      return this.map ? this.map.getHeight(x, z) : 0;
+    },
+
+    // =========================================================
+    // IZBORNICI, KAMPANJA I BRIFING
+    // =========================================================
     _initMenuUI() {
-      document.querySelectorAll('.lang-btn').forEach(btn => btn.addEventListener('click', () => { AUDIO.playSfx('click'); I18N.setLang(btn.dataset.lang); this.renderMissionList(); this._updateMapSelectNames(); if (this.running) this.renderBuildGrid(); }));
-      document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => { AUDIO.playSfx('click'); document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active')); document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active')); btn.classList.add('active'); const p = document.getElementById('tab-' + btn.dataset.tab); if (p) p.classList.add('active'); if (btn.dataset.tab === 'saves') this.renderSaveSlots('save-slots-menu', false); }));
-      this._bindSegGroup('#camp-faction-group', 'faction', v => { this.menuCampFaction = v; this.renderMissionList(); });
-      this._bindSegGroup('#camp-diff-group', 'diff', v => { this.menuCampDiff = v; });
-      this._bindSegGroup('#sk-faction', 'val', v => { this.menuSkFaction = v; });
-      this._bindSegGroup('#sk-diff', 'val', v => { this.menuSkDiff = v; });
-      this._bindSegGroup('#sk-res', 'val', v => { this.menuSkRes = Number(v); });
-      document.getElementById('btn-start-skirmish').addEventListener('click', () => { AUDIO.init(); AUDIO.playSfx('click'); this.startSkirmish({ faction: this.menuSkFaction, difficulty: this.menuSkDiff, credits: this.menuSkRes, mapId: document.getElementById('sk-map').value, fog: document.getElementById('sk-fog').checked }); });
-      this._bindSegGroup('#br-diff', 'val', v => { this.menuCampDiff = v; });
-      document.getElementById('btn-br-cancel').addEventListener('click', () => document.getElementById('briefing-modal').classList.add('hidden'));
-      document.getElementById('btn-br-launch').addEventListener('click', () => { AUDIO.init(); AUDIO.playSfx('click'); document.getElementById('briefing-modal').classList.add('hidden'); if (this.briefingMission) this.startMission(this.briefingMission.id, this.menuCampDiff); });
+      // Jezici
+      document.querySelectorAll('.lang-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          AUDIO.playSfx('click');
+          I18N.setLang(btn.dataset.lang);
+          this.renderMissionList();
+          this._updateMapSelectNames();
+          if (this.running) this.renderBuildGrid();
+        });
+      });
+
+      // Tabovi glavnog izbornika
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          AUDIO.playSfx('click');
+          document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+          document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+          btn.classList.add('active');
+          const panel = document.getElementById('tab-' + btn.dataset.tab);
+          if (panel) panel.classList.add('active');
+          if (btn.dataset.tab === 'saves') this.renderSaveSlots('save-slots-menu', false);
+        });
+      });
+
+      // Kampanja: strana & težina
+      this._bindSegGroup('#camp-faction-group', 'faction', val => {
+        this.menuCampFaction = val;
+        this.renderMissionList();
+      });
+      this._bindSegGroup('#camp-diff-group', 'diff', val => {
+        this.menuCampDiff = val;
+      });
+
+      // Brza bitka postavke
+      this._bindSegGroup('#sk-faction', 'val', val => { this.menuSkFaction = val; });
+      this._bindSegGroup('#sk-diff', 'val', val => { this.menuSkDiff = val; });
+      this._bindSegGroup('#sk-res', 'val', val => { this.menuSkRes = Number(val); });
+
+      document.getElementById('btn-start-skirmish').addEventListener('click', () => {
+        AUDIO.init();
+        AUDIO.playSfx('click');
+        const mapId = document.getElementById('sk-map').value;
+        const fog = document.getElementById('sk-fog').checked;
+        this.startSkirmish({
+          faction: this.menuSkFaction,
+          difficulty: this.menuSkDiff,
+          credits: this.menuSkRes,
+          mapId,
+          fog
+        });
+      });
+
+      // Brifing
+      this._bindSegGroup('#br-diff', 'val', val => { this.menuCampDiff = val; });
+      document.getElementById('btn-br-cancel').addEventListener('click', () => {
+        document.getElementById('briefing-modal').classList.add('hidden');
+      });
+      document.getElementById('btn-br-launch').addEventListener('click', () => {
+        AUDIO.init();
+        AUDIO.playSfx('click');
+        document.getElementById('briefing-modal').classList.add('hidden');
+        if (this.briefingMission) {
+          this.startMission(this.briefingMission.id, this.menuCampDiff);
+        }
+      });
+
+      // Export / Import JSON
       document.getElementById('btn-export-json').addEventListener('click', () => this.exportJSON());
       document.getElementById('btn-import-json').addEventListener('click', () => this.importJSON());
       this._updateMapSelectNames();
     },
-    _bindSegGroup(sel, attr, cb) { const w = document.querySelector(sel); if (!w) return; w.querySelectorAll('.seg-btn').forEach(btn => btn.addEventListener('click', () => { AUDIO.playSfx('click'); w.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active'); cb(btn.dataset[attr]); })); },
-    _updateMapSelectNames() { const sel = document.getElementById('sk-map'); if (!sel) return; Array.from(sel.options).forEach(opt => { const m = MAPS.LIST[opt.value]; if (m) opt.textContent = m.name[I18N.lang] || m.name.hr; }); },
-    getProgress() { try { return JSON.parse(localStorage.getItem(PROG_KEY) || '{}'); } catch (_) { return {}; } },
-    saveMissionStar(id, stars) { const p = this.getProgress(); p[id] = Math.max(p[id] || 0, stars); localStorage.setItem(PROG_KEY, JSON.stringify(p)); this.renderMissionList(); },
-    renderMissionList() {
-      const el = document.getElementById('mission-list'); if (!el) return;
-      const lang = I18N.lang, prog = this.getProgress(), list = MISSIONS.getByFaction(this.menuCampFaction);
-      el.innerHTML = '';
-      list.forEach(m => {
-        const st = prog[m.id] || 0, md = MAPS.LIST[m.map] || MAPS.LIST.slavonia;
-        const tile = document.createElement('button'); tile.className = 'mission-tile';
-        tile.innerHTML = `<div class="m-top"><span>#${String(m.id).padStart(2, '0')}</span><span>${st ? '⭐'.repeat(st) : '☆☆☆'}</span></div><div class="m-name">${m.title[lang] || m.title.hr}</div><div class="m-map">${(md.name[lang] || md.name.hr).split('(')[0].trim()}</div>`;
-        tile.addEventListener('click', () => { AUDIO.playSfx('click'); this.openBriefing(m); });
-        el.appendChild(tile);
+
+    _bindSegGroup(selector, dataAttr, cb) {
+      const wrap = document.querySelector(selector);
+      if (!wrap) return;
+      wrap.querySelectorAll('.seg-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          AUDIO.playSfx('click');
+          wrap.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          cb(btn.dataset[dataAttr]);
+        });
       });
     },
+
+    _updateMapSelectNames() {
+      const sel = document.getElementById('sk-map');
+      if (!sel) return;
+      const lang = I18N.lang;
+      Array.from(sel.options).forEach(opt => {
+        const m = MAPS.LIST[opt.value];
+        if (m) opt.textContent = m.name[lang] || m.name.hr;
+      });
+    },
+
+    getProgress() {
+      try { return JSON.parse(localStorage.getItem(PROG_KEY) || '{}'); }
+      catch (_) { return {}; }
+    },
+
+    saveMissionStar(missionId, stars) {
+      const prog = this.getProgress();
+      prog[missionId] = Math.max(prog[missionId] || 0, stars);
+      localStorage.setItem(PROG_KEY, JSON.stringify(prog));
+      this.renderMissionList();
+    },
+
+    renderMissionList() {
+      const listEl = document.getElementById('mission-list');
+      if (!listEl) return;
+      const lang = I18N.lang;
+      const prog = this.getProgress();
+      const missions = MISSIONS.getByFaction(this.menuCampFaction);
+
+      listEl.innerHTML = '';
+      missions.forEach(m => {
+        const stars = prog[m.id] || 0;
+        const mapDef = MAPS.LIST[m.map] || MAPS.LIST.slavonia;
+        const tile = document.createElement('button');
+        tile.className = 'mission-tile';
+        tile.innerHTML = `
+          <div class="m-top">
+            <span>#${String(m.id).padStart(2, '0')}</span>
+            <span>${stars ? '⭐'.repeat(stars) : '☆☆☆'}</span>
+          </div>
+          <div class="m-name">${m.title[lang] || m.title.hr}</div>
+          <div class="m-map">${(mapDef.name[lang] || mapDef.name.hr).split('(')[0].trim()}</div>
+        `;
+        tile.addEventListener('click', () => {
+          AUDIO.playSfx('click');
+          this.openBriefing(m);
+        });
+        listEl.appendChild(tile);
+      });
+    },
+
     openBriefing(m) {
-      this.briefingMission = m; const lang = I18N.lang, md = MAPS.LIST[m.map] || MAPS.LIST.slavonia;
+      this.briefingMission = m;
+      const lang = I18N.lang;
+      const mapDef = MAPS.LIST[m.map] || MAPS.LIST.slavonia;
       document.getElementById('br-num').textContent = `MISIJA ${String(m.id).padStart(2, '0')} • ${m.faction.toUpperCase()}`;
       document.getElementById('br-title').textContent = m.title[lang] || m.title.hr;
       document.getElementById('br-desc').textContent = m.desc[lang] || m.desc.hr;
-      document.getElementById('br-map').textContent = md.name[lang] || md.name.hr;
+      document.getElementById('br-map').textContent = mapDef.name[lang] || mapDef.name.hr;
       document.getElementById('br-obj').textContent = MISSIONS.getObjText(m, lang);
-      document.getElementById('br-units').textContent = [...new Set(m.pUnits)].map(uid => DATA.UNITS[uid] ? DATA.getUnitName(DATA.UNITS[uid], m.faction, lang) : uid).join(', ');
+
+      const uniqUnits = [...new Set(m.pUnits)].map(uid => {
+        const d = DATA.UNITS[uid];
+        return d ? DATA.getUnitName(d, m.faction, lang) : uid;
+      });
+      document.getElementById('br-units').textContent = uniqUnits.join(', ');
+
+      // Sinkroniziraj težinu
+      document.querySelectorAll('#br-diff .seg-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.val === this.menuCampDiff);
+      });
       document.getElementById('briefing-modal').classList.remove('hidden');
     },
+
+    // =========================================================
+    // HUD I BRZE KONTROLE
+    // =========================================================
     _initHudUI() {
       document.getElementById('btn-music').addEventListener('click', () => AUDIO.toggleMusic());
-      document.getElementById('btn-save-open').addEventListener('click', () => { this.paused = true; this.renderSaveSlots('save-slots-ingame', true); document.getElementById('save-modal').classList.remove('hidden'); });
-      document.getElementById('btn-save-close').addEventListener('click', () => { document.getElementById('save-modal').classList.add('hidden'); this.paused = false; });
-      document.getElementById('btn-menu-open').addEventListener('click', () => this.returnToMenu());
+      document.getElementById('btn-save-open').addEventListener('click', () => {
+        this.paused = true;
+        this.renderSaveSlots('save-slots-ingame', true);
+        document.getElementById('save-modal').classList.remove('hidden');
+      });
+      document.getElementById('btn-save-close').addEventListener('click', () => {
+        document.getElementById('save-modal').classList.add('hidden');
+        this.paused = false;
+      });
+      document.getElementById('btn-menu-open').addEventListener('click', () => {
+        this.returnToMenu();
+      });
+
+      // Kraj bitke
       document.getElementById('btn-end-menu').addEventListener('click', () => this.returnToMenu());
-      document.getElementById('btn-end-next').addEventListener('click', () => { document.getElementById('end-modal').classList.add('hidden'); if (this.mode === 'campaign' && this.mission) this.startMission(this.mission.id < 50 ? this.mission.id + 1 : 1, this.difficulty); else this.startSkirmish({ faction: this.playerFaction, difficulty: this.difficulty, credits: this.menuSkRes, mapId: this.mapId, fog: this.fogEnabled }); });
-      document.querySelectorAll('.cmd-tab').forEach(tab => tab.addEventListener('click', () => { AUDIO.playSfx('click'); document.querySelectorAll('.cmd-tab').forEach(t => t.classList.remove('active')); tab.classList.add('active'); this.activeCat = tab.dataset.cat; this.cancelPlaceAndTools(); this.renderBuildGrid(); }));
-      document.getElementById('btn-repair').addEventListener('click', () => { AUDIO.playSfx('click'); this.toggleTool('repair'); });
-      document.getElementById('btn-sell').addEventListener('click', () => { AUDIO.playSfx('click'); this.toggleTool('sell'); });
-      document.getElementById('qc-all').addEventListener('click', () => { this.clearSelection(); this.units.forEach(u => { if (!u.dead && u.faction === this.playerFaction && !u.def.isHarvester) this.selectEntity(u, true); }); });
-      document.getElementById('qc-box').addEventListener('click', () => { this.boxMode = !this.boxMode; document.getElementById('qc-box').classList.toggle('active', this.boxMode); });
-      document.getElementById('qc-base').addEventListener('click', () => { const hq = this.buildings.find(b => !b.dead && b.faction === this.playerFaction && b.typeId === 'hq'); if (hq) this.camTarget.set(hq.x, 0, hq.z); });
-      document.getElementById('qc-eject').addEventListener('click', () => { if (this.selectedHouse) this.ejectHouse(this.selectedHouse); });
-      document.getElementById('qc-rot').addEventListener('click', () => { this.camAngle += Math.PI / 4; });
-      document.getElementById('qc-zin').addEventListener('click', () => { this.camDist = Math.max(28, this.camDist - 12); });
-      document.getElementById('qc-zout').addEventListener('click', () => { this.camDist = Math.min(130, this.camDist + 12); });
-      document.getElementById('qc-stop').addEventListener('click', () => { this.cancelPlaceAndTools(); this.selected.forEach(e => { if (e.kind === 'unit') { e.moveTarget = null; e.attackTarget = null; } }); });
+      document.getElementById('btn-end-next').addEventListener('click', () => {
+        document.getElementById('end-modal').classList.add('hidden');
+        if (this.mode === 'campaign' && this.mission) {
+          const nextId = this.mission.id < 50 ? this.mission.id + 1 : 1;
+          this.startMission(nextId, this.difficulty);
+        } else {
+          this.startSkirmish({
+            faction: this.playerFaction,
+            difficulty: this.difficulty,
+            credits: this.menuSkRes,
+            mapId: this.mapId,
+            fog: this.fogEnabled
+          });
+        }
+      });
+
+      // Kategorije gradnje
+      document.querySelectorAll('.cmd-tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+          AUDIO.playSfx('click');
+          document.querySelectorAll('.cmd-tab').forEach(t => t.classList.remove('active'));
+          tab.classList.add('active');
+          this.activeCat = tab.dataset.cat;
+          this.cancelPlaceAndTools();
+          this.renderBuildGrid();
+        });
+      });
+
+      // Popravak / Prodaja
+      document.getElementById('btn-repair').addEventListener('click', () => {
+        AUDIO.playSfx('click');
+        this.toggleTool('repair');
+      });
+      document.getElementById('btn-sell').addEventListener('click', () => {
+        AUDIO.playSfx('click');
+        this.toggleTool('sell');
+      });
+
+      // Brze taktičke kontrole (desni rub ekrana)
+      document.getElementById('qc-all').addEventListener('click', () => {
+        this.clearSelection();
+        this.units.forEach(u => {
+          if (!u.dead && u.faction === this.playerFaction && !u.def.isHarvester) {
+            this.selectEntity(u, true);
+          }
+        });
+        if (this.selected.length) AUDIO.unitVoice('select');
+      });
+
+      document.getElementById('qc-box').addEventListener('click', () => {
+        this.boxMode = !this.boxMode;
+        document.getElementById('qc-box').classList.toggle('active', this.boxMode);
+      });
+
+      document.getElementById('qc-base').addEventListener('click', () => {
+        const hq = this.buildings.find(b => !b.dead && b.faction === this.playerFaction && b.typeId === 'hq')
+          || this.buildings.find(b => !b.dead && b.faction === this.playerFaction);
+        if (hq) this.camTarget.set(hq.x, 0, hq.z);
+        else this.camTarget.set(-70, 0, 70);
+      });
+
+      document.getElementById('qc-eject').addEventListener('click', () => {
+        if (this.selectedHouse) this.ejectHouse(this.selectedHouse);
+      });
+
+      document.getElementById('qc-rot').addEventListener('click', () => {
+        this.camAngle += Math.PI / 4;
+      });
+      document.getElementById('qc-zin').addEventListener('click', () => {
+        this.camDist = Math.max(28, this.camDist - 12);
+      });
+      document.getElementById('qc-zout').addEventListener('click', () => {
+        this.camDist = Math.min(130, this.camDist + 12);
+      });
+      document.getElementById('qc-stop').addEventListener('click', () => {
+        this.cancelPlaceAndTools();
+        this.selected.forEach(ent => {
+          if (ent.kind === 'unit') {
+            if (ent.def.isAir) AIR.orderReturn(ent, this);
+            else { ent.moveTarget = null; ent.attackTarget = null; }
+          }
+        });
+      });
+
+      // Klik na minimapu pomiče kameru
       const mm = document.getElementById('minimap');
-      mm.addEventListener('pointerdown', ev => { if (!this.map) return; const r = mm.getBoundingClientRect(); this.camTarget.set(((ev.clientX - r.left) / r.width - 0.5) * this.map.size, 0, ((ev.clientY - r.top) / r.height - 0.5) * this.map.size); });
+      const jumpMinimap = (ev) => {
+        if (!this.map) return;
+        const rect = mm.getBoundingClientRect();
+        const clientX = ev.touches ? ev.touches[0].clientX : ev.clientX;
+        const clientY = ev.touches ? ev.touches[0].clientY : ev.clientY;
+        const nx = (clientX - rect.left) / rect.width;
+        const ny = (clientY - rect.top) / rect.height;
+        const wx = (nx - 0.5) * this.map.size;
+        const wz = (ny - 0.5) * this.map.size;
+        this.camTarget.set(
+          Math.max(-95, Math.min(95, wx)),
+          0,
+          Math.max(-95, Math.min(95, wz))
+        );
+      };
+      mm.addEventListener('pointerdown', jumpMinimap);
     },
-    returnToMenu() { this.running = false; this.paused = false; this.cancelPlaceAndTools(); document.getElementById('hud').classList.add('hidden'); document.getElementById('save-modal').classList.add('hidden'); document.getElementById('end-modal').classList.add('hidden'); document.getElementById('main-menu').classList.remove('hidden'); },
+
+    returnToMenu() {
+      this.running = false;
+      this.paused = false;
+      this.cancelPlaceAndTools();
+      document.getElementById('hud').classList.add('hidden');
+      document.getElementById('save-modal').classList.add('hidden');
+      document.getElementById('end-modal').classList.add('hidden');
+      document.getElementById('main-menu').classList.remove('hidden');
+      this.renderMissionList();
+      this.renderSaveSlots('save-slots-menu', false);
+    },
+
+    // =========================================================
+    // POKRETANJE MISIJE / BRZE BITKE / ČIŠĆENJE SCENE
+    // =========================================================
     _clearBattle() {
-      this.cancelPlaceAndTools(); this.clearSelection(); AIR.reset(this.scene);
-      if (this.map && this.map.group) this.scene.remove(this.map.group);
-      [...this.buildings, ...this.units, ...this.projectiles, ...this.effects, ...this.crates].forEach(o => { if (o.mesh) this.scene.remove(o.mesh); });
-      this.baseFlags.forEach(fl => { if (fl.mesh) this.scene.remove(fl.mesh); });
-      this.baseFlags = [];
-      this.buildings = []; this.units = []; this.projectiles = []; this.effects = []; this.crates = []; this.selected = []; this.selectedHouse = null;
-      this.time = 0; this.nextId = 1; this.endShown = false; this.paused = false; this.stats = { kills: 0, lost: 0, built: 0 }; this.fogGrid.fill(0); this.supportCd = { hv: {}, sv: {} };
+      this.cancelPlaceAndTools();
+      this.clearSelection();
+      AIR.reset(this.scene);
+
+      if (this.map && this.map.group) {
+        this.scene.remove(this.map.group);
+      }
+      this.buildings.forEach(b => { if (b.mesh) this.scene.remove(b.mesh); });
+      this.units.forEach(u => { if (u.mesh) this.scene.remove(u.mesh); });
+      this.projectiles.forEach(p => { if (p.mesh) this.scene.remove(p.mesh); });
+      this.effects.forEach(e => { if (e.mesh) this.scene.remove(e.mesh); });
+      this.crates.forEach(c => { if (c.mesh) this.scene.remove(c.mesh); });
+
+      this.buildings = [];
+      this.units = [];
+      this.projectiles = [];
+      this.effects = [];
+      this.crates = [];
+      this.selected = [];
+      this.selectedHouse = null;
+      this.time = 0;
+      this.nextId = 1;
+      this.endShown = false;
+      this.paused = false;
+      this.stats = { kills: 0, lost: 0, built: 0 };
+      this.fogGrid.fill(0);
+      this.supportCd = { hv: {}, sv: {} };
     },
+
     startSkirmish(opts) {
-      this._clearBattle(); this.mode = 'skirmish'; this.mission = null;
-      this.playerFaction = opts.faction || 'hv'; this.enemyFaction = this.playerFaction === 'hv' ? 'sv' : 'hv';
-      this.difficulty = opts.difficulty || 'easy'; this.diffCfg = DATA.DIFFICULTY[this.difficulty] || DATA.DIFFICULTY.easy;
-      this.mapId = opts.mapId || 'slavonia'; this.fogEnabled = opts.fog !== false; this.surviveLeft = 0;
-      this.credits[this.playerFaction] = Math.max(1500, (opts.credits || 6000) + this.diffCfg.bonusCr);
+      this._clearBattle();
+      this.mode = 'skirmish';
+      this.mission = null;
+      this.playerFaction = opts.faction || 'hv';
+      this.enemyFaction = this.playerFaction === 'hv' ? 'sv' : 'hv';
+      this.difficulty = opts.difficulty || 'easy';
+      this.diffCfg = DATA.DIFFICULTY[this.difficulty] || DATA.DIFFICULTY.easy;
+      this.mapId = opts.mapId || 'slavonia';
+      this.fogEnabled = opts.fog !== false;
+      this.surviveLeft = 0;
+
+      const startCr = Math.max(1500, (opts.credits || 6000) + this.diffCfg.bonusCr);
+      this.credits[this.playerFaction] = startCr;
       this.credits[this.enemyFaction] = Math.max(4000, opts.credits || 6000);
+
       this._setupWorld();
-      this._spawnPresetBase(this.playerFaction, this.map.playerSpawn, ['hq', 'power', 'refinery', 'barracks', 'aabattery'], ['rifle', 'rifle', 'scout']);
-      this._spawnPresetBase(this.enemyFaction, this.map.enemySpawn, ['hq', 'power', 'refinery', 'barracks', 'bunker', 'aabattery'], ['rifle', 'rifle', 'scout']);
-      this._finalizeStart('Uništi neprijateljsku bazu');
+      // Početne baze
+      this._spawnPresetBase(this.playerFaction, this.map.playerSpawn, ['hq', 'power', 'refinery', 'barracks'], ['rifle', 'rifle', 'scout']);
+      this._spawnPresetBase(this.enemyFaction, this.map.enemySpawn, ['hq', 'power', 'refinery', 'barracks', 'bunker'], ['rifle', 'rifle', 'scout']);
+
+      this._finalizeStart(I18N.lang === 'de' ? 'Zerstöre die feindliche Basis' : I18N.lang === 'en' ? 'Destroy enemy base' : 'Uništi neprijateljsku bazu');
     },
-    startMission(id, diff = 'easy') {
-      const m = MISSIONS.getById(id); if (!m) return;
-      this._clearBattle(); this.mode = 'campaign'; this.mission = m;
-      this.playerFaction = m.faction; this.enemyFaction = m.enemyFaction; this.difficulty = diff; this.diffCfg = DATA.DIFFICULTY[diff] || DATA.DIFFICULTY.easy;
-      this.mapId = m.map; this.fogEnabled = true; this.surviveLeft = m.objType === 'survive' ? m.surviveSec : 0;
-      this.credits[this.playerFaction] = m.credits + this.diffCfg.bonusCr; this.credits[this.enemyFaction] = m.credits;
+
+    startMission(missionId, diff = 'easy') {
+      const m = MISSIONS.getById(missionId);
+      if (!m) return;
+      this._clearBattle();
+      this.mode = 'campaign';
+      this.mission = m;
+      this.playerFaction = m.faction;
+      this.enemyFaction = m.enemyFaction;
+      this.difficulty = diff || 'easy';
+      this.diffCfg = DATA.DIFFICULTY[this.difficulty] || DATA.DIFFICULTY.easy;
+      this.mapId = m.map;
+      this.fogEnabled = true;
+      this.surviveLeft = m.objType === 'survive' ? (m.surviveSec || 210) : 0;
+
+      this.credits[this.playerFaction] = Math.max(2000, m.credits + this.diffCfg.bonusCr);
+      this.credits[this.enemyFaction] = Math.round(m.credits * (0.85 + m.aiAggro * 0.25));
+
       this._setupWorld();
       this._spawnPresetBase(this.playerFaction, this.map.playerSpawn, m.pBuilds, m.pUnits);
       this._spawnPresetBase(this.enemyFaction, this.map.enemySpawn, m.eBuilds, m.eUnits);
+
       this._finalizeStart(MISSIONS.getObjText(m, I18N.lang));
     },
+
     _setupWorld() {
       this.map = MAPS.build(this.scene, this.mapId);
-      this.sunLight.color.setHex(this.map.def.sunColor || 0xfff5e0); this.sunLight.intensity = this.map.def.sunInt || 1.2; this.ambLight.intensity = this.map.def.ambInt || 0.6;
+      this.sunLight.color.setHex(this.map.def.sunColor || 0xfff5e0);
+      this.sunLight.intensity = this.map.def.sunInt || 1.15;
+      this.ambLight.intensity = this.map.def.ambInt || 0.58;
     },
+
     _finalizeStart(objText) {
       this.recalcPower();
-      this._spawnBaseFlags();
       this.updateFog();
       this.camTarget.set(this.map.playerSpawn.x + 8, 0, this.map.playerSpawn.z - 8);
-      document.getElementById('main-menu').classList.add('hidden'); document.getElementById('end-modal').classList.add('hidden'); document.getElementById('hud').classList.remove('hidden');
+      this.camDist = 72;
+      this.camAngle = Math.PI * 0.25;
+
+      this.aiTimer = 6;
+      this.aiWaveTimer = this.diffCfg.aiGraceSec;
+      this.crateTimer = 25;
+      this.autosaveTimer = 60;
+
+      document.getElementById('main-menu').classList.add('hidden');
+      document.getElementById('end-modal').classList.add('hidden');
+      document.getElementById('hud').classList.remove('hidden');
       document.getElementById('hud-objective').textContent = objText;
-      this.running = true; this.renderBuildGrid(); this.updateHud(); AUDIO.eva(objText, true);
+
+      const timerWrap = document.getElementById('hud-timer-wrap');
+      timerWrap.style.display = this.surviveLeft > 0 ? '' : 'none';
+
+      this.running = true;
+      this.renderBuildGrid();
+      this.updateHud();
+      AUDIO.eva(objText, true);
     },
-    _spawnBaseFlags() {
-      if (!this.map || !MODELS.createBaseFlag) return;
-      this.baseFlags.forEach(fl => { if (fl.mesh) this.scene.remove(fl.mesh); });
-      this.baseFlags = [];
-      const place = (faction, origin, dx, dz) => {
-        const fx = Math.max(-96, Math.min(96, origin.x + dx)), fz = Math.max(-96, Math.min(96, origin.z + dz));
-        if (this.map.isWater(fx, fz)) return;
-        const mesh = MODELS.createBaseFlag(faction);
-        mesh.position.set(fx, this.getHeight(fx, fz), fz);
-        this.scene.add(mesh); this.baseFlags.push({ faction, mesh });
-      };
-      const pDir = this.map.playerSpawn.x < 0 ? 1 : -1, eDir = this.map.enemySpawn.x < 0 ? 1 : -1;
-      place(this.playerFaction, this.map.playerSpawn, -6 * pDir, 6 * pDir);
-      place(this.enemyFaction, this.map.enemySpawn, -6 * eDir, 6 * eDir);
-    },
-    _spawnPresetBase(faction, origin, builds, units) {
+
+    _spawnPresetBase(faction, origin, buildList, unitList) {
       const dir = origin.x < 0 ? 1 : -1;
-      const slots = [[0,0],[-13,2],[13,4],[12,-11],[-12,-12],[0,-14],[-22,-6],[22,-2]];
-      builds.forEach((t, i) => { const s = slots[i % slots.length]; this.spawnBuilding(t, faction, origin.x + s[0] * dir, origin.z + s[1] * dir, true); });
-      units.forEach((t, i) => this.spawnUnit(t, faction, origin.x + dir * (10 + i * 3), origin.z - dir * 8));
+      const slots = [
+        [0, 0],
+        [-13 * dir, 2 * dir],
+        [13 * dir, 4 * dir],
+        [12 * dir, -11 * dir],
+        [-12 * dir, -12 * dir],
+        [0, -14 * dir],
+        [-22 * dir, -6 * dir],
+        [22 * dir, -2 * dir],
+        [-4 * dir, 14 * dir],
+        [14 * dir, 14 * dir],
+        [20 * dir, -15 * dir],
+        [-20 * dir, 12 * dir],
+        [6 * dir, -22 * dir],
+        [24 * dir, -20 * dir],
+        [-14 * dir, -22 * dir],
+        [26 * dir, 10 * dir]
+      ];
+
+      buildList.forEach((bType, idx) => {
+        const sl = slots[idx % slots.length];
+        let bx = origin.x + sl[0];
+        let bz = origin.z + sl[1];
+        bx = Math.max(-96, Math.min(96, bx));
+        bz = Math.max(-96, Math.min(96, bz));
+        this.spawnBuilding(bType, faction, bx, bz, true);
+      });
+
+      unitList.forEach((uType, idx) => {
+        const ang = (idx / Math.max(1, unitList.length)) * Math.PI * 2;
+        const rad = 11 + (idx % 3) * 3.5;
+        let ux = origin.x + Math.cos(ang) * rad + dir * 10;
+        let uz = origin.z + Math.sin(ang) * rad - dir * 10;
+        ux = Math.max(-96, Math.min(96, ux));
+        uz = Math.max(-96, Math.min(96, uz));
+        if (this.map.isWater(ux, uz) && !(DATA.UNITS[uType] && DATA.UNITS[uType].isAir)) {
+          ux = origin.x + dir * 8;
+          uz = origin.z - dir * 8;
+        }
+        this.spawnUnit(uType, faction, ux, uz);
+      });
     },
+
+    // =========================================================
+    // STVARANJE ZGRADA I JEDINICA
+    // =========================================================
     spawnBuilding(typeId, faction, x, z, isInitial = false) {
-      const def = DATA.BUILDINGS[typeId]; if (!def) return null;
-      const mesh = MODELS.createBuilding(typeId, faction); const y = this.getHeight(x, z); mesh.position.set(x, y, z);
-      const constructing = !isInitial; const buildTime = Math.max(3, Math.min(8, +(2.5 + (def.cost || 600) / 500).toFixed(1)));
-      if (constructing) mesh.scale.y = 0.05;
+      const def = DATA.BUILDINGS[typeId];
+      if (!def) return null;
+      const mesh = MODELS.createBuilding(typeId, faction);
+      const y = this.getHeight(x, z);
+      mesh.position.set(x, y, z);
+
+      const constructing = !isInitial;
+      const buildTime = def.buildTime || Math.max(2, Math.min(9, +(1 + (def.cost || 600) / 320).toFixed(1)));
+      if (constructing) {
+        mesh.scale.y = 0.05;
+      }
       this.scene.add(mesh);
-      const maxHp = Math.round(def.hp * (faction === this.playerFaction ? this.diffCfg.playerHpMult : 1));
-      const b = { id: this.nextId++, kind: 'building', typeId, def, faction, x, y, z, hp: constructing ? maxHp * 0.1 : maxHp, maxHp, radius: def.size * 0.95, fireCd: 0, constructing, buildTime, buildProgress: constructing ? 0 : buildTime, dead: false, mesh };
+
+      const hpMult = faction === this.playerFaction ? this.diffCfg.playerHpMult : 1.0;
+      const maxHp = Math.round(def.hp * hpMult);
+      const b = {
+        id: this.nextId++,
+        kind: 'building',
+        typeId, def, faction,
+        x, y, z,
+        hp: constructing ? Math.max(1, Math.round(maxHp * 0.1)) : maxHp,
+        maxHp,
+        radius: def.size * 0.95,
+        fireCd: 0,
+        constructing,
+        buildTime,
+        buildProgress: constructing ? 0 : buildTime,
+        dead: false,
+        mesh
+      };
+
       this.buildings.push(b);
+
       if (!constructing) {
         if (typeId === 'airfield') AIR.initAirfield(b);
         this.recalcPower();
-        if (def.spawnsHarvester && !this.units.some(u => u.faction === faction && u.typeId === 'harvester')) this.spawnUnit('harvester', faction, x + 7, z - 5);
+        // Rafinerija automatski daje besplatnog kamiona za rudu
+        if (def.spawnsHarvester && (!isInitial || !this.units.some(u => u.faction === faction && u.typeId === 'harvester'))) {
+          const hx = x + (faction === this.playerFaction ? 7 : -7);
+          const hz = z + (faction === this.playerFaction ? -5 : 5);
+          this.spawnUnit('harvester', faction, hx, hz);
+        }
       }
       return b;
     },
-    spawnUnit(typeId, faction, x, z) {
-      const def = DATA.UNITS[typeId]; if (!def) return null;
-      const mesh = MODELS.createUnit(typeId, faction); const y = this.getHeight(x, z); mesh.position.set(x, y, z); this.scene.add(mesh);
-      const maxHp = Math.round(def.hp * (faction === this.playerFaction ? this.diffCfg.playerHpMult : 1));
-      const u = { id: this.nextId++, kind: 'unit', typeId, def, faction, x, y, z, rotY: 0, hp: maxHp, maxHp, radius: def.cat === 'infantry' ? 0.9 : 2.2, moveTarget: null, attackTarget: null, fireCd: 0, kills: 0, rank: 0, cargo: 0, harvestState: def.isHarvester ? 'to_ore' : null, garrisonedIn: null, dead: false, mesh };
-      if (def.isAir) AIR.initAircraft(u, this);
-      this.units.push(u); return u;
+
+    _onBuildingComplete(b) {
+      if (b.dead) return;
+      if (b.typeId === 'airfield') AIR.initAirfield(b);
+      this.recalcPower();
+
+      if (b.def.spawnsHarvester) {
+        const hx = b.x + (b.faction === this.playerFaction ? 7 : -7);
+        const hz = b.z + (b.faction === this.playerFaction ? -5 : 5);
+        this.spawnUnit('harvester', b.faction, hx, hz);
+      }
+
+      if (b.faction === this.playerFaction) {
+        AUDIO.playSfx('build', 0.8);
+        AUDIO.eva('buildReady');
+        this.renderBuildGrid();
+        this.updateHud();
+      }
     },
-    hasReqs(f, req) { return !req || !req.length || req.every(r => this.buildings.some(b => !b.dead && !b.constructing && b.faction === f && b.typeId === r)); },
-    recalcPower() { ['hv', 'sv'].forEach(f => { let gen = 0, use = 0; this.buildings.forEach(b => { if (b.dead || b.constructing || b.faction !== f) return; const p = b.def.power || 0; if (p >= 0) gen += p; else use += Math.abs(p); }); this.power[f] = { gen, use }; }); },
-    isLowPower(f) { const p = this.power[f]; return p && p.use > p.gen; },
-    renderBuildGrid() {
-      const grid = document.getElementById('build-grid'); if (!grid) return; grid.innerHTML = '';
-      const lang = I18N.lang, f = this.playerFaction;
-      const items = this.activeCat === 'support' ? Object.values(DATA.SUPPORTS) : (this.activeCat === 'building' || this.activeCat === 'defense') ? Object.values(DATA.BUILDINGS).filter(b => b.cat === this.activeCat) : Object.values(DATA.UNITS).filter(u => u.cat === this.activeCat);
-      items.forEach(it => {
-        const ok = this.hasReqs(f, it.req);
-        const card = document.createElement('div'); card.className = 'build-card' + (!ok ? ' locked' : '');
-        const label = it.name ? (it.name[lang] || it.name.hr) : it.id;
-        card.innerHTML = `<div class="bc-icon">${it.icon}</div><div class="bc-name">${label}</div><div class="bc-cost">${it.cost ? it.cost + '$' : 'READY'}</div>`;
-        card.addEventListener('click', () => {
-          if (!ok) return;
-          if (this.activeCat === 'building' || this.activeCat === 'defense') { if (this.credits[f] < it.cost) { AUDIO.eva('noCredits'); return; } this.startPlacing(it.id); }
-          else if (this.activeCat === 'support') { this.supportAim = it.id; AUDIO.eva('Odaberi metu.', true); }
-          else this.trainUnit(it.id, f);
+
+    spawnUnit(typeId, faction, x, z) {
+      const def = DATA.UNITS[typeId];
+      if (!def) return null;
+      const mesh = MODELS.createUnit(typeId, faction);
+      const y = this.getHeight(x, z);
+      mesh.position.set(x, y, z);
+      this.scene.add(mesh);
+
+      const hpMult = faction === this.playerFaction ? this.diffCfg.playerHpMult : 1.0;
+      const u = {
+        id: this.nextId++,
+        kind: 'unit',
+        typeId, def, faction,
+        x, y, z,
+        rotY: faction === this.playerFaction ? Math.PI * 0.25 : -Math.PI * 0.75,
+        hp: Math.round(def.hp * hpMult),
+        maxHp: Math.round(def.hp * hpMult),
+        radius: def.cat === 'infantry' ? 0.9 : 2.2,
+        moveTarget: null,
+        attackTarget: null,
+        fireCd: 0,
+        kills: 0,
+        rank: 0,
+        cargo: 0,
+        harvestState: def.isHarvester ? 'to_ore' : null,
+        garrisonedIn: null,
+        dead: false,
+        mesh
+      };
+
+      if (def.isAir) {
+        AIR.initAircraft(u, this);
+      }
+      this.units.push(u);
+      return u;
+    },
+
+    hasReqs(faction, reqList) {
+      if (!reqList || !reqList.length) return true;
+      return reqList.every(r => this.buildings.some(b => !b.dead && !b.constructing && b.faction === faction && b.typeId === r));
+    },
+
+    recalcPower() {
+      ['hv', 'sv'].forEach(f => {
+        let gen = 0, use = 0;
+        this.buildings.forEach(b => {
+          if (b.dead || b.constructing || b.faction !== f) return;
+          const p = b.def.power || 0;
+          if (p >= 0) gen += p;
+          else use += Math.abs(p);
         });
-        grid.appendChild(card);
+        this.power[f] = { gen, use };
       });
     },
+
+    isLowPower(faction) {
+      const p = this.power[faction];
+      return p && p.use > p.gen;
+    },
+
+    // =========================================================
+    // GRADNJA, OBUKA, POTPORE I ALATI
+    // =========================================================
+    renderBuildGrid() {
+      const grid = document.getElementById('build-grid');
+      if (!grid) return;
+      grid.innerHTML = '';
+      const lang = I18N.lang;
+      const f = this.playerFaction;
+
+      if (this.activeCat === 'support') {
+        Object.values(DATA.SUPPORTS).forEach(sup => {
+          const ok = this.hasReqs(f, sup.req);
+          const cd = Math.ceil(this.supportCd[f][sup.id] || 0);
+          const card = document.createElement('div');
+          card.className = 'build-card' + (!ok || cd > 0 ? ' locked' : '') + (this.supportAim === sup.id ? ' active-place' : '');
+          card.innerHTML = `
+            <div class="bc-icon">${sup.icon}</div>
+            <div class="bc-name">${sup.name[lang] || sup.name.hr}</div>
+            <div class="bc-cost">${cd > 0 ? cd + 's' : (ok ? 'READY' : '')}</div>
+            ${!ok ? `<div class="bc-req">${I18N.t('needReq')} ${sup.req.map(r => DATA.BUILDINGS[r].icon).join(' ')}</div>` : ''}
+          `;
+          card.addEventListener('click', () => {
+            if (!ok || cd > 0) return;
+            AUDIO.playSfx('click');
+            this.cancelPlaceAndTools();
+            this.supportAim = sup.id;
+            AUDIO.eva((sup.name[lang] || sup.name.hr) + ' — ' + (lang === 'en' ? 'select target' : 'odaberi metu'));
+            this.renderBuildGrid();
+          });
+          grid.appendChild(card);
+        });
+        return;
+      }
+
+      if (this.activeCat === 'building' || this.activeCat === 'defense') {
+        Object.values(DATA.BUILDINGS)
+          .filter(b => b.cat === this.activeCat)
+          .forEach(b => {
+            const ok = this.hasReqs(f, b.req);
+            const card = document.createElement('div');
+            card.className = 'build-card' + (!ok ? ' locked' : '') + (this.placingType === b.id ? ' active-place' : '');
+            card.title = b.role || '';
+            card.innerHTML = `
+              <div class="bc-icon">${b.icon}</div>
+              <div class="bc-name">${b.name[lang] || b.name.hr}</div>
+              <div class="bc-cost">${b.cost}$</div>
+              ${!ok ? `<div class="bc-req">${I18N.t('needReq')} ${b.req.map(r => DATA.BUILDINGS[r].icon).join(' ')}</div>` : ''}
+            `;
+            card.addEventListener('click', () => {
+              if (!ok) return;
+              if (this.credits[f] < b.cost) { AUDIO.eva('noCredits'); return; }
+              AUDIO.playSfx('click');
+              this.startPlacing(b.id);
+            });
+            grid.appendChild(card);
+          });
+        return;
+      }
+
+      // Jedinice: infantry / vehicle / air
+      Object.values(DATA.UNITS)
+        .filter(u => u.cat === this.activeCat)
+        .forEach(u => {
+          const ok = this.hasReqs(f, u.req);
+          const card = document.createElement('div');
+          card.className = 'build-card' + (!ok ? ' locked' : '');
+          card.innerHTML = `
+            <div class="bc-icon">${u.icon}</div>
+            <div class="bc-name">${DATA.getUnitName(u, f, lang)}</div>
+            <div class="bc-cost">${u.cost}$</div>
+            ${!ok ? `<div class="bc-req">${I18N.t('needReq')} ${u.req.map(r => DATA.BUILDINGS[r].icon).join(' ')}</div>` : ''}
+          `;
+          card.addEventListener('click', () => {
+            if (!ok) return;
+            this.trainUnit(u.id, f);
+          });
+          grid.appendChild(card);
+        });
+    },
+
     trainUnit(typeId, faction) {
-      const def = DATA.UNITS[typeId]; if (!def || this.credits[faction] < def.cost) { AUDIO.eva('noCredits'); return; }
+      const def = DATA.UNITS[typeId];
+      if (!def || !this.hasReqs(faction, def.req)) return false;
+      if (this.credits[faction] < def.cost) {
+        if (faction === this.playerFaction) AUDIO.eva('noCredits');
+        return false;
+      }
+
+      // Mlazni avioni zahtijevaju slobodnu pistu na Aerodromu
+      if (def.airType === 'jet') {
+        const pad = AIR.findFreePad(this, faction);
+        if (!pad) {
+          if (faction === this.playerFaction) AUDIO.eva('noAirPad');
+          return false;
+        }
+      }
+
+      // Pronađi odgovarajuću zgradu za izlaz jedinice
       const prodType = def.cat === 'infantry' ? 'barracks' : def.cat === 'air' ? 'airfield' : 'warfactory';
       const prod = this.buildings.find(b => !b.dead && !b.constructing && b.faction === faction && b.typeId === prodType);
-      if (!prod) return;
-      this.credits[faction] -= def.cost; this.spawnUnit(typeId, faction, prod.x + 4, prod.z - 4); this.stats.built++; AUDIO.playSfx('build'); this.updateHud();
+      if (!prod) return false;
+
+      this.credits[faction] -= def.cost;
+      const sx = prod.x + (Math.random() - 0.5) * 6;
+      const sz = prod.z + (faction === this.playerFaction ? -prod.radius - 2.5 : prod.radius + 2.5);
+      const u = this.spawnUnit(typeId, faction, sx, sz);
+      if (faction === this.playerFaction) {
+        this.stats.built++;
+        AUDIO.playSfx('build', 0.7);
+        AUDIO.eva(def.isAir ? 'airReady' : 'unitReady');
+        this.updateHud();
+      }
+      return u;
     },
+
     startPlacing(typeId) {
-      this.cancelPlaceAndTools(); this.placingType = typeId;
+      this.cancelPlaceAndTools();
+      this.placingType = typeId;
       const def = DATA.BUILDINGS[typeId];
-      this.placeGhost = new THREE.Mesh(new THREE.BoxGeometry(def.size * 1.8, 2.5, def.size * 1.8), new THREE.MeshBasicMaterial({ color: 0x2ecc71, transparent: true, opacity: 0.45 }));
-      this.scene.add(this.placeGhost);
+      const ghost = new THREE.Mesh(
+        new THREE.BoxGeometry(def.size * 1.8, 2.5, def.size * 1.8),
+        new THREE.MeshBasicMaterial({ color: 0x2ecc71, transparent: true, opacity: 0.45, wireframe: false })
+      );
+      ghost.position.set(this.camTarget.x, 1.25, this.camTarget.z);
+      this.scene.add(ghost);
+      this.placeGhost = ghost;
+      this.renderBuildGrid();
     },
-    canPlaceBuilding(typeId, faction, x, z) { return !this.map.isWater(x, z) && Math.abs(x) <= 96 && Math.abs(z) <= 96; },
-    toggleTool(m) { this.toolMode = this.toolMode === m ? null : m; },
-    cancelPlaceAndTools() { this.placingType = null; this.supportAim = null; this.toolMode = null; if (this.placeGhost) { this.scene.remove(this.placeGhost); this.placeGhost = null; } },
+
+    canPlaceBuilding(typeId, faction, x, z) {
+      const def = DATA.BUILDINGS[typeId];
+      if (!def || !this.map) return false;
+      if (Math.abs(x) > 96 || Math.abs(z) > 96) return false;
+      if (this.map.isWater(x, z) || this.map.getHeight(x, z) > 7.5) return false;
+
+      // Mora biti unutar radijusa baze (46 jed. od neke vlastite zgrade)
+      const nearOwn = this.buildings.some(b => !b.dead && b.faction === faction && Math.hypot(b.x - x, b.z - z) < 46);
+      if (!nearOwn) return false;
+
+      // Ne smije se preklapati s drugom zgradom
+      for (const b of this.buildings) {
+        if (b.dead) continue;
+        if (Math.hypot(b.x - x, b.z - z) < (b.radius + def.size * 0.95 + 1.5)) return false;
+      }
+      return true;
+    },
+
+    toggleTool(mode) {
+      const next = this.toolMode === mode ? null : mode;
+      this.cancelPlaceAndTools();
+      this.toolMode = next;
+      document.getElementById('btn-repair').classList.toggle('active', this.toolMode === 'repair');
+      document.getElementById('btn-sell').classList.toggle('active', this.toolMode === 'sell');
+    },
+
+    cancelPlaceAndTools() {
+      this.placingType = null;
+      this.supportAim = null;
+      this.toolMode = null;
+      if (this.placeGhost) {
+        this.scene.remove(this.placeGhost);
+        this.placeGhost = null;
+      }
+      const rBtn = document.getElementById('btn-repair');
+      const sBtn = document.getElementById('btn-sell');
+      if (rBtn) rBtn.classList.remove('active');
+      if (sBtn) sBtn.classList.remove('active');
+    },
+
+    // =========================================================
+    // KONTROLE (MIŠ, TIPKOVNICA, TOUCH)
+    // =========================================================
     _initInput() {
       const canvas = document.getElementById('game-canvas');
-      window.addEventListener('keydown', e => { this.keys[e.code] = true; });
+      const selBox = document.getElementById('selection-box');
+
+      window.addEventListener('keydown', e => {
+        this.keys[e.code] = true;
+        if (e.code === 'Escape') this.cancelPlaceAndTools();
+      });
       window.addEventListener('keyup', e => { this.keys[e.code] = false; });
-      canvas.addEventListener('wheel', e => { if (this.running) this.camDist = Math.max(28, Math.min(130, this.camDist + e.deltaY * 0.05)); }, { passive: true });
-      canvas.addEventListener('pointerdown', e => { if (!this.running || this.paused) return; this.pointerDown = true; this.pStart = this.pLast = { x: e.clientX, y: e.clientY }; });
-      canvas.addEventListener('pointermove', e => {
+
+      canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+      canvas.addEventListener('wheel', e => {
         if (!this.running) return;
-        if (this.placingType && this.placeGhost) { const pt = this._screenToGround(e.clientX, e.clientY); if (pt) this.placeGhost.position.set(pt.x, this.getHeight(pt.x, pt.z) + 1.25, pt.z); }
+        this.camDist = Math.max(28, Math.min(130, this.camDist + e.deltaY * 0.05));
+      }, { passive: true });
+
+      // Pinch-to-zoom za mobitel
+      canvas.addEventListener('touchstart', e => {
+        if (e.touches.length === 2) {
+          this.pinchDist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+          this.dragKind = null;
+        }
+      }, { passive: true });
+
+      canvas.addEventListener('touchmove', e => {
+        if (e.touches.length === 2 && this.pinchDist > 0) {
+          const d = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+          this.camDist = Math.max(28, Math.min(130, this.camDist - (d - this.pinchDist) * 0.2));
+          this.pinchDist = d;
+        }
+      }, { passive: true });
+
+      canvas.addEventListener('pointerdown', e => {
+        if (!this.running || this.paused) return;
+        AUDIO.init();
+        if (e.button === 2) {
+          // Desni klik na PC: naredba kretanja / napada ili otkaz gradnje
+          if (this.placingType || this.supportAim || this.toolMode) {
+            this.cancelPlaceAndTools();
+            this.renderBuildGrid();
+            return;
+          }
+          this._handleActionAtScreen(e.clientX, e.clientY, true);
+          return;
+        }
+
+        this.pointerDown = true;
+        this.pStart = { x: e.clientX, y: e.clientY };
+        this.pLast = { x: e.clientX, y: e.clientY };
+        this.dragKind = this.boxMode ? 'box' : (e.shiftKey ? 'box' : 'pan');
+      });
+
+      canvas.addEventListener('pointermove', e => {
+        if (!this.running || this.paused) return;
+
+        // Pomiči duh zgrade kod postavljanja
+        if (this.placingType && this.placeGhost) {
+          const pt = this._screenToGround(e.clientX, e.clientY);
+          if (pt) {
+            this.placeGhost.position.set(pt.x, this.getHeight(pt.x, pt.z) + 1.25, pt.z);
+            const ok = this.canPlaceBuilding(this.placingType, this.playerFaction, pt.x, pt.z);
+            this.placeGhost.material.color.setHex(ok ? 0x2ecc71 : 0xe74c3c);
+          }
+        }
+
         if (!this.pointerDown) return;
-        const dx = e.clientX - this.pLast.x, dy = e.clientY - this.pLast.y;
-        this.camTarget.x -= dx * this.camDist * 0.002; this.camTarget.z -= dy * this.camDist * 0.002;
+        const dx = e.clientX - this.pLast.x;
+        const dy = e.clientY - this.pLast.y;
+        const total = Math.hypot(e.clientX - this.pStart.x, e.clientY - this.pStart.y);
+
+        if (this.dragKind === 'box' && total > 8) {
+          const x = Math.min(this.pStart.x, e.clientX);
+          const y = Math.min(this.pStart.y, e.clientY);
+          const w = Math.abs(e.clientX - this.pStart.x);
+          const h = Math.abs(e.clientY - this.pStart.y);
+          selBox.style.display = 'block';
+          selBox.style.left = x + 'px';
+          selBox.style.top = y + 'px';
+          selBox.style.width = w + 'px';
+          selBox.style.height = h + 'px';
+        } else if (this.dragKind === 'pan' && total > 8) {
+          const spd = this.camDist * 0.0022;
+          const sinA = Math.sin(this.camAngle);
+          const cosA = Math.cos(this.camAngle);
+          this.camTarget.x -= (dx * cosA + dy * sinA) * spd;
+          this.camTarget.z -= (-dx * sinA + dy * cosA) * spd;
+          this.camTarget.x = Math.max(-98, Math.min(98, this.camTarget.x));
+          this.camTarget.z = Math.max(-98, Math.min(98, this.camTarget.z));
+        }
+
         this.pLast = { x: e.clientX, y: e.clientY };
       });
+
       window.addEventListener('pointerup', e => {
-        if (!this.pointerDown) return; this.pointerDown = false;
-        if (Math.hypot(e.clientX - this.pStart.x, e.clientY - this.pStart.y) <= 10) this._handleClick(e.clientX, e.clientY);
+        if (!this.pointerDown) return;
+        this.pointerDown = false;
+        selBox.style.display = 'none';
+
+        const total = Math.hypot(e.clientX - this.pStart.x, e.clientY - this.pStart.y);
+        if (this.dragKind === 'box' && total > 12) {
+          this._selectInRect(
+            Math.min(this.pStart.x, e.clientX),
+            Math.min(this.pStart.y, e.clientY),
+            Math.max(this.pStart.x, e.clientX),
+            Math.max(this.pStart.y, e.clientY)
+          );
+          if (this.boxMode) {
+            this.boxMode = false;
+            document.getElementById('qc-box').classList.remove('active');
+          }
+        } else if (total <= 12) {
+          this._handleActionAtScreen(e.clientX, e.clientY, false);
+        }
+        this.dragKind = null;
       });
     },
+
     _screenToGround(cx, cy) {
       if (!this.map || !this.map.groundMesh) return null;
-      const ndc = new THREE.Vector2((cx / window.innerWidth) * 2 - 1, -(cy / window.innerHeight) * 2 + 1);
+      const ndc = new THREE.Vector2(
+        (cx / window.innerWidth) * 2 - 1,
+        -(cy / window.innerHeight) * 2 + 1
+      );
       this.raycaster.setFromCamera(ndc, this.camera);
       const hits = this.raycaster.intersectObject(this.map.groundMesh, false);
       return hits.length ? hits[0].point : null;
     },
-    _handleClick(cx, cy) {
-      const pt = this._screenToGround(cx, cy); if (!pt) return;
+
+    _pickEntityAt(cx, cy) {
+      const pt = this._screenToGround(cx, cy);
+      if (!pt) return { pt: null, entity: null, neutral: null };
+
+      // Prvo provjeri zrakoplove u projekciji ekrana (jer su visoko u zraku)
+      let bestAir = null, bestAirPx = 32;
+      const proj = new THREE.Vector3();
+      for (const u of this.units) {
+        if (u.dead || !u.def.isAir) continue;
+        proj.set(u.x, u.y, u.z).project(this.camera);
+        const sx = (proj.x * 0.5 + 0.5) * window.innerWidth;
+        const sy = (-proj.y * 0.5 + 0.5) * window.innerHeight;
+        const dpx = Math.hypot(sx - cx, sy - cy);
+        if (dpx < bestAirPx) { bestAirPx = dpx; bestAir = u; }
+      }
+      if (bestAir) return { pt, entity: bestAir, neutral: null };
+
+      // Jedinice na tlu
+      let best = null, bestD = 4.5;
+      for (const u of this.units) {
+        if (u.dead || u.def.isAir || u.garrisonedIn) continue;
+        const d = Math.hypot(u.x - pt.x, u.z - pt.z);
+        if (d < Math.max(2.6, u.radius + 1.2) && d < bestD) { bestD = d; best = u; }
+      }
+      if (best) return { pt, entity: best, neutral: null };
+
+      // Zgrade
+      for (const b of this.buildings) {
+        if (b.dead) continue;
+        const d = Math.hypot(b.x - pt.x, b.z - pt.z);
+        if (d < b.radius + 1.6) return { pt, entity: b, neutral: null };
+      }
+
+      // Neutralni objekti (bušotine, bolnica, kuće)
+      if (this.map && this.map.neutrals) {
+        for (const n of this.map.neutrals) {
+          if (n.hp <= 0) continue;
+          if (Math.hypot(n.x - pt.x, n.z - pt.z) < n.radius + 1.8) {
+            return { pt, entity: null, neutral: n };
+          }
+        }
+      }
+
+      return { pt, entity: null, neutral: null };
+    },
+
+    _handleActionAtScreen(cx, cy, isRightClick) {
+      const { pt, entity, neutral } = this._pickEntityAt(cx, cy);
+      if (!pt) return;
+
+      // 1. Postavljanje zgrade
       if (this.placingType) {
         const def = DATA.BUILDINGS[this.placingType];
-        if (this.canPlaceBuilding(this.placingType, this.playerFaction, pt.x, pt.z) && this.credits[this.playerFaction] >= def.cost) {
-          this.credits[this.playerFaction] -= def.cost; this.spawnBuilding(this.placingType, this.playerFaction, pt.x, pt.z, false); this.stats.built++; AUDIO.playSfx('build'); this.cancelPlaceAndTools(); this.updateHud();
+        if (this.canPlaceBuilding(this.placingType, this.playerFaction, pt.x, pt.z)) {
+          if (this.credits[this.playerFaction] >= def.cost) {
+            this.credits[this.playerFaction] -= def.cost;
+            this.spawnBuilding(this.placingType, this.playerFaction, pt.x, pt.z, false);
+            this.stats.built++;
+            AUDIO.playSfx('build');
+            this.cancelPlaceAndTools();
+            this.renderBuildGrid();
+            this.updateHud();
+          } else {
+            AUDIO.eva('noCredits');
+          }
+        } else {
+          AUDIO.playSfx('alert', 0.6);
         }
         return;
       }
-      if (this.supportAim) { AIR.launchSupport(this.supportAim, this.playerFaction, pt.x, pt.z, this); this.cancelPlaceAndTools(); return; }
+
+      // 2. Ciljanje zapovjedne potpore
+      if (this.supportAim) {
+        const sup = DATA.SUPPORTS[this.supportAim];
+        if (sup) {
+          AIR.launchSupport(sup.id, this.playerFaction, pt.x, pt.z, this);
+          this.supportCd[this.playerFaction][sup.id] = sup.cooldown;
+        }
+        this.cancelPlaceAndTools();
+        this.renderBuildGrid();
+        return;
+      }
+
+      // 3. Alati popravka i prodaje
+      if (this.toolMode && entity && entity.kind === 'building' && entity.faction === this.playerFaction) {
+        if (this.toolMode === 'sell') {
+          if (entity.typeId === 'hq') return;
+          this.credits[this.playerFaction] += Math.round(entity.def.cost * 0.5);
+          this.destroyBuilding(entity, false);
+          AUDIO.playSfx('click');
+          this.updateHud();
+          this.renderBuildGrid();
+        } else if (this.toolMode === 'repair') {
+          const missing = entity.maxHp - entity.hp;
+          if (missing > 1 && !entity.constructing) {
+            const cost = Math.max(40, Math.round(missing * 0.25));
+            if (this.credits[this.playerFaction] >= cost) {
+              this.credits[this.playerFaction] -= cost;
+              entity.hp = entity.maxHp;
+              AUDIO.playSfx('build', 0.6);
+              this.updateHud();
+            } else {
+              AUDIO.eva('noCredits');
+            }
+          }
+        }
+        return;
+      }
+
       const selUnits = this.selected.filter(e => e.kind === 'unit' && !e.dead);
-      const enemy = this.units.find(u => !u.dead && u.faction !== this.playerFaction && Math.hypot(u.x - pt.x, u.z - pt.z) < 4) || this.buildings.find(b => !b.dead && b.faction !== this.playerFaction && Math.hypot(b.x - pt.x, b.z - pt.z) < b.radius + 2);
-      if (enemy && selUnits.length) { selUnits.forEach(u => { u.attackTarget = enemy; u.moveTarget = { x: enemy.x, z: enemy.z }; }); AUDIO.unitVoice('attack'); return; }
-      const own = this.units.find(u => !u.dead && u.faction === this.playerFaction && Math.hypot(u.x - pt.x, u.z - pt.z) < 4);
-      if (own) { this.clearSelection(); this.selectEntity(own, true); AUDIO.unitVoice('select'); return; }
-      if (selUnits.length) { selUnits.forEach(u => { u.attackTarget = null; u.moveTarget = { x: pt.x, z: pt.z }; }); AUDIO.unitVoice('move'); }
+
+      // 4. Klik na neutralni objekt (kuća / bušotina / bolnica)
+      if (neutral) {
+        if (neutral.type === 'house') {
+          // Ako su odabrani vojnici koji mogu ući u kuću -> uđi!
+          const canEnter = selUnits.filter(u => u.def.garrisonable && (!neutral.owner || neutral.owner === 'neutral' || neutral.owner === this.playerFaction));
+          if (canEnter.length > 0 && neutral.garrison.length < neutral.capacity) {
+            canEnter.forEach(u => {
+              u.moveTarget = { x: neutral.x, z: neutral.z, enterHouse: neutral };
+              u.attackTarget = null;
+            });
+            AUDIO.unitVoice('move');
+            return;
+          }
+          // Inače označi kuću (da se prikaže gumb 🚪 za izlazak)
+          this.clearSelection();
+          if (neutral.owner === this.playerFaction && neutral.garrison.length > 0) {
+            this.selectedHouse = neutral;
+            this._updateSelInfo();
+          }
+          return;
+        } else {
+          // Naftna bušotina ili bolnica -> pošalji inženjerca da zauzme!
+          const engs = selUnits.filter(u => u.def.captures);
+          if (engs.length > 0) {
+            engs.forEach(u => { u.moveTarget = { x: neutral.x, z: neutral.z, captureNeutral: neutral }; });
+            AUDIO.unitVoice('move');
+            return;
+          }
+        }
+      }
+
+      // 5. Klik na neprijatelja -> NAPAD (ili zauzimanje inženjercem)
+      if (entity && entity.faction !== this.playerFaction) {
+        if (selUnits.length > 0) {
+          selUnits.forEach(u => {
+            if (u.def.captures && entity.kind === 'building') {
+              u.moveTarget = { x: entity.x, z: entity.z, captureBuilding: entity };
+              u.attackTarget = null;
+            } else if (u.def.isAir) {
+              AIR.orderAttack(u, entity, this);
+            } else {
+              u.attackTarget = entity;
+              u.moveTarget = { x: entity.x, z: entity.z };
+            }
+          });
+          AUDIO.unitVoice('attack');
+        }
+        return;
+      }
+
+      // 6. Klik na vlastitu jedinicu ili zgradu
+      if (!isRightClick && entity && entity.faction === this.playerFaction) {
+        // Ako je klik na vlastiti Aerodrom dok su odabrani zrakoplovi -> povratak na pistu!
+        if (entity.kind === 'building' && entity.typeId === 'airfield' && !entity.constructing && selUnits.some(u => u.def.isAir)) {
+          selUnits.forEach(u => { if (u.def.isAir) AIR.orderReturn(u, this); });
+          AUDIO.unitVoice('move');
+          return;
+        }
+        this.clearSelection();
+        this.selectEntity(entity, true);
+        if (entity.kind === 'unit') AUDIO.unitVoice('select');
+        else AUDIO.playSfx('select', 0.6);
+        return;
+      }
+
+      // 7. Klik na slobodno tlo -> KRETANJE odabranih jedinica
+      if (selUnits.length > 0) {
+        const cols = Math.ceil(Math.sqrt(selUnits.length));
+        selUnits.forEach((u, idx) => {
+          const ox = ((idx % cols) - (cols - 1) / 2) * 3.4;
+          const oz = (Math.floor(idx / cols) - (cols - 1) / 2) * 3.4;
+          const tx = Math.max(-98, Math.min(98, pt.x + ox));
+          const tz = Math.max(-98, Math.min(98, pt.z + oz));
+          if (u.def.isAir) {
+            AIR.orderMove(u, tx, tz, this);
+          } else {
+            u.attackTarget = null;
+            u.moveTarget = { x: tx, z: tz };
+          }
+        });
+        this._spawnClickRing(pt.x, pt.z);
+        AUDIO.unitVoice('move');
+      } else {
+        this.clearSelection();
+      }
     },
-    selectEntity(ent, add = false) { if (!add) this.clearSelection(); if (!this.selected.includes(ent)) { this.selected.push(ent); if (ent.mesh && ent.mesh.userData.selRing) ent.mesh.userData.selRing.visible = true; } },
-    clearSelection() { this.selected.forEach(e => { if (e.mesh && e.mesh.userData.selRing) e.mesh.userData.selRing.visible = false; }); this.selected = []; },
-    ejectHouse() {},
+
+    _selectInRect(x1, y1, x2, y2) {
+      this.clearSelection();
+      const v = new THREE.Vector3();
+      this.units.forEach(u => {
+        if (u.dead || u.faction !== this.playerFaction || u.garrisonedIn) return;
+        v.set(u.x, u.y + 1, u.z).project(this.camera);
+        const sx = (v.x * 0.5 + 0.5) * window.innerWidth;
+        const sy = (-v.y * 0.5 + 0.5) * window.innerHeight;
+        if (sx >= x1 && sx <= x2 && sy >= y1 && sy <= y2) {
+          this.selectEntity(u, true);
+        }
+      });
+      if (this.selected.length) AUDIO.unitVoice('select');
+    },
+
+    selectEntity(ent, add = false) {
+      if (!add) this.clearSelection();
+      if (!this.selected.includes(ent)) {
+        this.selected.push(ent);
+        if (ent.mesh && ent.mesh.userData.selRing) ent.mesh.userData.selRing.visible = true;
+      }
+      this._updateSelInfo();
+    },
+
+    clearSelection() {
+      this.selected.forEach(ent => {
+        if (ent.mesh && ent.mesh.userData.selRing) ent.mesh.userData.selRing.visible = false;
+      });
+      this.selected = [];
+      this.selectedHouse = null;
+      this._updateSelInfo();
+    },
+
+    _updateSelInfo() {
+      const nameEl = document.getElementById('sel-name');
+      const statsEl = document.getElementById('sel-stats');
+      const ejBtn = document.getElementById('qc-eject');
+      const lang = I18N.lang;
+
+      if (this.selectedHouse) {
+        nameEl.textContent = `🏠 Garrison (${this.selectedHouse.garrison.length}/${this.selectedHouse.capacity})`;
+        statsEl.textContent = `HP ${Math.round(this.selectedHouse.hp)}/${this.selectedHouse.maxHp}`;
+        ejBtn.classList.remove('hidden');
+        return;
+      }
+      ejBtn.classList.add('hidden');
+
+      if (!this.selected.length) {
+        nameEl.textContent = lang === 'en' ? 'No selection' : lang === 'de' ? 'Keine Auswahl' : 'Nema odabira';
+        statsEl.textContent = '';
+        return;
+      }
+      if (this.selected.length === 1) {
+        const e = this.selected[0];
+        if (e.kind === 'building') {
+          nameEl.textContent = `${e.def.icon} ${e.def.name[lang] || e.def.name.hr}`;
+          if (e.constructing) {
+            const pct = Math.round((e.buildProgress / e.buildTime) * 100);
+            statsEl.textContent = `🏗️ ${pct}% • HP ${Math.round(e.hp)}/${e.maxHp}`;
+          } else {
+            statsEl.textContent = `HP ${Math.round(e.hp)}/${e.maxHp}`;
+          }
+        } else {
+          const stars = e.rank === 2 ? ' ⭐⭐' : e.rank === 1 ? ' ⭐' : '';
+          nameEl.textContent = `${e.def.icon} ${DATA.getUnitName(e.def, e.faction, lang)}${stars}`;
+          let extra = '';
+          if (e.def.airType === 'jet') extra = ` • 🚀 ${e.ammo}/${e.maxAmmo}`;
+          else if (e.def.isHarvester) extra = ` • 💰 ${Math.round(e.cargo)}`;
+          statsEl.textContent = `HP ${Math.round(e.hp)}/${e.maxHp}${extra}`;
+        }
+      } else {
+        nameEl.textContent = `${this.selected.length} ${lang === 'en' ? 'units selected' : lang === 'de' ? 'Einheiten' : 'odabranih postrojbi'}`;
+        statsEl.textContent = '';
+      }
+    },
+
+    ejectHouse(house) {
+      if (!house || !house.garrison.length) return;
+      house.garrison.forEach((u, i) => {
+        u.garrisonedIn = null;
+        const ang = (i / house.garrison.length) * Math.PI * 2;
+        u.x = house.x + Math.cos(ang) * 5.2;
+        u.z = house.z + Math.sin(ang) * 5.2;
+        u.y = this.getHeight(u.x, u.z);
+        if (u.mesh) {
+          u.mesh.visible = true;
+          u.mesh.position.set(u.x, u.y, u.z);
+        }
+      });
+      house.garrison = [];
+      house.owner = 'neutral';
+      this._colorNeutralFlag(house, 0xbdc3c7);
+      this.selectedHouse = null;
+      this._updateSelInfo();
+      AUDIO.unitVoice('move');
+    },
+
+    _colorNeutralFlag(n, hex) {
+      if (!n.mesh) return;
+      const fl = n.mesh.getObjectByName('flag');
+      if (fl && fl.material) fl.material.color.setHex(hex);
+    },
+
+    // =========================================================
+    // GLAVNA PETLJA IGRE
+    // =========================================================
     _loop(now) {
       requestAnimationFrame(t => this._loop(t));
-      const dt = Math.min(0.05, (now - this.lastFrame) / 1000); this.lastFrame = now;
+      const dt = Math.min(0.05, (now - this.lastFrame) / 1000);
+      this.lastFrame = now;
+
       if (this.running && !this.paused) {
         this.time += dt;
+        this._updateCamera(dt);
         if (this.map) this.map.update(dt, this.time);
-        this.baseFlags.forEach((fl, idx) => { if (fl.mesh && fl.mesh.userData.cloth) fl.mesh.userData.cloth.rotation.y = Math.sin(this.time * 3.2 + idx) * 0.14; });
-        this._updateBuildings(dt); this._updateUnits(dt); AIR.updateAll(dt, this); this._updateCombat(dt); this._updateProjectiles(dt); this._updateEffects(dt); this._drawMinimap();
+
+        this._updateSupports(dt);
+        this._updateBuildings(dt);
+        this._updateGroundUnits(dt);
+        AIR.updateAll(dt, this);
+        this._updateCombat(dt);
+        this._updateProjectiles(dt);
+        this._updateEffects(dt);
+        this._updateCrates(dt);
+        this._updateNeutrals(dt);
+        this._updateAI(dt);
+
+        this.fogTimer -= dt;
+        if (this.fogTimer <= 0) {
+          this.fogTimer = 0.25;
+          this.updateFog();
+          this._updateVisibilityByFog();
+          this.updateHud();
+        }
+
+        if (this.surviveLeft > 0) {
+          this.surviveLeft = Math.max(0, this.surviveLeft - dt);
+        }
+
+        this.autosaveTimer -= dt;
+        if (this.autosaveTimer <= 0) {
+          this.autosaveTimer = 60;
+          this.saveToSlot('auto', true);
+        }
+
+        this._checkWinLose();
+        this._drawMinimap();
+      } else if (this.running) {
+        this._updateCamera(dt);
       }
+
+      this.renderer.render(this.scene, this.camera);
+    },
+
+    _updateCamera(dt) {
+      const panSpd = this.camDist * 0.85 * dt;
+      const sinA = Math.sin(this.camAngle);
+      const cosA = Math.cos(this.camAngle);
+      if (this.keys.KeyW || this.keys.ArrowUp)    { this.camTarget.x -= sinA * panSpd; this.camTarget.z -= cosA * panSpd; }
+      if (this.keys.KeyS || this.keys.ArrowDown)  { this.camTarget.x += sinA * panSpd; this.camTarget.z += cosA * panSpd; }
+      if (this.keys.KeyA || this.keys.ArrowLeft)  { this.camTarget.x -= cosA * panSpd; this.camTarget.z += sinA * panSpd; }
+      if (this.keys.KeyD || this.keys.ArrowRight) { this.camTarget.x += cosA * panSpd; this.camTarget.z -= sinA * panSpd; }
+      if (this.keys.KeyQ) this.camAngle -= 1.4 * dt;
+      if (this.keys.KeyE) this.camAngle += 1.4 * dt;
+
+      this.camTarget.x = Math.max(-98, Math.min(98, this.camTarget.x));
+      this.camTarget.z = Math.max(-98, Math.min(98, this.camTarget.z));
+
       const cx = this.camTarget.x + Math.sin(this.camAngle) * Math.cos(this.camPitch) * this.camDist;
       const cy = Math.sin(this.camPitch) * this.camDist;
       const cz = this.camTarget.z + Math.cos(this.camAngle) * Math.cos(this.camPitch) * this.camDist;
-      this.camera.position.set(cx, cy, cz); this.camera.lookAt(this.camTarget);
-      this.renderer.render(this.scene, this.camera);
+      this.camera.position.set(cx, cy, cz);
+      this.camera.lookAt(this.camTarget);
     },
+
+    _updateSupports(dt) {
+      let changed = false;
+      ['hv', 'sv'].forEach(f => {
+        Object.keys(this.supportCd[f]).forEach(k => {
+          if (this.supportCd[f][k] > 0) {
+            this.supportCd[f][k] = Math.max(0, this.supportCd[f][k] - dt);
+            if (f === this.playerFaction) changed = true;
+          }
+        });
+      });
+      if (changed && this.activeCat === 'support' && Math.floor(this.time * 2) !== Math.floor((this.time - dt) * 2)) {
+        this.renderBuildGrid();
+      }
+    },
+
     _updateBuildings(dt) {
       for (const b of this.buildings) {
         if (b.dead) continue;
-        if (b.constructing) { b.buildProgress = Math.min(b.buildTime, b.buildProgress + dt); b.mesh.scale.y = 0.05 + (b.buildProgress / b.buildTime) * 0.95; if (b.buildProgress >= b.buildTime) { b.constructing = false; b.mesh.scale.y = 1; this.recalcPower(); AUDIO.eva('buildReady'); this.renderBuildGrid(); this.updateHud(); } }
+
+        if (b.constructing) {
+          const prevFrac = b.buildProgress / b.buildTime;
+          b.buildProgress = Math.min(b.buildTime, b.buildProgress + dt);
+          const frac = b.buildProgress / b.buildTime;
+
+          if (b.mesh) {
+            b.mesh.scale.y = 0.05 + frac * 0.95;
+          }
+          b.hp = Math.min(b.maxHp, b.hp + (frac - prevFrac) * b.maxHp * 0.9);
+
+          if (b.buildProgress >= b.buildTime) {
+            b.constructing = false;
+            if (b.mesh) b.mesh.scale.y = 1;
+            this._onBuildingComplete(b);
+          }
+
+          MODELS.updateHpBar(b.mesh, frac, true, this.camera);
+          continue;
+        }
+
+        const ud = b.mesh ? b.mesh.userData : {};
+        if (ud.radarDish) ud.radarDish.rotation.y += dt * 1.1;
+
+        // Servisna radionica automatski popravlja obližnja prijateljska vozila
+        if (b.def.repairRadius) {
+          for (const u of this.units) {
+            if (u.dead || u.faction !== b.faction || u.def.cat !== 'vehicle') continue;
+            if (u.hp < u.maxHp && Math.hypot(u.x - b.x, u.z - b.z) <= b.def.repairRadius) {
+              u.hp = Math.min(u.maxHp, u.hp + b.def.repairRate * dt);
+            }
+          }
+        }
+
         MODELS.updateHpBar(b.mesh, b.hp / b.maxHp, this.selected.includes(b), this.camera);
       }
     },
-    _updateUnits(dt) {
+
+    _updateGroundUnits(dt) {
       for (const u of this.units) {
-        if (u.dead || u.def.isAir) continue;
-        if (u.def.isHarvester) {
-          const ore = this.map.oreFields[0], ref = this.buildings.find(b => !b.dead && b.faction === u.faction && b.typeId === 'refinery');
-          const dest = u.harvestState === 'to_ore' ? ore : ref;
-          if (dest) { const dx = dest.x - u.x, dz = dest.z - u.z, d = Math.hypot(dx, dz); if (d > 8) { u.x += (dx / d) * u.def.speed * dt; u.z += (dz / d) * u.def.speed * dt; } else { if (u.harvestState === 'to_ore') { u.cargo += 120 * dt; if (u.cargo >= 600) u.harvestState = 'to_ref'; } else { this.credits[u.faction] += Math.round(u.cargo); u.cargo = 0; u.harvestState = 'to_ore'; this.updateHud(); } } }
-        } else if (u.moveTarget) {
-          const dx = u.moveTarget.x - u.x, dz = u.moveTarget.z - u.z, d = Math.hypot(dx, dz);
-          if (d > 2.2) { u.x += (dx / d) * u.def.speed * dt; u.z += (dz / d) * u.def.speed * dt; u.rotY = Math.atan2(dx, dz); } else u.moveTarget = null;
+        if (u.dead || u.def.isAir || u.garrisonedIn) continue;
+
+        // Elita se polako sama oporavlja
+        if (u.rank >= 2 && u.hp < u.maxHp) {
+          u.hp = Math.min(u.maxHp, u.hp + 4.5 * dt);
         }
-        u.y = this.getHeight(u.x, u.z); u.mesh.position.set(u.x, u.y, u.z); u.mesh.rotation.y = u.rotY;
+
+        // Sanitet liječi obližnju pješadiju
+        if (u.def.healer) {
+          for (const ally of this.units) {
+            if (ally.dead || ally.faction !== u.faction || ally.def.cat !== 'infantry' || ally.hp >= ally.maxHp) continue;
+            if (Math.hypot(ally.x - u.x, ally.z - u.z) <= u.def.healRadius) {
+              ally.hp = Math.min(ally.maxHp, ally.hp + u.def.healRate * dt);
+            }
+          }
+        }
+
+        // Kamion za rudu (automatsko rudarenje)
+        if (u.def.isHarvester) {
+          this._updateHarvester(u, dt);
+        } else {
+          this._moveGroundUnit(u, dt);
+        }
+
         MODELS.updateHpBar(u.mesh, u.hp / u.maxHp, this.selected.includes(u), this.camera);
       }
     },
-    _updateCombat(dt) {
-      const shooters = [...this.buildings.filter(b => !b.dead && !b.constructing && b.def.weapon), ...this.units.filter(u => !u.dead && !u.def.isAir && u.def.weapon)];
-      for (const s of shooters) {
-        s.fireCd = Math.max(0, s.fireCd - dt);
-        const w = s.def.weapon;
-        let tgt = null;
-        if (w.target === 'air') tgt = this.units.find(u => !u.dead && u.def.isAir && u.faction !== s.faction && Math.hypot(u.x - s.x, u.z - s.z) <= w.range);
-        else tgt = this.units.find(u => !u.dead && !u.def.isAir && u.faction !== s.faction && Math.hypot(u.x - s.x, u.z - s.z) <= w.range) || this.buildings.find(b => !b.dead && b.faction !== s.faction && Math.hypot(b.x - s.x, b.z - s.z) <= w.range + b.radius);
-        if (tgt && s.fireCd <= 0) { this.spawnProjectile(s, tgt); s.fireCd = w.rof; }
+
+    _updateHarvester(u, dt) {
+      const cap = u.def.capacity || 700;
+      if (u.harvestState === 'to_ore') {
+        const ore = this._nearestOre(u.x, u.z);
+        if (!ore) return;
+        const d = Math.hypot(ore.x - u.x, ore.z - u.z);
+        if (d < 8.5) {
+          const take = Math.min(cap - u.cargo, ore.amount, 140 * dt);
+          u.cargo += take;
+          ore.amount -= take;
+          // Smanji kristale kad se polje troši
+          const sc = Math.max(0.25, ore.amount / ore.maxAmount);
+          ore.mesh.scale.set(1, sc, 1);
+          if (u.cargo >= cap - 1 || ore.amount <= 1) {
+            u.harvestState = 'to_ref';
+          }
+        } else {
+          u.moveTarget = { x: ore.x, z: ore.z };
+          this._moveGroundUnit(u, dt);
+        }
+      } else {
+        const ref = this._nearestBuilding(u.faction, 'refinery', u.x, u.z);
+        if (!ref) return;
+        const d = Math.hypot(ref.x - u.x, ref.z - u.z);
+        if (d < 9.5) {
+          const hasTech = this.hasReqs(u.faction, ['tech']);
+          const mult = (u.faction === this.playerFaction ? this.diffCfg.oreMult : 1.0) * (hasTech ? 1.2 : 1.0);
+          this.credits[u.faction] += Math.round(u.cargo * mult);
+          u.cargo = 0;
+          u.harvestState = 'to_ore';
+        } else {
+          u.moveTarget = { x: ref.x, z: ref.z };
+          this._moveGroundUnit(u, dt);
+        }
+      }
+      if (u.mesh && u.mesh.userData.cargoMesh) {
+        u.mesh.userData.cargoMesh.scale.y = Math.max(0.15, u.cargo / cap);
       }
     },
-    spawnProjectile(att, tgt) {
-      const m = MODELS.createProjectile(att.def.weapon.proj, att.rank >= 2);
-      m.position.set(att.x, att.y + 1.8, att.z); this.scene.add(m);
-      this.projectiles.push({ att, tgt, x: att.x, y: att.y + 1.8, z: att.z, dmg: att.def.weapon.dmg, mesh: m });
-      AUDIO.playSfx(att.def.weapon.proj === 'shell' ? 'shell' : 'bullet', 0.35);
+
+    _moveGroundUnit(u, dt) {
+      let dest = u.moveTarget;
+      let stopDist = 1.6;
+
+      if (u.attackTarget && !u.attackTarget.dead) {
+        dest = { x: u.attackTarget.x, z: u.attackTarget.z };
+        stopDist = u.def.weapon ? u.def.weapon.range * 0.85 : 3;
+      }
+
+      if (dest) {
+        const dx = dest.x - u.x;
+        const dz = dest.z - u.z;
+        const dist = Math.hypot(dx, dz);
+
+        // Provjeri posebne akcije kod dolaska (ulazak u kuću / zauzimanje inženjercem)
+        if (dest.enterHouse && dist < 5.5) {
+          const h = dest.enterHouse;
+          if (h.hp > 0 && h.garrison.length < h.capacity && (h.owner === 'neutral' || h.owner === u.faction)) {
+            h.owner = u.faction;
+            h.garrison.push(u);
+            u.garrisonedIn = h;
+            u.moveTarget = null;
+            if (u.mesh) u.mesh.visible = false;
+            this._colorNeutralFlag(h, u.faction === 'hv' ? 0x3498db : 0xe74c3c);
+            this.selected = this.selected.filter(e => e !== u);
+            this._updateSelInfo();
+            AUDIO.playSfx('capture', 0.7);
+            return;
+          }
+          u.moveTarget = null;
+          return;
+        }
+        if (dest.captureNeutral && dist < 6.0) {
+          const n = dest.captureNeutral;
+          if (n.hp > 0) {
+            n.owner = u.faction;
+            this._colorNeutralFlag(n, u.faction === 'hv' ? 0x3498db : 0xe74c3c);
+            AUDIO.playSfx('capture');
+            this.destroyUnit(u, false);
+          }
+          return;
+        }
+        if (dest.captureBuilding && dist < dest.captureBuilding.radius + 4.2) {
+          const tb = dest.captureBuilding;
+          if (!tb.dead && tb.faction !== u.faction) {
+            tb.faction = u.faction;
+            this.scene.remove(tb.mesh);
+            tb.mesh = MODELS.createBuilding(tb.typeId, u.faction);
+            tb.mesh.position.set(tb.x, tb.y, tb.z);
+            this.scene.add(tb.mesh);
+            this.recalcPower();
+            this.renderBuildGrid();
+            AUDIO.playSfx('capture');
+            this.destroyUnit(u, false);
+          }
+          return;
+        }
+
+        if (dist > stopDist) {
+          const step = Math.min(dist - stopDist * 0.3, u.def.speed * dt);
+          let nx = u.x + (dx / dist) * step;
+          let nz = u.z + (dz / dist) * step;
+
+          // Ako je voda ispred (rijeka), automatski usmjeri prema najbližem mostu!
+          if (!this.map.isPassable(nx, nz, false)) {
+            if (this.map.bridges && this.map.bridges.length) {
+              let bestB = this.map.bridges[0], bestBD = Infinity;
+              for (const br of this.map.bridges) {
+                const bd = Math.hypot(br.x - u.x, br.z - u.z) + Math.hypot(dest.x - br.x, dest.z - br.z);
+                if (bd < bestBD) { bestBD = bd; bestB = br; }
+              }
+              const bdx = bestB.x - u.x, bdz = bestB.z - u.z;
+              const bd = Math.hypot(bdx, bdz) || 1;
+              nx = u.x + (bdx / bd) * step;
+              nz = u.z + (bdz / bd) * step;
+            }
+          }
+
+          if (this.map.isPassable(nx, nz, false)) {
+            u.x = nx; u.z = nz;
+          } else {
+            // Lagani bočni obilazak prepreke
+            const sideX = u.x + (-dz / dist) * step;
+            const sideZ = u.z + (dx / dist) * step;
+            if (this.map.isPassable(sideX, sideZ, false)) { u.x = sideX; u.z = sideZ; }
+          }
+          u.rotY = Math.atan2(dx, dz);
+        } else if (!u.attackTarget) {
+          u.moveTarget = null;
+        }
+      }
+
+      // Blago razdvajanje da se jedinice ne slažu jedna u drugu
+      for (const other of this.units) {
+        if (other === u || other.dead || other.def.isAir || other.garrisonedIn) continue;
+        const dx = u.x - other.x, dz = u.z - other.z;
+        const minD = u.radius + other.radius + 0.25;
+        const d2 = dx * dx + dz * dz;
+        if (d2 > 0.001 && d2 < minD * minD) {
+          const d = Math.sqrt(d2);
+          const push = (minD - d) * 0.35;
+          const px = u.x + (dx / d) * push;
+          const pz = u.z + (dz / d) * push;
+          if (this.map.isPassable(px, pz, false)) { u.x = px; u.z = pz; }
+        }
+      }
+
+      u.y = this.getHeight(u.x, u.z);
+      if (u.mesh) {
+        u.mesh.position.set(u.x, u.y, u.z);
+        u.mesh.rotation.y = u.rotY;
+      }
     },
+
+    // =========================================================
+    // BORBA, PROJEKTILI, VETERANSTVO I OŠTEĆENJA
+    // =========================================================
+    _canHit(weapon, target) {
+      if (!weapon || !target || target.dead) return false;
+      const tAir = Boolean(target.isAir || (target.def && target.def.isAir));
+      if (weapon.target === 'air' && !tAir) return false;
+      if (weapon.target === 'ground' && tAir) return false;
+      return true;
+    },
+
+    _findTargetFor(attacker, weapon) {
+      const range = weapon.range;
+      let best = null, bestScore = Infinity;
+
+      // 1. Presretanje aviona zračnog udara / padobranskog transporta (za PZO)
+      if (weapon.target === 'air' || weapon.target === 'both') {
+        const strikes = AIR.getInterceptableStrikes(attacker.faction);
+        for (const s of strikes) {
+          const d = Math.hypot(s.x - attacker.x, s.z - attacker.z);
+          if (d <= range + 4 && d < bestScore) { bestScore = d; best = s; }
+        }
+      }
+
+      // 2. Neprijateljske jedinice
+      for (const u of this.units) {
+        if (u.dead || u.faction === attacker.faction || u.garrisonedIn) continue;
+        if (!this._canHit(weapon, u)) continue;
+        const d = Math.hypot(u.x - attacker.x, u.z - attacker.z);
+        if (d <= range && d < bestScore) { bestScore = d; best = u; }
+      }
+      if (best) return best;
+
+      // 3. Neprijateljske zgrade
+      if (weapon.target !== 'air') {
+        for (const b of this.buildings) {
+          if (b.dead || b.faction === attacker.faction) continue;
+          const d = Math.hypot(b.x - attacker.x, b.z - attacker.z) - b.radius;
+          if (d <= range && d < bestScore) { bestScore = d; best = b; }
+        }
+      }
+      return best;
+    },
+
+    _updateCombat(dt) {
+      // Obrambene zgrade
+      for (const b of this.buildings) {
+        if (b.dead || b.constructing || !b.def.weapon) continue;
+        if (b.def.needsPower && this.isLowPower(b.faction)) continue;
+        b.fireCd = Math.max(0, b.fireCd - dt);
+        const tgt = this._findTargetFor(b, b.def.weapon);
+        if (tgt) {
+          if (b.mesh && b.mesh.userData.turret) {
+            b.mesh.userData.turret.rotation.y = Math.atan2(tgt.x - b.x, tgt.z - b.z);
+          }
+          if (b.fireCd <= 0) {
+            this.spawnProjectile(b, tgt);
+            b.fireCd = b.def.weapon.rof;
+          }
+        }
+      }
+
+      // Jedinice (pješadija, oklop, helikopteri; mlaznjaci pucaju u airforce.js)
+      for (const u of this.units) {
+        if (u.dead || u.garrisonedIn || !u.def.weapon) continue;
+        u.fireCd = Math.max(0, u.fireCd - dt);
+        if (u.def.airType === 'jet') continue;
+
+        let tgt = (u.attackTarget && !u.attackTarget.dead && this._canHit(u.def.weapon, u.attackTarget))
+          ? u.attackTarget : null;
+
+        if (!tgt) {
+          tgt = this._findTargetFor(u, u.def.weapon);
+        }
+        if (!tgt) continue;
+
+        const d = Math.hypot(tgt.x - u.x, tgt.z - u.z) - (tgt.radius || 0);
+        if (d <= u.def.weapon.range) {
+          const aim = Math.atan2(tgt.x - u.x, tgt.z - u.z);
+          if (u.mesh && u.mesh.userData.turret) {
+            u.mesh.userData.turret.rotation.y = aim - (u.rotY || 0);
+          } else {
+            u.rotY = aim;
+          }
+          if (u.fireCd <= 0) {
+            const burst = u.def.weapon.burst || 1;
+            for (let k = 0; k < burst; k++) {
+              this.spawnProjectile(u, tgt, k * 0.12);
+            }
+            const rofMult = u.rank >= 2 ? 0.78 : u.rank === 1 ? 0.9 : 1.0;
+            u.fireCd = u.def.weapon.rof * rofMult;
+          }
+        }
+      }
+    },
+
+    spawnProjectile(attacker, target, delay = 0) {
+      const w = attacker.def ? attacker.def.weapon : null;
+      if (!w || !target) return;
+      if (delay > 0) {
+        setTimeout(() => { if (this.running && !attacker.dead && !target.dead) this.spawnProjectile(attacker, target, 0); }, delay * 1000);
+        return;
+      }
+
+      const isElite = (attacker.rank || 0) >= 2;
+      const mesh = MODELS.createProjectile(w.proj, isElite);
+      const sy = (attacker.y || 0) + (attacker.kind === 'building' ? 2.8 : attacker.def.isAir ? 0.4 : 1.5);
+      mesh.position.set(attacker.x, sy, attacker.z);
+      this.scene.add(mesh);
+
+      const speedMap = { bullet: 80, sniper: 120, autocannon: 72, flak: 85, shell: 52, rocket: 42, sam: 68, missile: 64, arty: 36, bomb: 28, flame: 30 };
+      const spd = speedMap[w.proj] || 55;
+
+      // Izračun štete (s težinom i veteranstvom)
+      let dmg = w.dmg;
+      if (attacker.faction === this.enemyFaction) dmg *= this.diffCfg.aiDmg;
+      if (attacker.rank === 1) dmg *= 1.22;
+      if (attacker.rank >= 2) dmg *= 1.48;
+
+      this.projectiles.push({
+        attacker,
+        faction: attacker.faction,
+        weapon: w,
+        dmg,
+        target,
+        tx: target.x,
+        ty: (target.y || this.getHeight(target.x, target.z)) + (target.isAir || (target.def && target.def.isAir) ? 0.5 : 1.2),
+        tz: target.z,
+        x: attacker.x,
+        y: sy,
+        z: attacker.z,
+        startDist: Math.max(1, Math.hypot(target.x - attacker.x, target.z - attacker.z)),
+        arc: w.proj === 'arty' ? 14 : w.proj === 'rocket' ? 4 : 0,
+        speed: spd,
+        mesh
+      });
+
+      AUDIO.playSfx(w.proj, attacker.faction === this.playerFaction ? 0.75 : 0.42);
+    },
+
     _updateProjectiles(dt) {
       for (let i = this.projectiles.length - 1; i >= 0; i--) {
         const p = this.projectiles[i];
-        if (!p.tgt || p.tgt.dead) { this.scene.remove(p.mesh); this.projectiles.splice(i, 1); continue; }
-        const dx = p.tgt.x - p.x, dy = (p.tgt.y + 1) - p.y, dz = p.tgt.z - p.z, d = Math.hypot(dx, dy, dz);
-        if (d < 3) {
-          p.tgt.hp -= p.dmg;
-          if (p.tgt.hp <= 0) { p.tgt.dead = true; this.scene.remove(p.tgt.mesh); this.spawnExplosion(p.tgt.x, p.tgt.y + 1, p.tgt.z, 4); if (p.tgt.faction !== this.playerFaction) this.stats.kills++; else this.stats.lost++; }
-          this.scene.remove(p.mesh); this.projectiles.splice(i, 1);
-        } else { p.x += (dx / d) * 60 * dt; p.y += (dy / d) * 60 * dt; p.z += (dz / d) * 60 * dt; p.mesh.position.set(p.x, p.y, p.z); }
+        // Prati pokretnu metu ako je navođena raketa ili metak
+        if (p.target && !p.target.dead && p.weapon.proj !== 'arty' && p.weapon.proj !== 'bomb') {
+          p.tx = p.target.x;
+          p.ty = (p.target.y || 0) + (p.target.isAir || (p.target.def && p.target.def.isAir) ? 0.5 : 1.2);
+          p.tz = p.target.z;
+        }
+
+        const dx = p.tx - p.x, dy = p.ty - p.y, dz = p.tz - p.z;
+        const dist = Math.hypot(dx, dy, dz);
+        const step = p.speed * dt;
+
+        if (dist <= step + 0.6) {
+          // Pogodak!
+          if (p.weapon.splash) {
+            this.spawnExplosion(p.tx, p.ty, p.tz, p.weapon.splash * 0.75, p.weapon.proj === 'arty' || p.weapon.proj === 'bomb');
+            this.damageRadius(p.tx, p.tz, p.weapon.splash, p.dmg, p.faction, true, p.attacker, p.weapon);
+          } else if (p.target && !p.target.dead) {
+            this.damageEntity(p.target, this._calcTypeDamage(p.dmg, p.weapon, p.target), p.attacker);
+            this._spawnSpark(p.tx, p.ty, p.tz);
+          }
+          this.scene.remove(p.mesh);
+          this.projectiles.splice(i, 1);
+          continue;
+        }
+
+        p.x += (dx / dist) * step;
+        p.y += (dy / dist) * step;
+        p.z += (dz / dist) * step;
+
+        let arcOff = 0;
+        if (p.arc > 0) {
+          const prog = 1 - Math.min(1, dist / p.startDist);
+          arcOff = Math.sin(prog * Math.PI) * p.arc;
+        }
+        p.mesh.position.set(p.x, p.y + arcOff, p.z);
+        p.mesh.lookAt(p.tx, p.ty, p.tz);
       }
     },
-    spawnExplosion(x, y, z, r = 3.5) {
-      const m = new THREE.Mesh(new THREE.SphereGeometry(r * 0.45, 8, 8), new THREE.MeshBasicMaterial({ color: 0xff7b00, transparent: true, opacity: 0.9 }));
-      m.position.set(x, y, z); this.scene.add(m); this.effects.push({ mesh: m, life: 0.4, maxLife: 0.4 });
-      AUDIO.playSfx('explosion', 0.5);
+
+    _calcTypeDamage(baseDmg, weapon, target) {
+      if (!weapon || !target) return baseDmg;
+      let m = 1.0;
+      if (target.kind === 'building') {
+        m = weapon.antiBuild || 1.0;
+      } else if (target.isAir || (target.def && target.def.isAir)) {
+        m = weapon.antiAir || 1.0;
+      } else if (target.def && target.def.cat === 'infantry') {
+        m = weapon.antiInf || 1.0;
+      } else if (target.def && target.def.cat === 'vehicle') {
+        m = weapon.antiArmor || 1.0;
+      }
+      return baseDmg * m;
     },
-    _updateEffects(dt) { for (let i = this.effects.length - 1; i >= 0; i--) { const e = this.effects[i]; e.life -= dt; e.mesh.scale.setScalar(1 + (1 - e.life / e.maxLife) * 2); if (e.life <= 0) { this.scene.remove(e.mesh); this.effects.splice(i, 1); } } },
-    updateFog() { this.fogGrid.fill(2); },
+
+    damageRadius(x, z, radius, dmg, attackerFaction, hitBuildings = true, attacker = null, weapon = null) {
+      for (const u of this.units) {
+        if (u.dead || u.faction === attackerFaction || u.garrisonedIn) continue;
+        const d = Math.hypot(u.x - x, u.z - z);
+        if (d <= radius) {
+          const falloff = 1 - (d / (radius * 1.25));
+          this.damageEntity(u, this._calcTypeDamage(dmg * falloff, weapon, u), attacker);
+        }
+      }
+      if (hitBuildings) {
+        for (const b of this.buildings) {
+          if (b.dead || b.faction === attackerFaction) continue;
+          const d = Math.hypot(b.x - x, b.z - z) - b.radius;
+          if (d <= radius) {
+            const falloff = Math.max(0.4, 1 - Math.max(0, d) / (radius * 1.4));
+            this.damageEntity(b, this._calcTypeDamage(dmg * falloff, weapon, b), attacker);
+          }
+        }
+      }
+    },
+
+    damageEntity(ent, amount, attacker) {
+      if (!ent || ent.dead) return;
+      ent.hp -= amount;
+
+      // Upozorenje ako neprijatelj napada igračevu bazu
+      if (ent.kind === 'building' && ent.faction === this.playerFaction) {
+        AUDIO.eva('underAttack');
+      }
+
+      if (ent.hp <= 0) {
+        if (attacker && attacker.kind === 'unit' && !attacker.dead) {
+          attacker.kills = (attacker.kills || 0) + 1;
+          const newRank = attacker.kills >= 5 ? 2 : attacker.kills >= 2 ? 1 : 0;
+          if (newRank > (attacker.rank || 0)) {
+            attacker.rank = newRank;
+            attacker.maxHp = Math.round(attacker.maxHp * 1.15);
+            attacker.hp = attacker.maxHp;
+            MODELS.setVeterancyVisual(attacker.mesh, newRank);
+            if (attacker.faction === this.playerFaction) AUDIO.playSfx('promote', 0.8);
+          }
+        }
+
+        if (ent.kind === 'building') this.destroyBuilding(ent, true);
+        else if (ent.kind === 'unit') this.destroyUnit(ent, true);
+        else ent.dead = true; // presretnuti avion iz AIRFORCE.activeStrikes
+      }
+    },
+
+    destroyBuilding(b, explode = true) {
+      if (b.dead) return;
+      b.dead = true;
+      if (b.typeId === 'airfield') AIR.onAirfieldDestroyed(b, this);
+      if (b.mesh) this.scene.remove(b.mesh);
+      this.selected = this.selected.filter(e => e !== b);
+      this.recalcPower();
+
+      if (explode) {
+        this.spawnExplosion(b.x, b.y + 1.5, b.z, b.radius * 1.3, true);
+        AUDIO.playSfx('big_explosion', 0.9);
+      }
+      if (b.faction === this.enemyFaction) this.stats.kills++;
+      else this.stats.lost++;
+      if (b.faction === this.playerFaction) this.renderBuildGrid();
+      this._updateSelInfo();
+    },
+
+    destroyUnit(u, explode = true) {
+      if (u.dead) return;
+      u.dead = true;
+      if (u.def.isAir) AIR.releasePad(u, this);
+      if (u.mesh) this.scene.remove(u.mesh);
+      this.selected = this.selected.filter(e => e !== u);
+
+      if (explode) {
+        const big = u.def.cat !== 'infantry';
+        this.spawnExplosion(u.x, u.y + 0.8, u.z, big ? 3.5 : 1.4, big && !u.def.isAir);
+        if (big && !u.def.isAir) {
+          const wr = MODELS.createWreck(u.radius * 0.45);
+          wr.position.set(u.x, this.getHeight(u.x, u.z), u.z);
+          this.scene.add(wr);
+          this.effects.push({ kind: 'wreck', mesh: wr, life: 16, maxLife: 16 });
+        }
+        AUDIO.playSfx(big ? 'explosion' : 'bullet', big ? 0.8 : 0.4);
+      }
+      if (u.faction === this.enemyFaction) this.stats.kills++;
+      else this.stats.lost++;
+      this._updateSelInfo();
+    },
+
+    // =========================================================
+    // EFEKTI, KRATERI, DIM, SANDUCI I NEUTRALNI OBJEKTI
+    // =========================================================
+    spawnExplosion(x, y, z, radius = 3.5, makeCrater = false) {
+      const m = new THREE.Mesh(
+        new THREE.SphereGeometry(radius * 0.45, 10, 8),
+        new THREE.MeshBasicMaterial({ color: 0xff7b00, transparent: true, opacity: 0.95 })
+      );
+      m.position.set(x, y, z);
+      this.scene.add(m);
+      this.effects.push({ kind: 'exp', mesh: m, life: 0.45, maxLife: 0.45 });
+
+      if (makeCrater && this.map && !this.map.isWater(x, z)) {
+        const cr = MODELS.createCrater(Math.min(5, radius * 0.65));
+        cr.position.set(x, this.getHeight(x, z) + 0.04, z);
+        this.scene.add(cr);
+        this.effects.push({ kind: 'crater', mesh: cr, life: 35, maxLife: 35 });
+      }
+    },
+
+    spawnSmoke(x, y, z) {
+      const m = new THREE.Mesh(
+        new THREE.DodecahedronGeometry(0.6, 0),
+        new THREE.MeshBasicMaterial({ color: 0x343a40, transparent: true, opacity: 0.65 })
+      );
+      m.position.set(x, y, z);
+      this.scene.add(m);
+      this.effects.push({ kind: 'smoke', mesh: m, life: 1.2, maxLife: 1.2 });
+    },
+
+    _spawnSpark(x, y, z) {
+      const m = new THREE.Mesh(
+        new THREE.SphereGeometry(0.45, 6, 6),
+        new THREE.MeshBasicMaterial({ color: 0xffe082, transparent: true, opacity: 0.9 })
+      );
+      m.position.set(x, y, z);
+      this.scene.add(m);
+      this.effects.push({ kind: 'exp', mesh: m, life: 0.18, maxLife: 0.18 });
+    },
+
+    _spawnClickRing(x, z) {
+      const m = new THREE.Mesh(
+        new THREE.RingGeometry(0.6, 1.1, 18),
+        new THREE.MeshBasicMaterial({ color: 0x2ecc71, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
+      );
+      m.rotation.x = -Math.PI / 2;
+      m.position.set(x, this.getHeight(x, z) + 0.15, z);
+      this.scene.add(m);
+      this.effects.push({ kind: 'ring', mesh: m, life: 0.45, maxLife: 0.45 });
+    },
+
+    _updateEffects(dt) {
+      for (let i = this.effects.length - 1; i >= 0; i--) {
+        const ef = this.effects[i];
+        ef.life -= dt;
+        const p = 1 - Math.max(0, ef.life / ef.maxLife);
+        if (ef.kind === 'exp') {
+          ef.mesh.scale.setScalar(1 + p * 2.1);
+          ef.mesh.material.opacity = 1 - p;
+        } else if (ef.kind === 'smoke') {
+          ef.mesh.position.y += 2.2 * dt;
+          ef.mesh.scale.setScalar(1 + p * 1.4);
+          ef.mesh.material.opacity = 0.65 * (1 - p);
+        } else if (ef.kind === 'ring') {
+          ef.mesh.scale.setScalar(1 + p * 1.6);
+          ef.mesh.material.opacity = 1 - p;
+        } else if (ef.kind === 'wreck' && ef.mesh.userData.fireMesh) {
+          ef.mesh.userData.fireMesh.scale.setScalar(0.8 + Math.sin(this.time * 12 + i) * 0.25);
+        }
+        if (ef.life <= 0) {
+          this.scene.remove(ef.mesh);
+          this.effects.splice(i, 1);
+        }
+      }
+    },
+
+    _updateCrates(dt) {
+      this.crateTimer -= dt;
+      if (this.crateTimer <= 0 && this.crates.length < 3 && this.map) {
+        this.crateTimer = 38;
+        for (let tries = 0; tries < 10; tries++) {
+          const cx = (Math.random() - 0.5) * 140;
+          const cz = (Math.random() - 0.5) * 140;
+          if (this.map.isPassable(cx, cz, false)) {
+            const mesh = MODELS.createCrate();
+            mesh.position.set(cx, this.getHeight(cx, cz), cz);
+            this.scene.add(mesh);
+            this.crates.push({ x: cx, z: cz, mesh });
+            break;
+          }
+        }
+      }
+
+      for (let i = this.crates.length - 1; i >= 0; i--) {
+        const c = this.crates[i];
+        if (c.mesh && c.mesh.userData.box) c.mesh.userData.box.rotation.y += dt * 1.4;
+        const finder = this.units.find(u => !u.dead && !u.def.isAir && !u.garrisonedIn && Math.hypot(u.x - c.x, u.z - c.z) < 4.5);
+        if (finder) {
+          const r = Math.random();
+          if (r < 0.45) {
+            this.credits[finder.faction] += 1500;
+            if (finder.faction === this.playerFaction) AUDIO.eva('💰 +1500 Kredita!', true);
+          } else if (r < 0.75) {
+            finder.rank = Math.min(2, (finder.rank || 0) + 1);
+            finder.hp = finder.maxHp;
+            MODELS.setVeterancyVisual(finder.mesh, finder.rank);
+            if (finder.faction === this.playerFaction) AUDIO.eva('⭐ Postrojba unaprijeđena!', true);
+          } else {
+            this.spawnUnit('tank_heavy', finder.faction, c.x + 2, c.z + 2);
+            if (finder.faction === this.playerFaction) AUDIO.eva('⚔️ Pojačanje: Teški tenk!', true);
+          }
+          AUDIO.playSfx('crate');
+          this.scene.remove(c.mesh);
+          this.crates.splice(i, 1);
+        }
+      }
+    },
+
+    _updateNeutrals(dt) {
+      if (!this.map || !this.map.neutrals) return;
+      this.oilTimer += dt;
+      const payOil = this.oilTimer >= 4.0;
+      if (payOil) this.oilTimer = 0;
+
+      for (const n of this.map.neutrals) {
+        if (n.hp <= 0) continue;
+        if (n.type === 'oil' && payOil && n.owner !== 'neutral') {
+          this.credits[n.owner] += 60;
+        }
+        if (n.type === 'hospital' && n.owner !== 'neutral') {
+          this.units.forEach(u => {
+            if (!u.dead && u.faction === n.owner && u.def.cat === 'infantry' && u.hp < u.maxHp) {
+              u.hp = Math.min(u.maxHp, u.hp + 5 * dt);
+            }
+          });
+        }
+        // Garrisonirana pješadija u kući puca s većim dometom i zaštitom!
+        if (n.type === 'house' && n.garrison.length > 0 && n.owner !== 'neutral') {
+          n.fireCd = Math.max(0, (n.fireCd || 0) - dt);
+          if (n.fireCd <= 0) {
+            const shooter = n.garrison[0];
+            if (shooter && shooter.def.weapon) {
+              const fake = { ...shooter, x: n.x, y: this.getHeight(n.x, n.z) + 1.5, z: n.z };
+              const boostW = { ...shooter.def.weapon, range: shooter.def.weapon.range + 8 };
+              const tgt = this._findTargetFor(fake, boostW);
+              if (tgt) {
+                this.spawnProjectile(fake, tgt);
+                n.fireCd = Math.max(0.35, shooter.def.weapon.rof / Math.sqrt(n.garrison.length));
+              }
+            }
+          }
+        }
+      }
+    },
+
+    // =========================================================
+    // PAMETNI NEPRIJATELJSKI AI
+    // =========================================================
+    _updateAI(dt) {
+      const f = this.enemyFaction;
+      const aggro = this.mission ? this.mission.aiAggro : 1.0;
+
+      this.aiTimer -= dt;
+      if (this.aiTimer <= 0) {
+        this.aiTimer = (5.5 * this.diffCfg.aiBuildMult) / aggro;
+        // Pasivni ekonomski poticaj za AI da nikad ne stane
+        this.credits[f] += Math.round(130 * aggro);
+
+        const hq = this.buildings.find(b => !b.dead && b.faction === f && b.typeId === 'hq');
+        if (hq) {
+          // 1. Gradnja nedostajuće baze po tehnološkom stablu
+          const plan = ['power', 'refinery', 'barracks', 'warfactory', 'bunker', 'radar', 'aabattery', 'advpower', 'depot', 'airfield', 'turret', 'tech'];
+          for (const bType of plan) {
+            const bDef = DATA.BUILDINGS[bType];
+            const count = this.buildings.filter(b => !b.dead && b.faction === f && b.typeId === bType).length;
+            const want = (bType === 'power' && this.isLowPower(f)) ? count + 1 : (bType === 'bunker' || bType === 'aabattery') ? 2 : 1;
+            if (count < want && this.hasReqs(f, bDef.req) && this.credits[f] >= bDef.cost) {
+              const pt = this._findAIBuildSpot(hq.x, hq.z, bType, f);
+              if (pt) {
+                this.credits[f] -= bDef.cost;
+                this.spawnBuilding(bType, f, pt.x, pt.z, false);
+                break;
+              }
+            }
+          }
+        }
+
+        // 2. Proizvodnja jedinica (pješadija + oklop + zrakoplovstvo)
+        const combatUnits = this.units.filter(u => !u.dead && u.faction === f && !u.def.isHarvester);
+        const cap = Math.round((this.difficulty === 'hard' ? 24 : this.difficulty === 'medium' ? 16 : 10) * aggro);
+        if (combatUnits.length < cap) {
+          const pool = ['rifle', 'at', 'apc', 'tank_med'];
+          if (this.hasReqs(f, ['depot'])) pool.push('tank_heavy', 'tank_heavy');
+          if (this.hasReqs(f, ['radar'])) pool.push('vbr', 'sniper');
+          if (this.hasReqs(f, ['aabattery'])) pool.push('aa_veh');
+          if (this.hasReqs(f, ['airfield'])) pool.push('heli_attack', 'jet_fighter');
+          if (this.hasReqs(f, ['tech'])) pool.push('howitzer', 'jet_bomber', 'commando');
+          const pick = pool[Math.floor(Math.random() * pool.length)];
+          this.trainUnit(pick, f);
+        }
+      }
+
+      // 3. Koordinirani valovi napada na igrača
+      this.aiWaveTimer -= dt;
+      if (this.aiWaveTimer <= 0) {
+        this.aiWaveTimer = Math.max(22, (46 * this.diffCfg.aiBuildMult) / aggro);
+        const target = this.buildings.find(b => !b.dead && b.faction === this.playerFaction)
+          || this.units.find(u => !u.dead && u.faction === this.playerFaction);
+        if (!target) return;
+
+        const attackers = this.units.filter(u => !u.dead && u.faction === f && !u.def.isHarvester);
+        const waveSize = Math.max(3, Math.ceil(attackers.length * 0.65));
+        attackers.slice(0, waveSize).forEach(u => {
+          if (u.def.isAir) AIR.orderAttack(u, target, this);
+          else { u.attackTarget = target; u.moveTarget = { x: target.x, z: target.z }; }
+        });
+
+        // Na srednjoj i teškoj težini AI povremeno koristi potporu ako ima Radar/Aerodrom
+        if (this.difficulty !== 'easy' && this.hasReqs(f, ['radar']) && !(this.supportCd[f].artillery > 0)) {
+          AIR.launchSupport('artillery', f, target.x, target.z, this);
+          this.supportCd[f].artillery = 95;
+        }
+      }
+    },
+
+    _findAIBuildSpot(hx, hz, bType, faction) {
+      for (let i = 0; i < 18; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const rad = 11 + Math.random() * 24;
+        const x = Math.max(-94, Math.min(94, hx + Math.cos(ang) * rad));
+        const z = Math.max(-94, Math.min(94, hz + Math.sin(ang) * rad));
+        if (this.canPlaceBuilding(bType, faction, x, z)) return { x, z };
+      }
+      return null;
+    },
+
+    // =========================================================
+    // MAGLA RATA (FOG OF WAR) I MINIMAPA
+    // =========================================================
+    updateFog() {
+      if (!this.fogEnabled) {
+        this.fogGrid.fill(2);
+        return;
+      }
+      for (let i = 0; i < this.fogGrid.length; i++) {
+        if (this.fogGrid[i] === 2) this.fogGrid[i] = 1;
+      }
+      const reveal = (wx, wz, sight) => {
+        const gx = Math.floor(((wx + MAPS.HALF) / MAPS.SIZE) * FOG_N);
+        const gz = Math.floor(((wz + MAPS.HALF) / MAPS.SIZE) * FOG_N);
+        const r = Math.ceil((sight / MAPS.SIZE) * FOG_N);
+        for (let dz = -r; dz <= r; dz++) {
+          const nz = gz + dz;
+          if (nz < 0 || nz >= FOG_N) continue;
+          for (let dx = -r; dx <= r; dx++) {
+            const nx = gx + dx;
+            if (nx < 0 || nx >= FOG_N) continue;
+            if (dx * dx + dz * dz <= r * r) this.fogGrid[nz * FOG_N + nx] = 2;
+          }
+        }
+      };
+
+      this.buildings.forEach(b => {
+        if (!b.dead && b.faction === this.playerFaction) reveal(b.x, b.z, b.typeId === 'radar' ? 46 : 32);
+      });
+      this.units.forEach(u => {
+        if (!u.dead && u.faction === this.playerFaction) reveal(u.x, u.z, u.def.sight || 24);
+      });
+    },
+
+    isVisibleToPlayer(wx, wz) {
+      if (!this.fogEnabled) return true;
+      const gx = Math.max(0, Math.min(FOG_N - 1, Math.floor(((wx + MAPS.HALF) / MAPS.SIZE) * FOG_N)));
+      const gz = Math.max(0, Math.min(FOG_N - 1, Math.floor(((wz + MAPS.HALF) / MAPS.SIZE) * FOG_N)));
+      return this.fogGrid[gz * FOG_N + gx] === 2;
+    },
+
+    _updateVisibilityByFog() {
+      this.units.forEach(u => {
+        if (u.dead || u.garrisonedIn || !u.mesh) return;
+        u.mesh.visible = u.faction === this.playerFaction || this.isVisibleToPlayer(u.x, u.z);
+      });
+      this.buildings.forEach(b => {
+        if (b.dead || !b.mesh) return;
+        const gx = Math.max(0, Math.min(FOG_N - 1, Math.floor(((b.x + MAPS.HALF) / MAPS.SIZE) * FOG_N)));
+        const gz = Math.max(0, Math.min(FOG_N - 1, Math.floor(((b.z + MAPS.HALF) / MAPS.SIZE) * FOG_N)));
+        b.mesh.visible = b.faction === this.playerFaction || !this.fogEnabled || this.fogGrid[gz * FOG_N + gx] >= 1;
+      });
+    },
+
     _drawMinimap() {
-      const mm = document.getElementById('minimap'); if (!mm || !this.map) return;
-      const ctx = mm.getContext('2d'); this.map.drawMinimapBg(ctx, mm.width, mm.height);
-      const toMM = (x, z) => [((x + MAPS.HALF) / MAPS.SIZE) * mm.width, ((z + MAPS.HALF) / MAPS.SIZE) * mm.height];
-      this.buildings.forEach(b => { if (b.dead) return; const [x, y] = toMM(b.x, b.z); ctx.fillStyle = b.faction === this.playerFaction ? '#2ecc71' : '#e74c3c'; ctx.fillRect(x - 3, y - 3, 6, 6); });
-      this.units.forEach(u => { if (u.dead) return; const [x, y] = toMM(u.x, u.z); ctx.fillStyle = u.faction === this.playerFaction ? '#7bed9f' : '#ff6b6b'; ctx.fillRect(x - 1.5, y - 1.5, 3, 3); });
+      const mm = document.getElementById('minimap');
+      if (!mm || !this.map) return;
+      const ctx = mm.getContext('2d');
+      const w = mm.width, h = mm.height;
+
+      // Teren
+      this.map.drawMinimapBg(ctx, w, h);
+
+      const hasRadar = this.hasReqs(this.playerFaction, ['radar']) && !this.isLowPower(this.playerFaction);
+      const toMM = (wx, wz) => [((wx + MAPS.HALF) / MAPS.SIZE) * w, ((wz + MAPS.HALF) / MAPS.SIZE) * h];
+
+      // Ruda
+      ctx.fillStyle = '#f1c40f';
+      this.map.oreFields.forEach(o => {
+        if (o.amount <= 0) return;
+        const [mx, my] = toMM(o.x, o.z);
+        ctx.fillRect(mx - 2, my - 2, 4, 4);
+      });
+
+      // Zgrade i jedinice
+      this.buildings.forEach(b => {
+        if (b.dead) return;
+        if (b.faction !== this.playerFaction && !this.isVisibleToPlayer(b.x, b.z) && !hasRadar) return;
+        const [mx, my] = toMM(b.x, b.z);
+        ctx.fillStyle = b.faction === this.playerFaction ? '#2ecc71' : '#e74c3c';
+        ctx.fillRect(mx - 3, my - 3, 6, 6);
+      });
+
+      this.units.forEach(u => {
+        if (u.dead || u.garrisonedIn) return;
+        if (u.faction !== this.playerFaction && !this.isVisibleToPlayer(u.x, u.z)) return;
+        const [mx, my] = toMM(u.x, u.z);
+        ctx.fillStyle = u.faction === this.playerFaction ? (u.def.isAir ? '#5dade2' : '#7bed9f') : '#ff6b6b';
+        ctx.fillRect(mx - 1.5, my - 1.5, 3, 3);
+      });
+
+      // Magla rata na minimapi
+      if (this.fogEnabled) {
+        const cw = w / FOG_N, ch = h / FOG_N;
+        for (let gz = 0; gz < FOG_N; gz++) {
+          for (let gx = 0; gx < FOG_N; gx++) {
+            const v = this.fogGrid[gz * FOG_N + gx];
+            if (v === 0) {
+              ctx.fillStyle = 'rgba(6, 10, 14, 0.92)';
+              ctx.fillRect(gx * cw, gz * ch, cw + 0.5, ch + 0.5);
+            } else if (v === 1) {
+              ctx.fillStyle = 'rgba(6, 10, 14, 0.45)';
+              ctx.fillRect(gx * cw, gz * ch, cw + 0.5, ch + 0.5);
+            }
+          }
+        }
+      }
+
+      // Okvir kamere
+      const [cx, cy] = toMM(this.camTarget.x, this.camTarget.z);
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(cx - 12, cy - 9, 24, 18);
     },
+
+    // =========================================================
+    // HUD AŽURIRANJE I UVJETI POBJEDE / PORAZA
+    // =========================================================
     updateHud() {
       const f = this.playerFaction;
       document.getElementById('hud-credits').textContent = Math.floor(this.credits[f]);
-      const p = this.power[f]; document.getElementById('hud-power').textContent = `${p.gen}/${p.use}`;
+      const p = this.power[f];
+      document.getElementById('hud-power').textContent = `${p.gen}/${p.use}`;
+      const low = p.use > p.gen;
+      document.getElementById('hud-power-wrap').classList.toggle('low-power', low);
+      const pct = p.gen <= 0 ? 0 : Math.min(100, Math.round((p.gen / Math.max(1, p.use + 40)) * 100));
+      document.getElementById('power-fill').style.height = Math.max(8, pct) + '%';
+
+      if (this.surviveLeft > 0) {
+        const m = Math.floor(this.surviveLeft / 60);
+        const s = String(Math.floor(this.surviveLeft % 60)).padStart(2, '0');
+        document.getElementById('hud-timer').textContent = `${String(m).padStart(2, '0')}:${s}`;
+      }
+      this._updateSelInfo();
     },
-    _getSaves() { try { return JSON.parse(localStorage.getItem(SAVE_KEY) || '{}'); } catch (_) { return {}; } },
-    saveToSlot(id, silent = false) { const s = this._getSaves(); s[id] = { ts: new Date().toLocaleString(), credits: this.credits, stats: this.stats }; localStorage.setItem(SAVE_KEY, JSON.stringify(s)); if (!silent) AUDIO.eva('savedOk'); },
-    loadFromSlot(id) { const s = this._getSaves()[id]; if (!s) return; this.credits = s.credits || this.credits; this.stats = s.stats || this.stats; this.updateHud(); document.getElementById('save-modal').classList.add('hidden'); AUDIO.eva('loadedOk'); },
-    renderSaveSlots(cid, inGame) {
-      const w = document.getElementById(cid); if (!w) return; const s = this._getSaves(); w.innerHTML = '';
-      ['slot1', 'slot2', 'slot3', 'auto'].forEach(id => {
-        const d = s[id], row = document.createElement('div'); row.className = 'save-slot';
-        row.innerHTML = `<div class="save-meta"><strong>${id}</strong><small>${d ? d.ts : 'Prazno'}</small></div><div class="btn-group">${inGame && id !== 'auto' ? '<button class="seg-btn act-s">Spremi</button>' : ''}${d ? '<button class="seg-btn active act-l">Učitaj</button>' : ''}</div>`;
-        if (row.querySelector('.act-s')) row.querySelector('.act-s').addEventListener('click', () => this.saveToSlot(id, false));
-        if (row.querySelector('.act-l')) row.querySelector('.act-l').addEventListener('click', () => this.loadFromSlot(id));
-        w.appendChild(row);
+
+    _checkWinLose() {
+      if (this.endShown) return;
+
+      const pBuilds = this.buildings.filter(b => !b.dead && b.faction === this.playerFaction);
+      const pUnits = this.units.filter(u => !u.dead && u.faction === this.playerFaction);
+      const eBuilds = this.buildings.filter(b => !b.dead && b.faction === this.enemyFaction);
+      const eUnits = this.units.filter(u => !u.dead && u.faction === this.enemyFaction);
+
+      // Poraz: igrač izgubio sve zgrade i borbene jedinice (ili HQ u survive misiji)
+      const pHQ = pBuilds.some(b => b.typeId === 'hq');
+      if ((this.mission && this.mission.objType === 'survive' && !pHQ) || (pBuilds.length === 0 && pUnits.length === 0)) {
+        this._finishBattle(false);
+        return;
+      }
+
+      // Provjera cilja pobjede
+      let won = false;
+      if (!this.mission || this.mission.objType === 'destroy_hq') {
+        won = !eBuilds.some(b => b.typeId === 'hq') || eBuilds.length === 0;
+      } else if (this.mission.objType === 'destroy_all') {
+        won = eBuilds.length === 0 && eUnits.length === 0;
+      } else if (this.mission.objType === 'survive') {
+        won = this.surviveLeft <= 0 && pHQ;
+      } else if (this.mission.objType === 'capture_oil') {
+        const oils = (this.map.neutrals || []).filter(n => n.type === 'oil');
+        won = oils.length > 0 && oils.every(o => o.owner === this.playerFaction);
+      } else if (this.mission.objType === 'destroy_air') {
+        won = !eBuilds.some(b => b.typeId === 'airfield' || b.typeId === 'radar');
+      } else if (this.mission.objType === 'commando') {
+        won = !eBuilds.some(b => b.typeId === 'hq' || b.typeId === 'radar');
+      }
+
+      if (won) this._finishBattle(true);
+    },
+
+    _finishBattle(victory) {
+      this.endShown = true;
+      this.running = false;
+      AUDIO.playSfx(victory ? 'promote' : 'big_explosion');
+
+      let stars = 0;
+      if (victory) {
+        stars = this.stats.lost <= 3 ? 3 : this.stats.lost <= 10 ? 2 : 1;
+        if (this.mode === 'campaign' && this.mission) {
+          this.saveMissionStar(this.mission.id, stars);
+        }
+      }
+
+      document.getElementById('end-title').textContent = I18N.t(victory ? 'victory' : 'defeat');
+      document.getElementById('end-stars').textContent = victory ? '⭐'.repeat(stars) : '💥';
+      document.getElementById('end-stats').textContent =
+        `⏱ ${Math.floor(this.time)}s • 🎯 ${this.stats.kills} • 💀 ${this.stats.lost} • 🏗️ ${this.stats.built}`;
+      document.getElementById('end-modal').classList.remove('hidden');
+    },
+
+    // =========================================================
+    // POMOĆNE FUNKCIJE
+    // =========================================================
+    _nearestOre(x, z) {
+      if (!this.map) return null;
+      let best = null, bestD = Infinity;
+      for (const o of this.map.oreFields) {
+        if (o.amount <= 1) continue;
+        const d = Math.hypot(o.x - x, o.z - z);
+        if (d < bestD) { bestD = d; best = o; }
+      }
+      return best;
+    },
+
+    _nearestBuilding(faction, typeId, x, z) {
+      let best = null, bestD = Infinity;
+      for (const b of this.buildings) {
+        if (b.dead || b.constructing || b.faction !== faction || b.typeId !== typeId) continue;
+        const d = Math.hypot(b.x - x, b.z - z);
+        if (d < bestD) { bestD = d; best = b; }
+      }
+      return best;
+    },
+
+    // =========================================================
+    // ŠPAJHAPUNKTI (SAVE / LOAD / JSON EXPORT-IMPORT)
+    // =========================================================
+    _getSaves() {
+      try { return JSON.parse(localStorage.getItem(SAVE_KEY) || '{}'); }
+      catch (_) { return {}; }
+    },
+
+    saveToSlot(slotId, silent = false) {
+      if (!this.running && !this.paused) return;
+      const saves = this._getSaves();
+      saves[slotId] = {
+        ts: new Date().toLocaleString(),
+        mode: this.mode,
+        missionId: this.mission ? this.mission.id : null,
+        mapId: this.mapId,
+        difficulty: this.difficulty,
+        playerFaction: this.playerFaction,
+        enemyFaction: this.enemyFaction,
+        fogEnabled: this.fogEnabled,
+        credits: { ...this.credits },
+        time: this.time,
+        surviveLeft: this.surviveLeft,
+        stats: { ...this.stats },
+        buildings: this.buildings.filter(b => !b.dead).map(b => ({
+          typeId: b.typeId, faction: b.faction, x: b.x, z: b.z, hp: b.hp
+        })),
+        units: this.units.filter(u => !u.dead && !u.garrisonedIn).map(u => ({
+          typeId: u.typeId, faction: u.faction, x: u.x, z: u.z, hp: u.hp, rank: u.rank, kills: u.kills, ammo: u.ammo || 0
+        })),
+        neutrals: (this.map && this.map.neutrals ? this.map.neutrals : []).map(n => ({ id: n.id, owner: n.owner, hp: n.hp }))
+      };
+      localStorage.setItem(SAVE_KEY, JSON.stringify(saves));
+      if (!silent) {
+        AUDIO.eva('savedOk', true);
+        this.renderSaveSlots('save-slots-ingame', true);
+        this.renderSaveSlots('save-slots-menu', false);
+      }
+    },
+
+    loadFromSlot(slotId) {
+      const saves = this._getSaves();
+      const s = saves[slotId];
+      if (!s) return;
+
+      this._clearBattle();
+      this.mode = s.mode || 'skirmish';
+      this.mission = s.missionId ? MISSIONS.getById(s.missionId) : null;
+      this.mapId = s.mapId || 'slavonia';
+      this.difficulty = s.difficulty || 'easy';
+      this.diffCfg = DATA.DIFFICULTY[this.difficulty] || DATA.DIFFICULTY.easy;
+      this.playerFaction = s.playerFaction || 'hv';
+      this.enemyFaction = s.enemyFaction || 'sv';
+      this.fogEnabled = s.fogEnabled !== false;
+      this.credits = { ...s.credits };
+      this.time = s.time || 0;
+      this.surviveLeft = s.surviveLeft || 0;
+      this.stats = { ...(s.stats || { kills: 0, lost: 0, built: 0 }) };
+
+      this._setupWorld();
+
+      (s.buildings || []).forEach(bd => {
+        const b = this.spawnBuilding(bd.typeId, bd.faction, bd.x, bd.z, true);
+        if (b) b.hp = Math.min(b.maxHp, bd.hp);
+      });
+      (s.units || []).forEach(ud => {
+        const u = this.spawnUnit(ud.typeId, ud.faction, ud.x, ud.z);
+        if (u) {
+          u.hp = Math.min(u.maxHp, ud.hp);
+          u.rank = ud.rank || 0;
+          u.kills = ud.kills || 0;
+          if (ud.ammo) u.ammo = ud.ammo;
+          MODELS.setVeterancyVisual(u.mesh, u.rank);
+        }
+      });
+      (s.neutrals || []).forEach(nd => {
+        const n = this.map.neutrals.find(x => x.id === nd.id);
+        if (n) {
+          n.owner = nd.owner;
+          n.hp = nd.hp;
+          if (n.owner !== 'neutral') this._colorNeutralFlag(n, n.owner === 'hv' ? 0x3498db : 0xe74c3c);
+        }
+      });
+
+      document.getElementById('save-modal').classList.add('hidden');
+      const obj = this.mission ? MISSIONS.getObjText(this.mission, I18N.lang) : 'Nastavak bitke';
+      this._finalizeStart(obj);
+      AUDIO.eva('loadedOk', true);
+    },
+
+    renderSaveSlots(containerId, inGame) {
+      const wrap = document.getElementById(containerId);
+      if (!wrap) return;
+      const saves = this._getSaves();
+      const slots = [
+        { id: 'slot1', label: 'Špajhapunkt 1' },
+        { id: 'slot2', label: 'Špajhapunkt 2' },
+        { id: 'slot3', label: 'Špajhapunkt 3' },
+        { id: 'auto',  label: 'Auto-Save (60s)' }
+      ];
+
+      wrap.innerHTML = '';
+      slots.forEach(sl => {
+        const data = saves[sl.id];
+        const row = document.createElement('div');
+        row.className = 'save-slot';
+        const info = data
+          ? `${data.mode === 'campaign' ? 'Misija #' + data.missionId : 'Brza bitka'} (${data.mapId}) • ${data.ts}`
+          : 'Prazno';
+
+        row.innerHTML = `
+          <div class="save-meta"><strong>${sl.label}</strong><small>${info}</small></div>
+          <div class="btn-group">
+            ${inGame && sl.id !== 'auto' ? `<button class="seg-btn act-save">💾 Spremi</button>` : ''}
+            ${data ? `<button class="seg-btn active act-load">▶ Učitaj</button>` : ''}
+          </div>
+        `;
+        const bSave = row.querySelector('.act-save');
+        const bLoad = row.querySelector('.act-load');
+        if (bSave) bSave.addEventListener('click', () => this.saveToSlot(sl.id, false));
+        if (bLoad) bLoad.addEventListener('click', () => this.loadFromSlot(sl.id));
+        wrap.appendChild(row);
       });
     },
+
     exportJSON() {
-      const payload = JSON.stringify({ progress: this.getProgress(), saves: this._getSaves() });
-      const blob = new Blob([payload], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a'); a.href = url; a.download = 'crvena-uzbuna-backup.json'; a.click(); URL.revokeObjectURL(url);
-      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(payload).catch(() => {});
+      const payload = JSON.stringify({
+        progress: this.getProgress(),
+        saves: this._getSaves()
+      });
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(payload).then(() => alert('JSON kopiran u međuspremnik!'));
+      } else {
+        prompt('Kopiraj svoj JSON:', payload);
+      }
     },
+
     importJSON() {
-      const raw = prompt('Zalijepi JSON backup:'); if (!raw) return;
-      try { const o = JSON.parse(raw); if (o.progress) localStorage.setItem(PROG_KEY, JSON.stringify(o.progress)); if (o.saves) localStorage.setItem(SAVE_KEY, JSON.stringify(o.saves)); this.renderMissionList(); this.renderSaveSlots('save-slots-menu', false); alert('Uvezeno!'); } catch (_) { alert('Neispravan JSON.'); }
+      const raw = prompt('Zalijepi spremljeni JSON:');
+      if (!raw) return;
+      try {
+        const obj = JSON.parse(raw);
+        if (obj.progress) localStorage.setItem(PROG_KEY, JSON.stringify(obj.progress));
+        if (obj.saves) localStorage.setItem(SAVE_KEY, JSON.stringify(obj.saves));
+        this.renderMissionList();
+        this.renderSaveSlots('save-slots-menu', false);
+        alert('Podaci uspješno uvezeni!');
+      } catch (_) {
+        alert('Neispravan JSON format.');
+      }
     }
   };
+
   window.addEventListener('DOMContentLoaded', () => E.init());
   return E;
 })();

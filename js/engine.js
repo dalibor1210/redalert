@@ -2204,13 +2204,17 @@ window.RTS.ENGINE = (() => {
       const f = this.enemyFaction;
       const aggro = this.mission ? this.mission.aiAggro : 1.0;
 
+      const isStealth = Boolean(this.mission && (this.mission.isStealth || !this.mission.pBuilds || this.mission.pBuilds.length === 0));
+      const eMult = (this.mission && this.mission.eCreditMult != null) ? this.mission.eCreditMult : 1.0;
+      const tickMult = (this.mission && this.mission.aiTickMult != null) ? this.mission.aiTickMult : 1.0;
+      const waveMult = (this.mission && this.mission.waveIntervalMult != null) ? this.mission.waveIntervalMult : 1.0;
+      const aiIncome = (this.mission && this.mission.aiIncome != null) ? this.mission.aiIncome : 130;
+
       this.aiTimer -= dt;
       if (this.aiTimer <= 0) {
-        const isStealth = Boolean(this.mission && (this.mission.isStealth || !this.mission.pBuilds || this.mission.pBuilds.length === 0));
-        const eMult = (this.mission && this.mission.eCreditMult != null) ? this.mission.eCreditMult : 0.7;
-        this.aiTimer = (isStealth ? 18 : 6.5 * this.diffCfg.aiBuildMult) / Math.max(0.4, aggro);
+        this.aiTimer = (isStealth ? 14 : 5.2 * this.diffCfg.aiBuildMult * tickMult) / Math.max(0.5, aggro);
         if (!isStealth) {
-          this.credits[f] += Math.round(75 * aggro * eMult);
+          this.credits[f] += Math.round(aiIncome * aggro * eMult);
         }
 
         const hq = !isStealth && this.buildings.find(b => !b.dead && b.faction === f && b.typeId === 'hq');
@@ -2220,7 +2224,12 @@ window.RTS.ENGINE = (() => {
           for (const bType of plan) {
             const bDef = DATA.BUILDINGS[bType];
             const count = this.buildings.filter(b => !b.dead && b.faction === f && b.typeId === bType).length;
-            const want = (bType === 'power' && this.isLowPower(f)) ? count + 1 : (bType === 'bunker' || bType === 'aabattery') ? 2 : 1;
+            const maxDef = this.difficulty === 'hard' ? 3 : this.difficulty === 'medium' ? 2 : 1;
+            const want = (bType === 'power' && this.isLowPower(f))
+              ? count + 1
+              : (bType === 'bunker' || bType === 'aabattery' || bType === 'turret')
+                ? maxDef
+                : 1;
             if (count < want && this.hasReqs(f, bDef.req) && this.credits[f] >= bDef.cost) {
               const pt = this._findAIBuildSpot(hq.x, hq.z, bType, f);
               if (pt) {
@@ -2234,11 +2243,15 @@ window.RTS.ENGINE = (() => {
 
         // 2. Proizvodnja jedinica (pješadija + oklop + zrakoplovstvo)
         const combatUnits = this.units.filter(u => !u.dead && u.faction === f && !u.def.isHarvester);
-        const baseCap = this.difficulty === 'hard' ? 16 : this.difficulty === 'medium' ? 10 : 5;
-        const cap = isStealth ? 1 : Math.max(2, Math.round(baseCap * aggro));
+        const baseCap = this.difficulty === 'hard' ? 28 : this.difficulty === 'medium' ? 18 : 11;
+        const cap = isStealth
+          ? (this.difficulty === 'hard' ? 5 : this.difficulty === 'medium' ? 3 : 2)
+          : Math.max(4, Math.round(baseCap * aggro));
         if (combatUnits.length < cap) {
-          const pool = ['rifle', 'at', 'apc', 'tank_med'];
-          if (this.hasReqs(f, ['depot'])) pool.push('tank_heavy', 'tank_heavy');
+          const pool = this.difficulty === 'easy'
+            ? ['rifle', 'at', 'scout', 'apc']
+            : ['rifle', 'at', 'apc', 'tank_med'];
+          if (this.hasReqs(f, ['depot'])) pool.push('tank_heavy', this.difficulty === 'hard' ? 'tank_heavy' : 'tank_med');
           if (this.hasReqs(f, ['radar'])) pool.push('vbr', 'sniper');
           if (this.hasReqs(f, ['aabattery'])) pool.push('aa_veh');
           if (this.hasReqs(f, ['airfield'])) pool.push('heli_attack', 'jet_fighter');
@@ -2251,7 +2264,8 @@ window.RTS.ENGINE = (() => {
       // 3. Koordinirani valovi napada na igrača
       this.aiWaveTimer -= dt;
       if (this.aiWaveTimer <= 0) {
-        this.aiWaveTimer = Math.max(22, (46 * this.diffCfg.aiBuildMult) / aggro);
+        const minWave = this.difficulty === 'hard' ? 16 : this.difficulty === 'medium' ? 24 : 34;
+        this.aiWaveTimer = Math.max(minWave, (42 * this.diffCfg.aiBuildMult * waveMult) / Math.max(0.5, aggro));
         const target = this.buildings.find(b => !b.dead && b.faction === this.playerFaction)
           || this.units.find(u => !u.dead && u.faction === this.playerFaction);
         if (!target) return;

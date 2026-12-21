@@ -137,6 +137,7 @@ window.RTS.ENGINE = (() => {
     menuSkDiff: 'easy',
     menuSkRes: 6000,
     briefingMission: null,
+    expandedOps: { 1: true },
 
     init() {
       this._initThree();
@@ -203,7 +204,29 @@ window.RTS.ENGINE = (() => {
           AUDIO.playSfx('click');
           I18N.setLang(btn.dataset.lang);
           this.renderMissionList();
-          this._updateMapSelectNames();
+          const btnResume = document.getElementById('btn-resume-mission');
+      if (btnResume) btnResume.addEventListener('click', () => this.resumeActiveMission());
+      const btnMenuSave = document.getElementById('btn-menu-quicksave');
+      if (btnMenuSave) btnMenuSave.addEventListener('click', () => {
+        this.saveToSlot('slot1', false);
+        this.updateMenuActiveBanner();
+      });
+      const btnExpAll = document.getElementById('btn-expand-all');
+      if (btnExpAll) btnExpAll.addEventListener('click', () => {
+        (MISSIONS.MAIN_MISSIONS || []).forEach(mm => { this.expandedOps[mm.code] = true; });
+        this.renderMissionList();
+      });
+      const btnColAll = document.getElementById('btn-collapse-all');
+      if (btnColAll) btnColAll.addEventListener('click', () => {
+        this.expandedOps = {};
+        this.renderMissionList();
+      });
+      const btnQsNow = document.getElementById('btn-quicksave-now');
+      if (btnQsNow) btnQsNow.addEventListener('click', () => {
+        this.saveToSlot('slot1', false);
+        this.updateMenuActiveBanner();
+      });
+      this._updateMapSelectNames();
           if (this.running) this.renderBuildGrid();
         });
       });
@@ -304,36 +327,106 @@ window.RTS.ENGINE = (() => {
       this.renderMissionList();
     },
 
+    updateMenuActiveBanner() {
+      const banner = document.getElementById('menu-active-banner');
+      if (!banner) return;
+      const hasActive = Boolean(this.mission || this.buildings.length || this.units.length);
+      if (!hasActive || this.endShown) {
+        banner.classList.add('hidden');
+        return;
+      }
+      const lang = I18N.lang;
+      const title = this.mission ? (this.mission.title[lang] || this.mission.title.hr) : 'Brza bitka';
+      const obj = this.mission ? MISSIONS.getObjText(this.mission, lang) : 'Uništi neprijateljsku bazu';
+      document.getElementById('amb-title').textContent = title;
+      document.getElementById('amb-status').textContent = obj;
+      banner.classList.remove('hidden');
+    },
+
+    resumeActiveMission() {
+      if (!this.mission && !this.buildings.length && !this.units.length) return;
+      this.paused = false;
+      this.running = !this.endShown;
+      document.getElementById('main-menu').classList.add('hidden');
+      document.getElementById('save-modal').classList.add('hidden');
+      document.getElementById('hud').classList.remove('hidden');
+      this.updateHud();
+    },
+
     renderMissionList() {
       const listEl = document.getElementById('mission-list');
       if (!listEl) return;
       const lang = I18N.lang;
       const prog = this.getProgress();
-      const missions = MISSIONS.getByFaction(this.menuCampFaction);
+      const ops = MISSIONS.MAIN_MISSIONS || [];
 
       listEl.innerHTML = '';
-      missions.forEach(m => {
-        const stars = prog[m.id] || 0;
-        const unlocked = MISSIONS.isUnlocked ? MISSIONS.isUnlocked(m.id, prog) : true;
-        const mapDef = MAPS.LIST[m.map] || MAPS.LIST.slavonia;
-        const tile = document.createElement('button');
-        tile.className = 'mission-tile' + (unlocked ? '' : ' locked');
-        tile.disabled = !unlocked;
-        tile.innerHTML = `
-          <div class="m-top">
-            <span>${m.code || ('#' + String(m.id).padStart(2, '0'))}</span>
-            <span>${unlocked ? (stars ? '⭐'.repeat(stars) : '☆☆☆') : '🔒'}</span>
+      let seqId = 1;
+      ops.forEach(mm => {
+        const opSubs = mm.subs.map((s, idx) => {
+          const id = seqId++;
+          return MISSIONS.getById ? MISSIONS.getById(id) : null;
+        }).filter(Boolean);
+
+        const opUnlocked = opSubs.some(m => MISSIONS.isUnlocked ? MISSIONS.isUnlocked(m.id, prog) : true);
+        const opStars = opSubs.reduce((acc, m) => acc + (prog[m.id] || 0), 0);
+        const maxStars = opSubs.length * 3;
+        const isOpen = Boolean(this.expandedOps[mm.code]);
+
+        const folder = document.createElement('div');
+        folder.className = 'op-folder' + (isOpen ? ' open' : '') + (opUnlocked ? '' : ' locked-op');
+
+        const header = document.createElement('button');
+        header.type = 'button';
+        header.className = 'op-header';
+        header.innerHTML = `
+          <div class="op-title-wrap">
+            <span class="op-year">${mm.year}. • OPERACIJA ${mm.code}</span>
+            <span class="op-title">${mm.title[lang] || mm.title.hr}</span>
           </div>
-          <div class="m-name">${m.title[lang] || m.title.hr}</div>
-          <div class="m-map">${(mapDef.name[lang] || mapDef.name.hr).split('(')[0].trim()}</div>
+          <div class="op-meta">
+            <span>${opUnlocked ? `⭐ ${opStars}/${maxStars}` : '🔒'}</span>
+            <span>${isOpen ? '▾' : '▸'}</span>
+          </div>
         `;
-        tile.addEventListener('click', () => {
-          if (!unlocked) return;
+        header.addEventListener('click', () => {
           AUDIO.playSfx('click');
-          this.openBriefing(m);
+          this.expandedOps[mm.code] = !this.expandedOps[mm.code];
+          this.renderMissionList();
         });
-        listEl.appendChild(tile);
+
+        const body = document.createElement('div');
+        body.className = 'op-body';
+
+        opSubs.forEach(m => {
+          const stars = prog[m.id] || 0;
+          const unlocked = MISSIONS.isUnlocked ? MISSIONS.isUnlocked(m.id, prog) : true;
+          const mapDef = MAPS.LIST[m.map] || MAPS.LIST.slavonia;
+          const tile = document.createElement('button');
+          tile.className = 'mission-tile' + (unlocked ? '' : ' locked');
+          tile.disabled = !unlocked;
+          tile.innerHTML = `
+            <div class="m-top">
+              <span>${m.code || ('#' + String(m.id).padStart(2, '0'))}</span>
+              <span>${unlocked ? (stars ? '⭐'.repeat(stars) : '☆☆☆') : '🔒'}</span>
+            </div>
+            <div class="m-name">${m.title[lang] || m.title.hr}</div>
+            <div class="m-map">${(mapDef.name[lang] || mapDef.name.hr).split('(')[0].trim()}</div>
+          `;
+          tile.addEventListener('click', () => {
+            if (!unlocked) return;
+            AUDIO.playSfx('click');
+            this.openBriefing(m);
+          });
+          body.appendChild(tile);
+        });
+
+        folder.appendChild(header);
+        folder.appendChild(body);
+        listEl.appendChild(folder);
       });
+
+      this.updateMenuActiveBanner();
     },
 
     openBriefing(m) {
@@ -485,7 +578,7 @@ window.RTS.ENGINE = (() => {
 
     returnToMenu() {
       this.running = false;
-      this.paused = false;
+      this.paused = true;
       this.cancelPlaceAndTools();
       document.getElementById('hud').classList.add('hidden');
       document.getElementById('save-modal').classList.add('hidden');
@@ -603,6 +696,11 @@ window.RTS.ENGINE = (() => {
       document.getElementById('main-menu').classList.add('hidden');
       document.getElementById('end-modal').classList.add('hidden');
       document.getElementById('hud').classList.remove('hidden');
+      const lang = I18N.lang;
+      const codeEl = document.getElementById('hud-mission-code');
+      const nameEl = document.getElementById('hud-mission-name');
+      if (codeEl) codeEl.textContent = this.mission ? (this.mission.code || ('#' + this.mission.id)) : 'PVP';
+      if (nameEl) nameEl.textContent = this.mission ? (this.mission.title[lang] || this.mission.title.hr) : (lang === 'de' ? 'Schnellgefecht' : lang === 'en' ? 'Skirmish' : 'Brza bitka');
       document.getElementById('hud-objective').textContent = objText;
 
       const timerWrap = document.getElementById('hud-timer-wrap');

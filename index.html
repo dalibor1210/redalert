@@ -24,7 +24,7 @@
       <div class="menu-header">
         <div>
           <h1 data-i18n="gameTitle">CRVENA UZBUNA '91 — 3D RTS</h1>
-          <p class="subtitle" data-i18n="gameSubtitle">Gardijske brigade • Zrakoplovstvo • 50 misija</p>
+          <p class="subtitle">15 operacija • 75 podmisija • 1991.–1995.</p>
         </div>
         <div class="lang-switch">
           <button class="lang-btn active" data-lang="hr">🇭🇷 HR</button>
@@ -33,25 +33,37 @@
         </div>
       </div>
 
+      <div id="menu-active-banner" class="active-mission-banner hidden">
+        <div class="amb-info">
+          <span class="amb-badge">AKTIVNA MISIJA</span>
+          <strong id="amb-title">1.1 Uvodna izvidnica</strong>
+          <small id="amb-status">U tijeku</small>
+        </div>
+        <div class="amb-actions">
+          <button id="btn-resume-mission" class="primary-btn compact-btn">▶ Natrag na misiju</button>
+          <button id="btn-menu-quicksave" class="sec-btn compact-btn">💾 Speichern</button>
+        </div>
+      </div>
+
       <div class="menu-tabs">
-        <button class="tab-btn active" data-tab="campaign" data-i18n="tabCampaign">KAMPANJA (50)</button>
+        <button class="tab-btn active" data-tab="campaign">KAMPANJA (15 / 75)</button>
         <button class="tab-btn" data-tab="skirmish" data-i18n="tabSkirmish">BRZA BITKA</button>
         <button class="tab-btn" data-tab="saves" data-i18n="tabSaves">SPREMLJENO</button>
       </div>
 
       <div id="tab-campaign" class="tab-panel active">
         <div class="campaign-controls">
-          <div class="btn-group" id="camp-faction-group">
-            <button class="seg-btn active" data-faction="hv" data-i18n="factionHV">Hrvatska vojska (1–25)</button>
-            <button class="seg-btn" data-faction="sv" data-i18n="factionSV">SV / JNA (26–50)</button>
-          </div>
           <div class="btn-group" id="camp-diff-group">
             <button class="seg-btn active" data-diff="easy" data-i18n="diffEasy">Lako</button>
             <button class="seg-btn" data-diff="medium" data-i18n="diffMedium">Srednje</button>
             <button class="seg-btn" data-diff="hard" data-i18n="diffHard">Teško</button>
           </div>
+          <div class="btn-group">
+            <button id="btn-expand-all" class="seg-btn">📂 Otvori sve</button>
+            <button id="btn-collapse-all" class="seg-btn">📁 Zatvori sve</button>
+          </div>
         </div>
-        <div id="mission-list" class="mission-grid"></div>
+        <div id="mission-list" class="ops-folders"></div>
       </div>
 
       <div id="tab-skirmish" class="tab-panel">
@@ -89,6 +101,12 @@
               <option value="lika">Lika (Zima i šume)</option>
               <option value="adriatic">Jadran (Obala i poluotok)</option>
               <option value="night">Noćna operacija</option>
+              <option value="plitvice">Plitvice (Jezera i gusta magla)</option>
+              <option value="vukovar">Vukovar (Razrušeni grad)</option>
+              <option value="dubrovnik">Dubrovnik (Srđ i obala)</option>
+              <option value="maslenica">Maslenica (Ždrilo i most)</option>
+              <option value="knin">Knin (Tvrđava i krš)</option>
+              <option value="bosnia">Zapadna Bosna (Planine i doline)</option>
             </select>
           </div>
           <div class="setting-row">
@@ -139,15 +157,21 @@
 
   <div id="hud" class="hidden">
     <div id="top-bar">
+      <div class="mission-tracker">
+        <div id="hud-mission-code" class="mt-code">1.1</div>
+        <div class="mt-text">
+          <div id="hud-mission-name" class="mt-name">Uvodna izvidnica</div>
+          <div id="hud-objective" class="mt-obj">Uništi neprijateljsku bazu</div>
+        </div>
+      </div>
       <div class="res-box">
         <span class="res-item">💰 <strong id="hud-credits">6000</strong></span>
         <span class="res-item" id="hud-power-wrap">⚡ <strong id="hud-power">120/80</strong></span>
         <span class="res-item" id="hud-timer-wrap" style="display:none;">⏱ <strong id="hud-timer">00:00</strong></span>
       </div>
-      <div id="hud-objective" class="obj-banner">Uništi neprijateljsku bazu</div>
       <div class="top-actions">
         <button id="btn-music" class="icon-btn" title="Glazba">🎵</button>
-        <button id="btn-save-open" class="icon-btn" title="Spremi">💾</button>
+        <button id="btn-save-open" class="icon-btn" title="Speichern / Spremi">💾</button>
         <button id="btn-menu-open" class="icon-btn" title="Izbornik">⚙️</button>
       </div>
     </div>
@@ -202,7 +226,10 @@
 
   <div id="save-modal" class="overlay hidden">
     <div class="modal-card">
-      <h2 data-i18n="saveTitle">Špajhapunkti (Spremi / Učitaj)</h2>
+      <h2>Speichern / Špajhapunkti</h2>
+      <div class="modal-actions" style="margin-top:0;margin-bottom:10px;">
+        <button id="btn-quicksave-now" class="primary-btn">💾 Brzo speichern (Slot 1)</button>
+      </div>
       <div id="save-slots-ingame" class="save-slots"></div>
       <div class="modal-actions">
         <button id="btn-save-close" class="sec-btn" data-i18n="btnClose">Zatvori</button>

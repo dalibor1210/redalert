@@ -103,6 +103,111 @@ window.RTS.MAPS = {
         { x:  70, z:  50, r: 25, h: 9.0 }
       ],
       treeCount: 60, rockCount: 40
+    },
+    plitvice: {
+      id: 'plitvice',
+      name: { hr: 'Plitvice (Jezera i gusta magla)', de: 'Plitvice (Seen & Nebel)', en: 'Plitvice (Lakes & Fog)' },
+      biome: 'snow',
+      sky: 0x8ea4b5, fog: 0x9fb3c2, fogDist: [65, 195],
+      sunColor: 0xdce8f2, sunInt: 0.95, ambInt: 0.68,
+      hasRiver: true, hasSea: false,
+      bridges: [
+        { u: -28, halfW: 9, halfL: 16 },
+        { u:  32, halfW: 9, halfL: 16 }
+      ],
+      hills: [
+        { x: -65, z: -30, r: 28, h: 11.0 },
+        { x:  65, z:  30, r: 28, h: 11.0 },
+        { x:   0, z:  55, r: 22, h: 7.5 }
+      ],
+      pSpawn: { x: -72, z: 68 }, eSpawn: { x: 72, z: -68 },
+      treeCount: 135, rockCount: 55
+    },
+    vukovar: {
+      id: 'vukovar',
+      name: { hr: 'Vukovar (Razrušeni grad)', de: 'Vukovar (Stadtkampf)', en: 'Vukovar (Ruined City)' },
+      biome: 'urban',
+      sky: 0x5c534d, fog: 0x695e56, fogDist: [85, 240],
+      sunColor: 0xffcfa3, sunInt: 1.05, ambInt: 0.55,
+      hasRiver: false, hasSea: false, bridges: [],
+      hasRoads: true, extraHouses: true,
+      hills: [
+        { x: -82, z: -72, r: 18, h: 4.5 },
+        { x:  82, z:  72, r: 18, h: 4.5 }
+      ],
+      pSpawn: { x: -74, z: 0 }, eSpawn: { x: 74, z: 0 },
+      treeCount: 24, rockCount: 60
+    },
+    dubrovnik: {
+      id: 'dubrovnik',
+      name: { hr: 'Dubrovnik (Srđ i obala)', de: 'Dubrovnik (Srđ & Küste)', en: 'Dubrovnik (Srđ & Coast)' },
+      biome: 'coast',
+      sky: 0xd98a5b, fog: 0xc99375, fogDist: [110, 290],
+      sunColor: 0xffb878, sunInt: 1.3, ambInt: 0.56,
+      hasRiver: false, hasSea: true, bridges: [],
+      hills: [
+        { x: -28, z: -28, r: 30, h: 14.5 },
+        { x: -78, z: -58, r: 28, h: 12.0 },
+        { x:  22, z: -55, r: 24, h: 9.5 }
+      ],
+      pSpawn: { x: -68, z: 68 }, eSpawn: { x: 65, z: -72 },
+      treeCount: 48, rockCount: 75
+    },
+    maslenica: {
+      id: 'maslenica',
+      name: { hr: 'Maslenica (Ždrilo i most)', de: 'Maslenica (Meerenge & Brücke)', en: 'Maslenica (Strait & Bridge)' },
+      biome: 'karst',
+      sky: 0x6fa8d6, fog: 0x8bb6d9, fogDist: [115, 300],
+      sunColor: 0xfff2d6, sunInt: 1.28, ambInt: 0.6,
+      hasRiver: true, hasSea: false,
+      bridges: [
+        { u: 0, halfW: 12, halfL: 17 }
+      ],
+      hills: [
+        { x: -58, z: -58, r: 26, h: 11.5 },
+        { x:  58, z:  58, r: 26, h: 11.5 },
+        { x: -68, z:  12, r: 20, h: 7.0 },
+        { x:  68, z: -12, r: 20, h: 7.0 }
+      ],
+      pSpawn: { x: -70, z: 70 }, eSpawn: { x: 70, z: -70 },
+      treeCount: 34, rockCount: 95
+    },
+    knin: {
+      id: 'knin',
+      name: { hr: 'Knin (Tvrđava i krš)', de: 'Knin (Festung & Karst)', en: 'Knin (Fortress & Karst)' },
+      biome: 'karst',
+      sky: 0x62a4e0, fog: 0x99bddb, fogDist: [125, 320],
+      sunColor: 0xfff7dc, sunInt: 1.38, ambInt: 0.62,
+      hasRiver: false, hasSea: false, bridges: [],
+      hasRoads: true,
+      hills: [
+        { x:   0, z:   0, r: 24, h: 11.5 },
+        { x: -70, z: -65, r: 28, h: 13.0 },
+        { x:  70, z:  65, r: 28, h: 13.0 }
+      ],
+      pSpawn: { x: 0, z: 74 }, eSpawn: { x: 0, z: -74 },
+      treeCount: 30, rockCount: 90
+    },
+    bosnia: {
+      id: 'bosnia',
+      name: { hr: 'Zapadna Bosna (Planine i doline)', de: 'Westbosnien (Berge & Täler)', en: 'Western Bosnia (Mountains & Valleys)' },
+      biome: 'grass',
+      sky: 0x76a3c7, fog: 0x8fb0c9, fogDist: [110, 290],
+      sunColor: 0xfff0d4, sunInt: 1.2, ambInt: 0.6,
+      hasRiver: true, hasSea: false,
+      bridges: [
+        { u: -52, halfW: 10, halfL: 16 },
+        { u:   0, halfW: 10, halfL: 16 },
+        { u:  52, halfW: 10, halfL: 16 }
+      ],
+      hills: [
+        { x: -45, z: -65, r: 30, h: 14.0 },
+        { x:  45, z:  65, r: 30, h: 14.0 },
+        { x: -78, z:   5, r: 24, h: 10.0 },
+        { x:  78, z:  -5, r: 24, h: 10.0 }
+      ],
+      pSpawn: { x: -72, z: 68 }, eSpawn: { x: 72, z: -68 },
+      treeCount: 110, rockCount: 65
     }
   },
 
@@ -277,9 +382,11 @@ window.RTS.MAPS = {
       return isInRiverRaw(x, z) || isInSeaRaw(x, z);
     };
 
+    const pSpawn = def.pSpawn || { x: -70, z: 70 };
+    const eSpawn = def.eSpawn || { x: 70, z: -70 };
     const baseFlatFactor = (x, z) => {
-      const d1 = Math.hypot(x - (-70), z - 70);
-      const d2 = Math.hypot(x - 70, z - (-70));
+      const d1 = Math.hypot(x - pSpawn.x, z - pSpawn.z);
+      const d2 = Math.hypot(x - eSpawn.x, z - eSpawn.z);
       const d = Math.min(d1, d2);
       if (d < 26) return 0;
       if (d < 38) return (d - 26) / 12;
@@ -608,9 +715,11 @@ window.RTS.MAPS = {
     addNeutral('oil', -52, -16);
     addNeutral('oil',  52,  16);
     addNeutral('hospital', -12, -32);
-    const housePts = def.hasRoads
-      ? [[-16, 16], [16, -16], [-16, -16], [16, 16], [-32, 34], [32, -34]]
-      : [[-22, 30], [22, -30], [-48, 22], [48, -22]];
+    const housePts = def.extraHouses
+      ? [[-16, 16], [16, -16], [-16, -16], [16, 16], [-34, 24], [34, -24], [-34, -24], [34, 24], [0, 28], [0, -28]]
+      : def.hasRoads
+        ? [[-16, 16], [16, -16], [-16, -16], [16, 16], [-32, 34], [32, -34]]
+        : [[-22, 30], [22, -30], [-48, 22], [48, -22]];
     housePts.forEach(([hx, hz]) => addNeutral('house', hx, hz));
 
     // Priroda: višeslojni borovi, hrastovi, grmlje i grupe stijena
@@ -773,8 +882,8 @@ window.RTS.MAPS = {
       oreFields,
       neutrals,
       obstacles,
-      playerSpawn: { x: -70, z: 70 },
-      enemySpawn:  { x:  70, z: -70 },
+      playerSpawn: pSpawn,
+      enemySpawn:  eSpawn,
       getHeight,
       isWater,
       isOnBridge,

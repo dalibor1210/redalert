@@ -144,6 +144,8 @@ window.RTS.ENGINE = (() => {
     techSelectedEpoch: 1,
     battleEpoch: 1,
     capturedArmorUnlocked: false,
+    doctrineCd: {},
+    activeBuffs: { evac: 0, hold: 0, raid: 0, pincer: 0, morale: 0 },
 
     init() {
       this._initThree();
@@ -572,6 +574,8 @@ window.RTS.ENGINE = (() => {
     // =========================================================
     _initHudUI() {
       document.getElementById('btn-music').addEventListener('click', () => AUDIO.toggleMusic());
+      const btnAdvEp = document.getElementById('btn-advance-epoch');
+      if (btnAdvEp) btnAdvEp.addEventListener('click', () => this.advanceSkirmishEpoch());
       document.getElementById('btn-save-open').addEventListener('click', () => {
         this.paused = true;
         this.renderSaveSlots('save-slots-ingame', true);
@@ -736,6 +740,8 @@ window.RTS.ENGINE = (() => {
       this.stats = { kills: 0, lost: 0, built: 0 };
       this.fogGrid.fill(0);
       this.supportCd = { hv: {}, sv: {} };
+      this.doctrineCd = {};
+      this.activeBuffs = { evac: 0, hold: 0, raid: 0, pincer: 0, morale: 0 };
     },
 
     startSkirmish(opts) {
@@ -749,7 +755,7 @@ window.RTS.ENGINE = (() => {
       this.mapId = opts.mapId || 'slavonia';
       this.fogEnabled = opts.fog !== false;
       this.surviveLeft = 0;
-      this.battleEpoch = TECH ? TECH.getCurrentEpoch() : 1;
+      this.battleEpoch = 1;
       this.capturedArmorUnlocked = true;
 
       const techB = TECH ? TECH.getBonuses() : { startCrBonus: 0 };
@@ -1049,6 +1055,49 @@ window.RTS.ENGINE = (() => {
           });
           grid.appendChild(card);
         });
+
+        // Faza 3: Aktivne doktrine iz stabla tehnologija
+        if (TECH && TECH.ACTIVE_DOCTRINES) {
+          const st = TECH.load();
+          TECH.ACTIVE_DOCTRINES.forEach(doc => {
+            const unlocked = !doc.reqNode || st.unlocked.includes(doc.reqNode);
+            const cd = Math.ceil(this.doctrineCd[doc.id] || 0);
+            const activeLeft = Math.ceil(this.activeBuffs[doc.effect] || 0);
+            const card = document.createElement('div');
+            card.className = 'build-card doctrine-card'
+              + (!unlocked || cd > 0 ? ' locked' : '')
+              + (activeLeft > 0 ? ' active-buff' : '');
+            const dName = doc.name[lang] || doc.name.hr;
+            const dRole = doc.role[lang] || doc.role.hr;
+            const statusTxt = activeLeft > 0 ? `AKT ${activeLeft}s` : (cd > 0 ? `${cd}s` : (unlocked ? 'DOKTRINA' : '🔒'));
+            card.innerHTML = `
+              <div class="bc-icon">${doc.icon}</div>
+              <div class="bc-name">${dName}</div>
+              <div class="bc-cost">${statusTxt}</div>
+              ${!unlocked ? `<div class="bc-req">Stablo</div>` : ''}
+            `;
+            card.addEventListener('pointerenter', () => {
+              const nameEl = document.getElementById('sel-name');
+              const statsEl = document.getElementById('sel-stats');
+              const roleEl = this._getRoleEl();
+              if (nameEl) nameEl.textContent = `${doc.icon} ${dName}`;
+              if (statsEl) statsEl.textContent = unlocked ? (cd > 0 ? `Hlađenje: ${cd}s` : 'Spremno') : 'Otključaj u Tehnologijama';
+              if (roleEl) roleEl.textContent = dRole;
+            });
+            card.addEventListener('click', () => {
+              const nameEl = document.getElementById('sel-name');
+              const statsEl = document.getElementById('sel-stats');
+              const roleEl = this._getRoleEl();
+              if (nameEl) nameEl.textContent = `${doc.icon} ${dName}`;
+              if (statsEl) statsEl.textContent = unlocked ? (cd > 0 ? `Hlađenje: ${cd}s` : 'Aktivirano!') : 'Otključaj u Tehnologijama';
+              if (roleEl) roleEl.textContent = dRole;
+              if (!unlocked || cd > 0) return;
+              AUDIO.playSfx('click');
+              this.activateDoctrine(doc);
+            });
+            grid.appendChild(card);
+          });
+        }
         return;
       }
 
@@ -1209,6 +1258,63 @@ window.RTS.ENGINE = (() => {
     // =========================================================
     // KONTROLE (MIŠ, TIPKOVNICA, TOUCH)
     // =========================================================
+    advanceSkirmishEpoch() {
+      if (this.mode !== 'skirmish' || !TECH || !TECH.getNextSkirmishEpochCost) return;
+      const info = TECH.getNextSkirmishEpochCost(this.battleEpoch);
+      if (!info) return;
+      const f = this.playerFaction;
+      if (this.credits[f] < info.cost) {
+        AUDIO.eva('noCredits');
+        return;
+      }
+      this.credits[f] -= info.cost;
+      this.battleEpoch = info.nextEpoch;
+
+      // Blago pojačaj postojeće vlastite jedinice pri prijelazu u novu epohu
+      this.units.forEach(u => {
+        if (!u.dead && u.faction === f) {
+          u.maxHp = Math.round(u.maxHp * 1.08);
+          u.hp = Math.min(u.maxHp, u.hp + Math.round(u.maxHp * 0.25));
+        }
+      });
+
+      const codeEl = document.getElementById('hud-mission-code');
+      if (codeEl) codeEl.textContent = 'PVP • E' + this.battleEpoch;
+      const epObj = TECH.EPOCHS.find(e => e.id === this.battleEpoch);
+      AUDIO.playSfx('promote', 0.9);
+      AUDIO.eva(epObj ? `Napredak: ${epObj.name}!` : `Epoha ${this.battleEpoch}!`, true);
+      this.renderBuildGrid();
+      this.updateHud();
+    },
+
+    activateDoctrine(doc) {
+      if (!doc) return;
+      if ((this.doctrineCd[doc.id] || 0) > 0) return;
+      this.doctrineCd[doc.id] = doc.cooldown;
+      this.activeBuffs[doc.effect] = doc.duration;
+
+      const f = this.playerFaction;
+      if (doc.effect === 'evac') {
+        this.units.forEach(u => {
+          if (!u.dead && u.faction === f) {
+            u.hp = Math.min(u.maxHp, u.hp + Math.round(u.maxHp * 0.35));
+          }
+        });
+      } else if (doc.effect === 'pincer') {
+        this.units.forEach(u => {
+          if (!u.dead && u.faction === f) {
+            u.hp = Math.min(u.maxHp, u.hp + Math.round(u.maxHp * 0.20));
+          }
+        });
+      }
+
+      const lang = I18N.lang;
+      const title = doc.name[lang] || doc.name.hr;
+      AUDIO.playSfx('promote', 0.85);
+      AUDIO.eva(`${doc.icon} ${title} (${doc.duration}s)!`, true);
+      this.renderBuildGrid();
+    },
+
     _initInput() {
       const canvas = document.getElementById('game-canvas');
       const selBox = document.getElementById('selection-box');
@@ -1472,7 +1578,22 @@ window.RTS.ENGINE = (() => {
           this.clearSelection();
           if (neutral.owner === this.playerFaction && neutral.garrison.length > 0) {
             this.selectedHouse = neutral;
-            this._updateSelInfo();
+            const advBtn = document.getElementById('btn-advance-epoch');
+      if (advBtn) {
+        if (this.mode === 'skirmish' && TECH && TECH.getNextSkirmishEpochCost) {
+          const info = TECH.getNextSkirmishEpochCost(this.battleEpoch);
+          if (info) {
+            advBtn.classList.remove('hidden');
+            advBtn.textContent = `⬆ E${info.nextEpoch} (${info.cost}$)`;
+            advBtn.disabled = this.credits[f] < info.cost;
+          } else {
+            advBtn.classList.add('hidden');
+          }
+        } else {
+          advBtn.classList.add('hidden');
+        }
+      }
+      this._updateSelInfo();
           }
           return;
         } else {
@@ -1764,6 +1885,18 @@ window.RTS.ENGINE = (() => {
           }
         });
       });
+      Object.keys(this.doctrineCd).forEach(k => {
+        if (this.doctrineCd[k] > 0) {
+          this.doctrineCd[k] = Math.max(0, this.doctrineCd[k] - dt);
+          changed = true;
+        }
+      });
+      Object.keys(this.activeBuffs).forEach(k => {
+        if (this.activeBuffs[k] > 0) {
+          this.activeBuffs[k] = Math.max(0, this.activeBuffs[k] - dt);
+          changed = true;
+        }
+      });
       if (changed && this.activeCat === 'support' && Math.floor(this.time * 2) !== Math.floor((this.time - dt) * 2)) {
         this.renderBuildGrid();
       }
@@ -1968,7 +2101,14 @@ window.RTS.ENGINE = (() => {
         }
 
         if (dist > stopDist) {
-          const spdMult = (TECH && u.faction === this.playerFaction) ? TECH.getBonuses().speedMult : 1.0;
+          let spdMult = (TECH && u.faction === this.playerFaction) ? TECH.getBonuses().speedMult : 1.0;
+          if (u.faction === this.playerFaction) {
+            if (this.activeBuffs.evac > 0) spdMult *= 1.30;
+            if (this.activeBuffs.raid > 0) spdMult *= 1.35;
+            if (this.activeBuffs.pincer > 0) spdMult *= 1.40;
+          } else if (this.activeBuffs.morale > 0) {
+            spdMult *= 0.65;
+          }
           const step = Math.min(dist - stopDist * 0.3, u.def.speed * spdMult * dt);
           let nx = u.x + (dx / dist) * step;
           let nz = u.z + (dz / dist) * step;
@@ -2139,13 +2279,18 @@ window.RTS.ENGINE = (() => {
 
       // Izračun štete (s težinom i veteranstvom)
       let dmg = w.dmg;
-      if (attacker.faction === this.enemyFaction) dmg *= this.diffCfg.aiDmg;
+      if (attacker.faction === this.enemyFaction) {
+        dmg *= this.diffCfg.aiDmg;
+        if (this.activeBuffs.morale > 0) dmg *= 0.65;
+      }
       else if (TECH) {
         dmg *= TECH.getBonuses().dmgMult;
         if (attacker.kind === 'unit' && attacker.faction === 'hv') {
           const evo = TECH.getUnitEvolution(attacker.typeId, this.battleEpoch, 'hv');
           if (evo) dmg *= evo.dmg;
         }
+        if (this.activeBuffs.raid > 0) dmg *= 1.25;
+        if (this.activeBuffs.pincer > 0) dmg *= 1.35;
       }
       if (attacker.rank === 1) dmg *= 1.22;
       if (attacker.rank >= 2) dmg *= 1.48;
@@ -2251,7 +2396,8 @@ window.RTS.ENGINE = (() => {
 
     damageEntity(ent, amount, attacker) {
       if (!ent || ent.dead) return;
-      ent.hp -= amount;
+      const dmgFinal = (ent.faction === this.playerFaction && this.activeBuffs.hold > 0) ? amount * 0.60 : amount;
+      ent.hp -= dmgFinal;
 
       // Upozorenje ako neprijatelj napada igračevu bazu
       if (ent.kind === 'building' && ent.faction === this.playerFaction) {

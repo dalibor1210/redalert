@@ -183,7 +183,85 @@ window.RTS.TECH = (() => {
     if (hasExistingBuilding) return { allowed: true, reason: '' };
 
     if (ep < minEp) {
-      return { allowed: false, reason: `Epoha ${minEp}` };
+    
+  // Faza 3: Aktivne doktrine koje se pojavljuju u tabu POTPORA tijekom bitke
+  const ACTIVE_DOCTRINES = [
+    {
+      id: 'doc_evac',
+      reqNode: 'e1_vozila',
+      icon: '🚑',
+      name: { hr: 'Taktičko izvlačenje', de: 'Taktischer Rückzug', en: 'Tactical Evac' },
+      role: { hr: 'Liječi sve postrojbe (+35% HP) i ubrzava ih 12s', de: 'Heilt Einheiten (+35% HP) & +Tempo 12s', en: 'Heals all units (+35% HP) & +speed 12s' },
+      cooldown: 65,
+      duration: 12,
+      effect: 'evac'
+    },
+    {
+      id: 'doc_hold',
+      reqNode: 'e2_urbana',
+      icon: '🛡️',
+      name: { hr: 'Čvrsta obrana', de: 'Feste Verteidigung', en: 'Hold the Line' },
+      role: { hr: 'Smanjuje primljenu štetu za 40% na 15s', de: '-40% erlittener Schaden für 15s', en: '-40% incoming damage for 15s' },
+      cooldown: 80,
+      duration: 15,
+      effect: 'hold'
+    },
+    {
+      id: 'doc_raid',
+      reqNode: 'e3_komb',
+      icon: '⚡',
+      name: { hr: 'Brzi prepad', de: 'Blitzüberfall', en: 'Rapid Raid' },
+      role: { hr: '+35% brzine i +25% štete svim postrojbama 14s', de: '+35% Tempo & +25% Schaden für 14s', en: '+35% speed & +25% damage for 14s' },
+      cooldown: 85,
+      duration: 14,
+      effect: 'raid'
+    },
+    {
+      id: 'doc_pincer',
+      reqNode: 'e5_klijesta',
+      icon: '⚔️',
+      name: { hr: 'Kliješta (Proboj)', de: 'Zangenangriff', en: 'Pincer Breakthrough' },
+      role: { hr: '+40% brzine, +35% štete i +20% HP 16s', de: '+40% Tempo, +35% Schaden, +20% HP 16s', en: '+40% speed, +35% dmg & +20% HP 16s' },
+      cooldown: 110,
+      duration: 16,
+      effect: 'pincer'
+    },
+    {
+      id: 'doc_morale',
+      reqNode: 'e5_ed_bpl',
+      icon: '📡',
+      name: { hr: 'Slom morala (ED)', de: 'Moralbruch (EK)', en: 'Morale Shock (EW)' },
+      role: { hr: 'Ometa neprijatelja: -35% štete i brzine na 15s', de: 'Stört Feind: -35% Schaden & Tempo 15s', en: 'Jams enemy: -35% dmg & speed for 15s' },
+      cooldown: 105,
+      duration: 15,
+      effect: 'morale'
+    }
+  ];
+
+  // Cijena napredovanja u sljedeću epohu unutar Brze bitke (Skirmish)
+  const SKIRMISH_EPOCH_COSTS = {
+    2: 1800,
+    3: 2800,
+    4: 3800,
+    5: 5000,
+    6: 6500
+  };
+
+  function getUnlockedDoctrines(st = load()) {
+    return ACTIVE_DOCTRINES.filter(d => !d.reqNode || st.unlocked.includes(d.reqNode));
+  }
+
+  function getNextSkirmishEpochCost(curEpoch) {
+    const next = (Number(curEpoch) || 1) + 1;
+    if (next > 6) return null;
+    return { nextEpoch: next, cost: SKIRMISH_EPOCH_COSTS[next] || 4000 };
+  }
+
+  return {
+    ACTIVE_DOCTRINES,
+    SKIRMISH_EPOCH_COSTS,
+    getUnlockedDoctrines,
+    getNextSkirmishEpochCost, allowed: false, reason: `Epoha ${minEp}` };
     }
 
     // U Epohi II tvornica oklopa i tenkovi traže Zapljenu (zauzimanje zgrade inženjercem ili čvor e2_zapljena)

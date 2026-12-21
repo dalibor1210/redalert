@@ -259,13 +259,29 @@ window.RTS.MISSIONS = (() => {
   const MUTATOR_POOL = ['night', 'fog', 'snow', 'supply', 'mines'];
   const AI_DOCTRINES = ['attrition', 'steel_wave', 'ambush', 'opportunist'];
 
+  const OP_MODE_MAP = {
+    1: 'commando',          // Plitvice: izvidnica, zasjede, čišćenje
+    2: 'sabotage_extract',  // Borovo Selo: izvlačenje i proboj
+    3: 'siege_surrender',   // Vojarne: blokada i predaja
+    4: 'survive',           // Vukovar: sektorska obrana
+    5: 'control_points',    // Dubrovnik: kote i obrana grada
+    6: 'bridgehead',        // Otkos/Orkan: ofenziva i prijelaz
+    7: 'sabotage_extract',  // Miljevci: prepad i povlačenje
+    8: 'convoy',            // Tigar: pratnja i deblokada
+    9: 'bridgehead',        // Maslenica: mostobran i pista
+    10: 'counter_battery',  // Medački džep: lov na baterije
+    11: 'survive',          // Zima '94: zimska izdržljivost
+    12: 'convoy',           // Bljesak: brzi koridor
+    13: 'control_points',   // Ljeto '95: planinske kote
+    14: 'destroy_all',      // Oluja: slom svih sektora
+    15: 'destroy_hq'        // Maestral: završni zapovjedni udar
+  };
+
   ALL.forEach((m, idx) => {
-    if (m.id > 1 && (m.objType === 'destroy_hq' || m.objType === 'survive' || m.objType === 'destroy_all')) {
-      const pick = MODE_ROTATION[(idx * 3 + m.mainIndex) % MODE_ROTATION.length];
-      if (m.mainIndex <= 2 && (pick === 'counter_battery' || pick === 'siege_surrender')) {
-        m.objType = 'sabotage_extract';
-      } else {
-        m.objType = pick;
+    if (m.id > 1 && OP_MODE_MAP[m.mainIndex]) {
+      // Keep explicit capture_oil / destroy_air where already set, otherwise align with operation
+      if (m.objType === 'destroy_hq' || m.objType === 'survive' || m.objType === 'destroy_all') {
+        m.objType = OP_MODE_MAP[m.mainIndex];
       }
     }
     if (m.objType === 'survive' && !m.surviveSec) m.surviveSec = 240;
@@ -274,11 +290,12 @@ window.RTS.MISSIONS = (() => {
     if (m.objType === 'siege_surrender') m.surviveSec = 120;
 
     const muts = [];
+    if (m.map === 'night') muts.push('night');
+    if (m.map === 'plitvice') muts.push('fog');
+    if (m.map === 'lika') muts.push('snow');
     const m1 = MUTATOR_POOL[(idx + m.mainIndex) % MUTATOR_POOL.length];
-    const m2 = MUTATOR_POOL[(idx * 2 + 1) % MUTATOR_POOL.length];
-    muts.push(m1);
-    if (m.mainIndex >= 4 && m2 !== m1) muts.push(m2);
-    m.mutators = muts;
+    if (!muts.includes(m1)) muts.push(m1);
+    m.mutators = muts.slice(0, 2);
     m.aiDoctrine = AI_DOCTRINES[(m.mainIndex + m.subIndex) % AI_DOCTRINES.length];
   });
 

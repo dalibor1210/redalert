@@ -143,6 +143,9 @@ window.RTS.ENGINE = (() => {
     extractZone: null,
     extractProgress: 0,
     extractSquadSpawned: false,
+    missionProps: [],
+    landProps: [],
+    convoyTrucks: [],
 
     // Menu state
     menuCampFaction: 'hv',
@@ -819,6 +822,11 @@ window.RTS.ENGINE = (() => {
       this.extractProgress = 0;
       this.extractSquadSpawned = false;
       if (this._extractMesh) { this.scene.remove(this._extractMesh); this._extractMesh = null; }
+      (this.missionProps || []).forEach(p => { if (p.group) this.scene.remove(p.group); });
+      (this.landProps || []).forEach(p => { if (p.group) this.scene.remove(p.group); });
+      this.landProps = [];
+      this.missionProps = [];
+      this.convoyTrucks = [];
     },
 
     startSkirmish(opts) {
@@ -943,6 +951,24 @@ window.RTS.ENGINE = (() => {
         ring.position.set(ex, this.getHeight(ex, ez) + 0.35, ez);
         this.scene.add(ring);
         this._extractMesh = ring;
+      }
+      if (this.mission && MAPS.buildMissionProps) {
+        this.missionProps = MAPS.buildMissionProps(this.scene, this.map, this.mission);
+      }
+      if (MAPS.buildFullLandscape) {
+        this.landProps = MAPS.buildFullLandscape(this.scene, this.map, this.mission);
+      }
+      if (this.mission && this.mission.objType === 'convoy' && this.map) {
+        const ps = this.map.playerSpawn || { x: -60, z: 60 };
+        const es = this.map.enemySpawn || { x: 60, z: -60 };
+        for (let k = 0; k < 2; k++) {
+          const tr = this.spawnUnit('harvester', this.playerFaction, ps.x + 8 + k * 5, ps.z - 8 - k * 5);
+          if (tr) {
+            tr.isConvoyTruck = true;
+            tr.moveTarget = { x: es.x * 0.65, z: es.z * 0.65 };
+            this.convoyTrucks.push(tr);
+          }
+        }
       }
       this.updateHud();
       AUDIO.eva(objText, true);
@@ -1923,6 +1949,13 @@ window.RTS.ENGINE = (() => {
           const s = 1 + Math.sin(this.time * 4) * 0.06;
           this._extractMesh.scale.set(s, s, 1);
         }
+        (this.missionProps || []).forEach(p => {
+          const fl = p.group && p.group.getObjectByName('flame');
+          if (fl) {
+            const sc = 0.8 + Math.sin(this.time * 10 + p.phase) * 0.35;
+            fl.scale.set(sc, sc * 1.2, sc);
+          }
+        });
 
         this._updateSupports(dt);
         this._updateBuildings(dt);
@@ -3173,7 +3206,8 @@ window.RTS.ENGINE = (() => {
       // Poraz: igrač izgubio sve zgrade i borbene jedinice (ili HQ u survive misiji)
       const pHQ = pBuilds.some(b => b.typeId === 'hq');
       const isSpecialObj = this.mission && ['sabotage_extract', 'convoy', 'control_points', 'siege_surrender', 'bridgehead', 'counter_battery'].includes(this.mission.objType);
-      if ((this.mission && this.mission.objType === 'survive' && !pHQ) || (pBuilds.length === 0 && pUnits.length === 0) || (this.mission && ['convoy', 'sabotage_extract'].includes(this.mission.objType) && pUnits.length === 0)) {
+      const convoyDead = this.mission && this.mission.objType === 'convoy' && this.convoyTrucks.length > 0 && this.convoyTrucks.every(t => t.dead);
+      if ((this.mission && this.mission.objType === 'survive' && !pHQ) || convoyDead || (pBuilds.length === 0 && pUnits.length === 0) || (this.mission && ['convoy', 'sabotage_extract'].includes(this.mission.objType) && pUnits.length === 0)) {
         this._finishBattle(false);
         return;
       }
@@ -3202,7 +3236,9 @@ window.RTS.ENGINE = (() => {
         }
         won = eBuilds.length === 0 && pUnits.length > 0 && (this.extractProgress >= 100 || this.time >= 110);
       } else if (this.mission && this.mission.objType === 'convoy') {
-        won = this.time >= 140 && pUnits.length > 0;
+        const es = (this.map && this.map.enemySpawn) || { x: 60, z: -60 };
+        const arrived = (this.convoyTrucks || []).some(t => !t.dead && Math.hypot(t.x - es.x * 0.55, t.z - es.z * 0.55) < 22);
+        won = (arrived || this.time >= 140) && (this.convoyTrucks || []).some(t => !t.dead);
       } else if (this.mission && this.mission.objType === 'control_points') {
         won = this.time >= 135 && (pBuilds.length > 0 || pUnits.length > 0);
       } else if (this.mission && this.mission.objType === 'siege_surrender') {

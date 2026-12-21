@@ -4,7 +4,7 @@
 
   const EXTRA = {
     hr: {
-      menuSubtitle: '15 operacija • 75 podmisija • 1991.–1995. • <span class="ver-badge">v32</span>',
+      menuSubtitle: '15 operacija • 75 podmisija • 1991.–1995. • <span class="ver-badge">v34</span>',
       activeMissionBadge: 'AKTIVNA MISIJA',
       resumeMission: '▶ Natrag na misiju',
       saveBtn: '💾 Spremi',
@@ -69,10 +69,13 @@
       cpMutAI: 'AI doktrina',
       cpExtractPrefix: 'Evakuacija',
       cpExtractReady: 'Izvuci snage u EVAC zonu!',
-      cpForcesSpawned: 'Snage za izvlačenje su stigle!'
+      cpForcesSpawned: 'Snage za izvlačenje su stigle!',
+      cpZoneCaptured: 'Zauzeta kontrolna točka!',
+      cpBatteryDown: 'Uništena topnička baterija!',
+      cpConvoyArrived: 'Konvoj stigao u sigurnu zonu!'
     },
     de: {
-      menuSubtitle: '15 Operationen • 75 Missionen • 1991–1995 • <span class="ver-badge">v32</span>',
+      menuSubtitle: '15 Operationen • 75 Missionen • 1991–1995 • <span class="ver-badge">v34</span>',
       activeMissionBadge: 'AKTIVE MISSION',
       resumeMission: '▶ Zurück zur Mission',
       saveBtn: '💾 Speichern',
@@ -137,10 +140,13 @@
       cpMutAI: 'KI-Doktrin',
       cpExtractPrefix: 'Evakuierung',
       cpExtractReady: 'Truppen zur EVAC-Zone bringen!',
-      cpForcesSpawned: 'Evakuierungskräfte eingetroffen!'
+      cpForcesSpawned: 'Evakuierungskräfte eingetroffen!',
+      cpZoneCaptured: 'Kontrollpunkt gesichert!',
+      cpBatteryDown: 'Artilleriebatterie ausgeschaltet!',
+      cpConvoyArrived: 'Konvoi hat Zielzone erreicht!'
     },
     en: {
-      menuSubtitle: '15 operations • 75 missions • 1991–1995 • <span class="ver-badge">v32</span>',
+      menuSubtitle: '15 operations • 75 missions • 1991–1995 • <span class="ver-badge">v34</span>',
       activeMissionBadge: 'ACTIVE MISSION',
       resumeMission: '▶ Back to mission',
       saveBtn: '💾 Save',
@@ -205,7 +211,10 @@
       cpMutAI: 'AI Doctrine',
       cpExtractPrefix: 'Extraction',
       cpExtractReady: 'Extract forces at EVAC zone!',
-      cpForcesSpawned: 'Extraction forces deployed!'
+      cpForcesSpawned: 'Extraction forces deployed!',
+      cpZoneCaptured: 'Control zone captured!',
+      cpBatteryDown: 'Artillery battery destroyed!',
+      cpConvoyArrived: 'Convoy reached extraction zone!'
     }
   };
 

@@ -914,3 +914,182 @@ window.RTS.MAPS = {
     };
   }
 };
+
+
+  // v33: Okolica po misiji (ruševine, zapaljena zgarišta, šume, brda/doline)
+  window.RTS.MAPS.buildMissionProps = function(scene, map, mission) {
+    if (!scene || !map || !mission) return [];
+    const props = [];
+    const isUrban = ['urban', 'vukovar', 'dubrovnik'].includes(map.id);
+    const isMountain = ['dinara', 'knin', 'bosnia', 'lika'].includes(map.id);
+    const hasRuins = isUrban || ['sabotage_extract', 'siege_surrender', 'counter_battery', 'destroy_all'].includes(mission.objType);
+
+    // Zapaljena zgarišta i dim koji se diže
+    const fireCount = isUrban ? 5 : 3;
+    for (let i = 0; i < fireCount; i++) {
+      const ang = (i / fireCount) * Math.PI * 2 + 0.5;
+      const rad = 22 + (i % 3) * 18;
+      const fx = Math.max(-88, Math.min(88, (map.enemySpawn.x * 0.45) + Math.cos(ang) * rad));
+      const fz = Math.max(-88, Math.min(88, (map.enemySpawn.z * 0.45) + Math.sin(ang) * rad));
+      if (map.isWater(fx, fz)) continue;
+      const fy = map.getHeight(fx, fz);
+
+      const g = new THREE.Group();
+      const scorch = new THREE.Mesh(
+        new THREE.CircleGeometry(4.2 + (i % 2) * 1.5, 16),
+        new THREE.MeshBasicMaterial({ color: 0x18191c, transparent: true, opacity: 0.78 })
+      );
+      scorch.rotation.x = -Math.PI / 2;
+      scorch.position.y = 0.06;
+      g.add(scorch);
+
+      if (hasRuins) {
+        const wall = new THREE.Mesh(
+          new THREE.BoxGeometry(3.4, 2.2 + (i % 2) * 1.4, 0.9),
+          new THREE.MeshStandardMaterial({ color: 0x4a4e54, roughness: 0.95 })
+        );
+        wall.position.set(0, 1.1, 0);
+        wall.rotation.y = i * 0.9;
+        g.add(wall);
+      }
+
+      const flame = new THREE.Mesh(
+        new THREE.ConeGeometry(1.1, 2.6, 7),
+        new THREE.MeshBasicMaterial({ color: 0xff6d00, transparent: true, opacity: 0.85 })
+      );
+      flame.position.set(0, 1.5, 0);
+      flame.name = 'flame';
+      g.add(flame);
+
+      g.position.set(fx, fy, fz);
+      scene.add(g);
+      props.push({ group: g, x: fx, z: fz, phase: i * 1.3 });
+    }
+
+    // Dodatne šumske/brdsko-dolske skupine uz bokove
+    if (isMountain) {
+      for (let i = 0; i < 6; i++) {
+        const rx = -70 + i * 28;
+        const rz = (i % 2 === 0 ? -1 : 1) * 52;
+        if (map.isWater(rx, rz)) continue;
+        const ridge = new THREE.Mesh(
+          new THREE.ConeGeometry(9.5, 6.5, 6),
+          new THREE.MeshStandardMaterial({ color: 0x5c6670, roughness: 0.92 })
+        );
+        ridge.position.set(rx, map.getHeight(rx, rz) + 2.2, rz);
+        scene.add(ridge);
+        props.push({ group: ridge, x: rx, z: rz, phase: i });
+      }
+    }
+
+    return props;
+  };
+
+
+  // v34: Potpuna obnova krajolika i taktičkih zona po misiji
+  window.RTS.MAPS.buildFullLandscape = function(scene, map, mission) {
+    if (!scene || !map) return [];
+    const props = [];
+    const mid = map.id;
+    const isNight = mid === 'night' || (mission && (mission.mutators || []).includes('night'));
+    const isSnow = mid === 'lika' || (mission && (mission.mutators || []).includes('snow'));
+    const isUrban = ['urban', 'vukovar', 'dubrovnik'].includes(mid);
+    const isKarst = ['dinara', 'knin', 'bosnia', 'maslenica'].includes(mid);
+
+    // 1. Guste šumske enklave (tamniji krošnji + zaklon)
+    if (!isUrban) {
+      const treeMat = new THREE.MeshStandardMaterial({
+        color: isSnow ? 0xd9e8f2 : (isNight ? 0x1b3326 : 0x264d2b),
+        roughness: 0.9
+      });
+      for (let i = 0; i < 14; i++) {
+        const a = (i / 14) * Math.PI * 2;
+        const r = 34 + (i % 3) * 20;
+        const tx = Math.max(-92, Math.min(92, Math.cos(a) * r));
+        const tz = Math.max(-92, Math.min(92, Math.sin(a) * r));
+        if (map.isWater(tx, tz)) continue;
+        const g = new THREE.Group();
+        for (let k = 0; k < 3; k++) {
+          const cone = new THREE.Mesh(new THREE.ConeGeometry(2.4 + k * 0.4, 5.2 + k, 6), treeMat);
+          cone.position.set((k - 1) * 2.3, 2.5, (k % 2) * 1.6);
+          g.add(cone);
+        }
+        g.position.set(tx, map.getHeight(tx, tz), tz);
+        scene.add(g);
+        props.push({ group: g, x: tx, z: tz, phase: i * 0.7 });
+      }
+    }
+
+    // 2. Gradski blokovi, barikade i srušene zgrade
+    if (isUrban) {
+      const ruinMat = new THREE.MeshStandardMaterial({ color: 0x3b4048, roughness: 0.95 });
+      const rubbleMat = new THREE.MeshStandardMaterial({ color: 0x5c5852, roughness: 1.0 });
+      for (let i = 0; i < 10; i++) {
+        const rx = -75 + (i % 5) * 37;
+        const rz = (i < 5 ? -1 : 1) * 42;
+        if (map.isWater(rx, rz)) continue;
+        const g = new THREE.Group();
+        const wallA = new THREE.Mesh(new THREE.BoxGeometry(7.5, 4.8 - (i % 3) * 1.1, 1.4), ruinMat);
+        wallA.position.set(0, 2.0, 0);
+        g.add(wallA);
+        const pile = new THREE.Mesh(new THREE.DodecahedronGeometry(2.8, 0), rubbleMat);
+        pile.position.set(2.8, 1.1, 1.2);
+        g.add(pile);
+        g.position.set(rx, map.getHeight(rx, rz), rz);
+        scene.add(g);
+        props.push({ group: g, x: rx, z: rz, phase: i * 1.1 });
+      }
+    }
+
+    // 3. Planinski grebeni i doline
+    if (isKarst) {
+      const rockMat = new THREE.MeshStandardMaterial({ color: isSnow ? 0xcfdbe6 : 0x676f78, roughness: 0.94 });
+      for (let i = 0; i < 8; i++) {
+        const ang = (i / 8) * Math.PI * 2 + 0.3;
+        const kx = Math.cos(ang) * 68;
+        const kz = Math.sin(ang) * 68;
+        if (map.isWater(kx, kz)) continue;
+        const crag = new THREE.Mesh(new THREE.ConeGeometry(10.5, 9.5 + (i % 3) * 3, 5), rockMat);
+        crag.position.set(kx, map.getHeight(kx, kz) + 3.5, kz);
+        scene.add(crag);
+        props.push({ group: crag, x: kx, z: kz, phase: i * 0.9 });
+      }
+    }
+
+    // 4. Kontrolne točke (3 taktičke zone na mapi za control_points / bridgehead / siege_surrender)
+    if (mission && ['control_points', 'bridgehead', 'siege_surrender'].includes(mission.objType)) {
+      const coords = [
+        { x: 0, z: 0 },
+        { x: -36, z: -18 },
+        { x: 36, z: 18 }
+      ];
+      coords.forEach((c, idx) => {
+        if (map.isWater(c.x, c.z)) return;
+        const ring = new THREE.Mesh(
+          new THREE.RingGeometry(8.5, 10.2, 32),
+          new THREE.MeshBasicMaterial({ color: 0xf1c40f, side: THREE.DoubleSide, transparent: true, opacity: 0.72 })
+        );
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.set(c.x, map.getHeight(c.x, c.z) + 0.25, c.z);
+        scene.add(ring);
+        props.push({ group: ring, x: c.x, z: c.z, phase: idx * 2.0, isZone: true });
+      });
+    }
+
+    // 5. Noćni reflektori / signalne vatre
+    if (isNight) {
+      for (let i = 0; i < 4; i++) {
+        const lx = -50 + i * 33;
+        const lz = (i % 2 === 0 ? -1 : 1) * 26;
+        const beacon = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.35, 0.7, 7.5, 6),
+          new THREE.MeshBasicMaterial({ color: 0xffb703 })
+        );
+        beacon.position.set(lx, map.getHeight(lx, lz) + 3.5, lz);
+        scene.add(beacon);
+        props.push({ group: beacon, x: lx, z: lz, phase: i * 1.5 });
+      }
+    }
+
+    return props;
+  };

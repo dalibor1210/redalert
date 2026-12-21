@@ -151,17 +151,17 @@ window.RTS.MODELS3D = {
 
   _commonMats() {
     return {
-      concrete: this._mat('concrete', { color: 0x9aa0a6, map: this._getTex('concrete'), roughness: 0.9, metalness: 0.06 }),
-      asphalt:  this._mat('asphalt',  { color: 0x2f3439, roughness: 0.92, metalness: 0.05 }),
+      concrete: this._mat('concrete', { color: 0x9aa0a6, map: this._getTex('concrete'), roughness: 0.62, metalness: 0.06 }),
+      asphalt:  this._mat('asphalt',  { color: 0x2f3439, roughness: 0.622, metalness: 0.05 }),
       steel:    this._mat('steel',    { color: 0x67727c, map: this._getTex('metal'), roughness: 0.42, metalness: 0.7 }),
       darkSteel:this._mat('dsteel',   { color: 0x282e34, roughness: 0.5, metalness: 0.65 }),
       hazard:   this._mat('hazard',   { map: this._getTex('hazard'), roughness: 0.6, metalness: 0.2 }),
       glass:    this._mat('glass',    { color: 0x85c1e9, emissive: 0x1b4f72, emissiveIntensity: 0.5, roughness: 0.12, metalness: 0.88 }),
       windowLit:this._mat('winlit',   { color: 0xf9e79f, emissive: 0xf39c12, emissiveIntensity: 0.75, roughness: 0.2 }),
-      rubber:   this._mat('rubber',   { color: 0x181a1c, roughness: 0.95, metalness: 0.05 }),
+      rubber:   this._mat('rubber',   { color: 0x181a1c, roughness: 0.65, metalness: 0.05 }),
       skin:     this._mat('skin',     { color: 0xd9a882, roughness: 0.8 }),
       gold:     this._mat('gold',     { color: 0xf1c40f, emissive: 0x7d6608, emissiveIntensity: 0.45, roughness: 0.28, metalness: 0.72 }),
-      sandbag:  this._mat('sandbag',  { color: 0xb09f7a, roughness: 0.95, metalness: 0.02 }),
+      sandbag:  this._mat('sandbag',  { color: 0xb09f7a, roughness: 0.65, metalness: 0.02 }),
       redGlow:  this._mat('redglow',  { color: 0xff3b30, emissive: 0xff2d20, emissiveIntensity: 0.95 }),
       greenGlow:this._mat('grnglow',  { color: 0x2ecc71, emissive: 0x27ae60, emissiveIntensity: 0.85 }),
       cyanGlow: this._mat('cynglow',  { color: 0x4fc3f7, emissive: 0x29b6f6, emissiveIntensity: 1.0 }),
@@ -874,7 +874,7 @@ window.RTS.MODELS3D = {
 
   createWreck(scale = 1.0) {
     const g = new THREE.Group();
-    const charMat = this._mat('charred', { color: 0x1d1d1d, roughness: 0.96, metalness: 0.25 });
+    const charMat = this._mat('charred', { color: 0x1d1d1d, roughness: 0.626, metalness: 0.25 });
     const emberMat = this._mat('ember', { color: 0xff5722, emissive: 0xff3d00, emissiveIntensity: 0.9 });
 
     const hull = new THREE.Mesh(new THREE.BoxGeometry(2.1 * scale, 0.85 * scale, 3.2 * scale), charMat);

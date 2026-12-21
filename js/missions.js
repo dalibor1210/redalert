@@ -255,34 +255,128 @@ window.RTS.MISSIONS = (() => {
   });
 
 
-  const MODE_ROTATION = ['destroy_hq', 'convoy', 'control_points', 'sabotage_extract', 'counter_battery', 'siege_surrender', 'bridgehead', 'survive', 'destroy_all'];
-  const MUTATOR_POOL = ['night', 'fog', 'snow', 'supply', 'mines'];
-  const AI_DOCTRINES = ['attrition', 'steel_wave', 'ambush', 'opportunist'];
 
-  const OP_MODE_MAP = {
-    1: 'commando',          // Plitvice: izvidnica, zasjede, čišćenje
-    2: 'sabotage_extract',  // Borovo Selo: izvlačenje i proboj
-    3: 'siege_surrender',   // Vojarne: blokada i predaja
-    4: 'survive',           // Vukovar: sektorska obrana
-    5: 'control_points',    // Dubrovnik: kote i obrana grada
-    6: 'bridgehead',        // Otkos/Orkan: ofenziva i prijelaz
-    7: 'sabotage_extract',  // Miljevci: prepad i povlačenje
-    8: 'convoy',            // Tigar: pratnja i deblokada
-    9: 'bridgehead',        // Maslenica: mostobran i pista
-    10: 'counter_battery',  // Medački džep: lov na baterije
-    11: 'survive',          // Zima '94: zimska izdržljivost
-    12: 'convoy',           // Bljesak: brzi koridor
-    13: 'control_points',   // Ljeto '95: planinske kote
-    14: 'destroy_all',      // Oluja: slom svih sektora
-    15: 'destroy_hq'        // Maestral: završni zapovjedni udar
+  // v35: Čisti presjek svih 75 misija — bez pozadinskog prepisivanja i bez lažnih valova
+  const MISSION_BLUEPRINTS = {
+    // 1. Plitvice (1991.) — Izvidnica, zasjede i kontrola prilaza (bez teškog oklopa, bez valova obrane)
+    '1.1': { objType: 'commando',          noWaves: true,  aiMode: 'patrol_ambush',  env: 'forest_fog',   zones: [{ x: 0, z: 0, r: 14, kind: 'objective' }] },
+    '1.2': { objType: 'sabotage_extract',  noWaves: true,  aiMode: 'flank_raid',     env: 'road_ambush',  zones: [{ x: 35, z: -25, r: 14, kind: 'evac' }] },
+    '1.3': { objType: 'control_points',    noWaves: false, aiMode: 'sector_push',    env: 'ridge_pass',   zones: [{ x: -20, z: 20, r: 12 }, { x: 10, z: -10, r: 12 }] },
+    '1.4': { objType: 'sabotage_extract',  noWaves: true,  aiMode: 'patrol_ambush',  env: 'night_ruins',  zones: [{ x: -45, z: 45, r: 15, kind: 'evac' }] },
+    '1.5': { objType: 'control_points',    noWaves: false, aiMode: 'sector_push',    env: 'coast_hold',   zones: [{ x: -30, z: 30, r: 13 }, { x: 0, z: 0, r: 13 }, { x: 30, z: -30, r: 13 }] },
+
+    // 2. Borovo Selo (1991.) — Izvlačenje iz okruženja i proboj kolone
+    '2.1': { objType: 'commando',          noWaves: true,  aiMode: 'patrol_ambush',  env: 'night_ruins',  zones: [{ x: 25, z: -25, r: 14, kind: 'objective' }] },
+    '2.2': { objType: 'sabotage_extract',  noWaves: true,  aiMode: 'flank_raid',     env: 'road_ambush',  zones: [{ x: -50, z: 50, r: 15, kind: 'evac' }] },
+    '2.3': { objType: 'convoy',            noWaves: true,  aiMode: 'flank_raid',     env: 'urban_ruins',  zones: [{ x: 55, z: -55, r: 16, kind: 'evac' }] },
+    '2.4': { objType: 'sabotage_extract',  noWaves: true,  aiMode: 'patrol_ambush',  env: 'road_ambush',  zones: [{ x: -40, z: 40, r: 15, kind: 'evac' }] },
+    '2.5': { objType: 'convoy',            noWaves: true,  aiMode: 'flank_raid',     env: 'urban_ruins',  zones: [{ x: 60, z: -60, r: 16, kind: 'evac' }] },
+
+    // 3. Vojarne / Rujanski rat (1991.) — Opsada, blokada i zapljena arsenala
+    '3.1': { objType: 'siege_surrender',   noWaves: false, aiMode: 'sally_out',      env: 'urban_ruins',  zones: [{ x: 35, z: -35, r: 18, kind: 'siege' }] },
+    '3.2': { objType: 'capture_oil',       noWaves: false, aiMode: 'sally_out',      env: 'road_ambush',  zones: [{ x: 0, z: 0, r: 14 }] },
+    '3.3': { objType: 'survive',           noWaves: false, aiMode: 'combined_arms',  env: 'coast_hold',   zones: [{ x: -45, z: 45, r: 18, kind: 'hold' }] },
+    '3.4': { objType: 'survive',           noWaves: false, aiMode: 'combined_arms',  env: 'coast_hold',   zones: [{ x: -45, z: 45, r: 18, kind: 'hold' }] },
+    '3.5': { objType: 'siege_surrender',   noWaves: false, aiMode: 'sally_out',      env: 'ridge_pass',   zones: [{ x: 40, z: -40, r: 18, kind: 'siege' }] },
+
+    // 4. Vukovar (1991.) — Sektorska obrana grada i ograničena opskrba
+    '4.1': { objType: 'survive',           noWaves: false, aiMode: 'combined_arms',  env: 'urban_ruins',  zones: [{ x: -35, z: 35, r: 16, kind: 'hold' }] },
+    '4.2': { objType: 'control_points',    noWaves: false, aiMode: 'sector_push',    env: 'urban_ruins',  zones: [{ x: -30, z: 25, r: 12 }, { x: 0, z: 0, r: 12 }, { x: 25, z: -20, r: 12 }, { x: 45, z: -45, r: 12 }] },
+    '4.3': { objType: 'survive',           noWaves: false, aiMode: 'arty_barrage',   env: 'night_ruins',  zones: [{ x: -30, z: 30, r: 16, kind: 'hold' }] },
+    '4.4': { objType: 'counter_battery',   noWaves: true,  aiMode: 'arty_barrage',   env: 'urban_ruins',  zones: [{ x: 45, z: -45, r: 16, kind: 'battery' }] },
+    '4.5': { objType: 'survive',           noWaves: false, aiMode: 'combined_arms',  env: 'urban_ruins',  zones: [{ x: -20, z: 20, r: 16, kind: 'hold' }] },
+
+    // 5. Dubrovnik (1991.) — Kote, Srđ i obrana prilaza
+    '5.1': { objType: 'control_points',    noWaves: false, aiMode: 'sector_push',    env: 'coast_hold',   zones: [{ x: -30, z: 30, r: 13 }, { x: 0, z: 0, r: 13 }, { x: 35, z: -35, r: 13 }] },
+    '5.2': { objType: 'convoy',            noWaves: true,  aiMode: 'flank_raid',     env: 'coast_hold',   zones: [{ x: -55, z: 55, r: 16, kind: 'evac' }] },
+    '5.3': { objType: 'survive',           noWaves: false, aiMode: 'arty_barrage',   env: 'night_ruins',  zones: [{ x: -45, z: 45, r: 16, kind: 'hold' }] },
+    '5.4': { objType: 'control_points',    noWaves: false, aiMode: 'sector_push',    env: 'ridge_pass',   zones: [{ x: 0, z: 0, r: 15, kind: 'hold' }] },
+    '5.5': { objType: 'survive',           noWaves: false, aiMode: 'combined_arms',  env: 'coast_hold',   zones: [{ x: -45, z: 45, r: 16, kind: 'hold' }] },
+
+    // 6. Otkos 10 i Orkan 91 (1991.) — Šumski i brdski prodori, mostobrani
+    '6.1': { objType: 'bridgehead',        noWaves: true,  aiMode: 'sector_push',    env: 'forest_fog',   zones: [{ x: 0, z: 0, r: 16, kind: 'bridge' }] },
+    '6.2': { objType: 'counter_battery',   noWaves: true,  aiMode: 'arty_barrage',   env: 'road_ambush',  zones: [{ x: 45, z: -45, r: 16, kind: 'battery' }] },
+    '6.3': { objType: 'capture_oil',       noWaves: true,  aiMode: 'patrol_ambush',  env: 'forest_fog',   zones: [{ x: -10, z: 10, r: 14 }, { x: 20, z: -20, r: 14 }] },
+    '6.4': { objType: 'siege_surrender',   noWaves: false, aiMode: 'sally_out',      env: 'urban_ruins',  zones: [{ x: 40, z: -40, r: 18, kind: 'siege' }] },
+    '6.5': { objType: 'control_points',    noWaves: false, aiMode: 'sector_push',    env: 'forest_fog',   zones: [{ x: -25, z: 25, r: 13 }, { x: 25, z: -25, r: 13 }] },
+
+    // 7. Miljevački plato (1992.) — Noćna infiltracija i brzi udar
+    '7.1': { objType: 'commando',          noWaves: true,  aiMode: 'patrol_ambush',  env: 'night_ruins',  zones: [{ x: 35, z: -35, r: 14, kind: 'objective' }] },
+    '7.2': { objType: 'sabotage_extract',  noWaves: true,  aiMode: 'flank_raid',     env: 'ridge_pass',   zones: [{ x: -55, z: 55, r: 15, kind: 'evac' }] },
+    '7.3': { objType: 'control_points',    noWaves: true,  aiMode: 'sector_push',    env: 'ridge_pass',   zones: [{ x: -20, z: 20, r: 13 }, { x: 20, z: -20, r: 13 }] },
+    '7.4': { objType: 'survive',           noWaves: false, aiMode: 'sally_out',      env: 'ridge_pass',   zones: [{ x: 0, z: 0, r: 16, kind: 'hold' }] },
+    '7.5': { objType: 'siege_surrender',   noWaves: false, aiMode: 'sally_out',      env: 'ridge_pass',   zones: [{ x: 40, z: -40, r: 18, kind: 'siege' }] },
+
+    // 8. Tigar i Dubrovnik (1992.) — Pratnja konvoja i deblokada zaleđa
+    '8.1': { objType: 'counter_battery',   noWaves: true,  aiMode: 'arty_barrage',   env: 'ridge_pass',   zones: [{ x: 35, z: -35, r: 16, kind: 'battery' }] },
+    '8.2': { objType: 'convoy',            noWaves: true,  aiMode: 'flank_raid',     env: 'coast_hold',   zones: [{ x: 55, z: -55, r: 16, kind: 'evac' }] },
+    '8.3': { objType: 'capture_oil',       noWaves: true,  aiMode: 'sector_push',    env: 'ridge_pass',   zones: [{ x: 0, z: 0, r: 14 }] },
+    '8.4': { objType: 'sabotage_extract',  noWaves: true,  aiMode: 'patrol_ambush',  env: 'coast_hold',   zones: [{ x: -55, z: 55, r: 15, kind: 'evac' }] },
+    '8.5': { objType: 'destroy_all',       noWaves: false, aiMode: 'combined_arms',  env: 'coast_hold',   zones: [{ x: 50, z: -50, r: 20 }] },
+
+    // 9. Maslenica (1993.) — Mostobran, pista i artiljerijski dvoboj
+    '9.1': { objType: 'bridgehead',        noWaves: true,  aiMode: 'sector_push',    env: 'bridge_zone',  zones: [{ x: 0, z: 0, r: 17, kind: 'bridge' }] },
+    '9.2': { objType: 'destroy_air',       noWaves: true,  aiMode: 'combined_arms',  env: 'coast_hold',   zones: [{ x: 45, z: -45, r: 18 }] },
+    '9.3': { objType: 'counter_battery',   noWaves: true,  aiMode: 'arty_barrage',   env: 'ridge_pass',   zones: [{ x: 30, z: -30, r: 16, kind: 'battery' }] },
+    '9.4': { objType: 'control_points',    noWaves: false, aiMode: 'sector_push',    env: 'ridge_pass',   zones: [{ x: -30, z: 30, r: 13 }, { x: 0, z: 0, r: 13 }, { x: 35, z: -35, r: 13 }] },
+    '9.5': { objType: 'bridgehead',        noWaves: false, aiMode: 'combined_arms',  env: 'bridge_zone',  zones: [{ x: 0, z: 0, r: 18, kind: 'bridge' }] },
+
+    // 10. Medački džep (1993.) — Lov na baterije i kontrola raskrižja
+    '10.1': { objType: 'counter_battery',  noWaves: true,  aiMode: 'arty_barrage',   env: 'snow_mud',     zones: [{ x: 35, z: -35, r: 16, kind: 'battery' }] },
+    '10.2': { objType: 'control_points',   noWaves: true,  aiMode: 'sector_push',    env: 'forest_fog',   zones: [{ x: -15, z: 15, r: 13 }, { x: 20, z: -20, r: 13 }] },
+    '10.3': { objType: 'sabotage_extract', noWaves: true,  aiMode: 'flank_raid',     env: 'night_ruins',  zones: [{ x: -55, z: 55, r: 15, kind: 'evac' }] },
+    '10.4': { objType: 'survive',          noWaves: false, aiMode: 'sally_out',      env: 'ridge_pass',   zones: [{ x: -35, z: 35, r: 16, kind: 'hold' }] },
+    '10.5': { objType: 'siege_surrender',  noWaves: false, aiMode: 'sally_out',      env: 'snow_mud',     zones: [{ x: 35, z: -35, r: 18, kind: 'siege' }] },
+
+    // 11. Zima '94 (1994.) — Snježna izdržljivost i planinski koridori
+    '11.1': { objType: 'convoy',           noWaves: true,  aiMode: 'flank_raid',     env: 'snow_mud',     zones: [{ x: 55, z: -55, r: 16, kind: 'evac' }] },
+    '11.2': { objType: 'survive',          noWaves: false, aiMode: 'combined_arms',  env: 'snow_mud',     zones: [{ x: -35, z: 35, r: 16, kind: 'hold' }] },
+    '11.3': { objType: 'counter_battery',  noWaves: true,  aiMode: 'arty_barrage',   env: 'ridge_pass',   zones: [{ x: 40, z: -40, r: 16, kind: 'battery' }] },
+    '11.4': { objType: 'bridgehead',       noWaves: true,  aiMode: 'sector_push',    env: 'snow_mud',     zones: [{ x: 0, z: 0, r: 17, kind: 'bridge' }] },
+    '11.5': { objType: 'destroy_all',      noWaves: false, aiMode: 'combined_arms',  env: 'snow_mud',     zones: [{ x: 50, z: -50, r: 20 }] },
+
+    // 12. Bljesak (1995.) — Brzi koridor i spajanje snaga
+    '12.1': { objType: 'convoy',           noWaves: true,  aiMode: 'flank_raid',     env: 'road_ambush',  zones: [{ x: 60, z: -60, r: 17, kind: 'evac' }] },
+    '12.2': { objType: 'control_points',   noWaves: true,  aiMode: 'sector_push',    env: 'urban_ruins',  zones: [{ x: -25, z: 25, r: 13 }, { x: 0, z: 0, r: 13 }, { x: 25, z: -25, r: 13 }] },
+    '12.3': { objType: 'counter_battery',  noWaves: true,  aiMode: 'arty_barrage',   env: 'road_ambush',  zones: [{ x: 45, z: -45, r: 16, kind: 'battery' }] },
+    '12.4': { objType: 'bridgehead',       noWaves: true,  aiMode: 'sector_push',    env: 'bridge_zone',  zones: [{ x: 0, z: 0, r: 17, kind: 'bridge' }] },
+    '12.5': { objType: 'siege_surrender',  noWaves: false, aiMode: 'sally_out',      env: 'urban_ruins',  zones: [{ x: 45, z: -45, r: 18, kind: 'siege' }] },
+
+    // 13. Ljeto '95 (1995.) — Planinske kote i obruč
+    '13.1': { objType: 'control_points',   noWaves: true,  aiMode: 'sector_push',    env: 'ridge_pass',   zones: [{ x: -25, z: 25, r: 13 }, { x: 25, z: -25, r: 13 }] },
+    '13.2': { objType: 'convoy',           noWaves: true,  aiMode: 'flank_raid',     env: 'ridge_pass',   zones: [{ x: 60, z: -60, r: 17, kind: 'evac' }] },
+    '13.3': { objType: 'counter_battery',  noWaves: true,  aiMode: 'arty_barrage',   env: 'ridge_pass',   zones: [{ x: 45, z: -45, r: 16, kind: 'battery' }] },
+    '13.4': { objType: 'survive',          noWaves: false, aiMode: 'combined_arms',  env: 'ridge_pass',   zones: [{ x: -35, z: 35, r: 16, kind: 'hold' }] },
+    '13.5': { objType: 'siege_surrender',  noWaves: false, aiMode: 'sally_out',      env: 'ridge_pass',   zones: [{ x: 45, z: -45, r: 18, kind: 'siege' }] },
+
+    // 14. Oluja (1995.) — Višesmjerni proboj i slom sektora
+    '14.1': { objType: 'counter_battery',  noWaves: true,  aiMode: 'arty_barrage',   env: 'night_ruins',  zones: [{ x: 45, z: -45, r: 16, kind: 'battery' }] },
+    '14.2': { objType: 'control_points',   noWaves: true,  aiMode: 'sector_push',    env: 'ridge_pass',   zones: [{ x: -35, z: 35, r: 14 }, { x: 0, z: 0, r: 14 }, { x: 35, z: -35, r: 14 }] },
+    '14.3': { objType: 'siege_surrender',  noWaves: false, aiMode: 'sally_out',      env: 'urban_ruins',  zones: [{ x: 45, z: -45, r: 18, kind: 'siege' }] },
+    '14.4': { objType: 'convoy',           noWaves: true,  aiMode: 'flank_raid',     env: 'forest_fog',   zones: [{ x: 60, z: -60, r: 17, kind: 'evac' }] },
+    '14.5': { objType: 'destroy_all',      noWaves: false, aiMode: 'combined_arms',  env: 'ridge_pass',   zones: [{ x: 55, z: -55, r: 22 }] },
+
+    // 15. Maestral i Južni potez (1995.) — Završni koalicijski pohod
+    '15.1': { objType: 'bridgehead',       noWaves: true,  aiMode: 'sector_push',    env: 'ridge_pass',   zones: [{ x: 0, z: 0, r: 18, kind: 'bridge' }] },
+    '15.2': { objType: 'control_points',   noWaves: true,  aiMode: 'sector_push',    env: 'bridge_zone',  zones: [{ x: -30, z: 30, r: 14 }, { x: 30, z: -30, r: 14 }] },
+    '15.3': { objType: 'counter_battery',  noWaves: true,  aiMode: 'arty_barrage',   env: 'ridge_pass',   zones: [{ x: 45, z: -45, r: 16, kind: 'battery' }] },
+    '15.4': { objType: 'sabotage_extract', noWaves: true,  aiMode: 'flank_raid',     env: 'urban_ruins',  zones: [{ x: -60, z: 60, r: 16, kind: 'evac' }] },
+    '15.5': { objType: 'destroy_hq',       noWaves: false, aiMode: 'combined_arms',  env: 'ridge_pass',   zones: [{ x: 60, z: -60, r: 22 }] }
   };
 
   ALL.forEach((m, idx) => {
-    if (m.id > 1 && OP_MODE_MAP[m.mainIndex]) {
-      // Keep explicit capture_oil / destroy_air where already set, otherwise align with operation
-      if (m.objType === 'destroy_hq' || m.objType === 'survive' || m.objType === 'destroy_all') {
-        m.objType = OP_MODE_MAP[m.mainIndex];
-      }
+    const bp = MISSION_BLUEPRINTS[m.code];
+    if (bp) {
+      m.objType = bp.objType;
+      m.noWaves = Boolean(bp.noWaves);
+      m.aiMode = bp.aiMode || 'combined_arms';
+      m.env = bp.env || 'road_ambush';
+      m.zones = bp.zones || [];
+    } else {
+      m.noWaves = false;
+      m.aiMode = 'combined_arms';
+      m.env = 'road_ambush';
+      m.zones = [];
     }
     if (m.objType === 'survive' && !m.surviveSec) m.surviveSec = 240;
     if (m.objType === 'convoy') m.surviveSec = 140;
@@ -290,13 +384,11 @@ window.RTS.MISSIONS = (() => {
     if (m.objType === 'siege_surrender') m.surviveSec = 120;
 
     const muts = [];
-    if (m.map === 'night') muts.push('night');
-    if (m.map === 'plitvice') muts.push('fog');
-    if (m.map === 'lika') muts.push('snow');
-    const m1 = MUTATOR_POOL[(idx + m.mainIndex) % MUTATOR_POOL.length];
-    if (!muts.includes(m1)) muts.push(m1);
+    if (m.map === 'night' || m.env === 'night_ruins') muts.push('night');
+    if (m.map === 'plitvice' || m.env === 'forest_fog') muts.push('fog');
+    if (m.map === 'lika' || m.env === 'snow_mud') muts.push('snow');
     m.mutators = muts.slice(0, 2);
-    m.aiDoctrine = AI_DOCTRINES[(m.mainIndex + m.subIndex) % AI_DOCTRINES.length];
+    m.aiDoctrine = m.aiMode;
   });
 
   function isUnlocked(missionId, progressMap = {}) {

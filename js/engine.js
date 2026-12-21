@@ -899,9 +899,9 @@ window.RTS.ENGINE = (() => {
       const isSnow = muts.includes('snow') || this.mapId === 'lika';
       const hasFog = muts.includes('fog') || this.mapId === 'plitvice';
 
-      this.sunLight.color.setHex(isNight ? 0x7aa2ff : (isSnow ? 0xeaf4ff : (this.map.def.sunColor || 0xfff5e0)));
-      this.sunLight.intensity = isNight ? 0.55 : (this.map.def.sunInt || 1.25);
-      this.ambLight.intensity = isNight ? 0.34 : (isSnow ? 0.78 : (this.map.def.ambInt || 0.65));
+      this.sunLight.color.setHex(isNight ? 0x9bbcff : (isSnow ? 0xf2f8ff : (this.map.def.sunColor || 0xfff5e0)));
+      this.sunLight.intensity = isNight ? 0.95 : (this.map.def.sunInt || 1.35);
+      this.ambLight.intensity = isNight ? 0.72 : (isSnow ? 0.95 : (this.map.def.ambInt || 0.85));
 
       const fogColor = isNight ? 0x0d1726 : (hasFog ? 0x9fb5c4 : (this.map.def.fog || 0x8eb8d6));
       const fogNear = hasFog ? 58 : 120;
@@ -1269,7 +1269,7 @@ window.RTS.ENGINE = (() => {
         .filter(u => u.cat === this.activeCat)
         .forEach(u => {
           const gate = TECH ? TECH.getEpochGate('unit', u.id, this.battleEpoch, this.capturedArmorUnlocked, this.mode, false) : { allowed: true, reason: '' };
-          const cpOk = (f !== this.playerFaction) || !TECH || !TECH.isCpUnlockedForType || TECH.isCpUnlockedForType('unit', u.id);
+          const cpOk = true;
           const ok = gate.allowed && cpOk && (this.mode === 'campaign' ? true : this.hasReqs(f, u.req));
           const reqText = !gate.allowed
             ? `${I18N.t('needReq')} ${gate.reason}`
@@ -2925,6 +2925,7 @@ window.RTS.ENGINE = (() => {
       }
 
       // 4. Aktivni valovi napada (uvijek koračaju prema igračevoj bazi/jedinicama)
+      if (this.mission && this.mission.noWaves) return;
       this.aiWaveTimer -= dt;
       if (this.aiWaveTimer <= 0) {
         const isSurvive = Boolean(this.mission && this.mission.objType === 'survive');

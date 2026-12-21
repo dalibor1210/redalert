@@ -878,6 +878,10 @@ window.RTS.ENGINE = (() => {
       // Ne smije se preklapati s drugom zgradom
       for (const b of this.buildings) {
         if (b.dead) continue;
+
+        if (b.mesh && MODELS.updateFlags) {
+          MODELS.updateFlags(b.mesh, this.time);
+        }
         if (Math.hypot(b.x - x, b.z - z) < (b.radius + def.size * 0.95 + 1.5)) return false;
       }
       return true;

@@ -558,22 +558,25 @@ window.RTS.ENGINE = (() => {
       const prog = this.getProgress();
       if (MISSIONS.isUnlocked && !MISSIONS.isUnlocked(m.id, prog)) return;
       this._clearBattle();
+      const bm = MISSIONS.forDifficulty ? MISSIONS.forDifficulty(m, diff || 'easy') : m;
       this.mode = 'campaign';
-      this.mission = m;
-      this.playerFaction = m.faction;
-      this.enemyFaction = m.enemyFaction;
+      this.mission = bm;
+      this.playerFaction = bm.faction;
+      this.enemyFaction = bm.enemyFaction;
       this.difficulty = diff || 'easy';
       this.diffCfg = DATA.DIFFICULTY[this.difficulty] || DATA.DIFFICULTY.easy;
-      this.mapId = m.map;
+      this.mapId = bm.map;
       this.fogEnabled = true;
-      this.surviveLeft = m.objType === 'survive' ? (m.surviveSec || 210) : 0;
+      this.surviveLeft = bm.objType === 'survive' ? (bm.surviveSec || 210) : 0;
 
-      this.credits[this.playerFaction] = Math.max(2000, m.credits + this.diffCfg.bonusCr);
-      this.credits[this.enemyFaction] = Math.round(m.credits * (0.85 + m.aiAggro * 0.25));
+      const isStealth = Boolean(bm.isStealth || !bm.pBuilds || bm.pBuilds.length === 0);
+      this.credits[this.playerFaction] = isStealth ? 0 : Math.max(2500, bm.credits + this.diffCfg.bonusCr);
+      const eMult = bm.eCreditMult != null ? bm.eCreditMult : 0.7;
+      this.credits[this.enemyFaction] = isStealth ? 0 : Math.round(bm.credits * eMult);
 
       this._setupWorld();
-      this._spawnPresetBase(this.playerFaction, this.map.playerSpawn, m.pBuilds, m.pUnits);
-      this._spawnPresetBase(this.enemyFaction, this.map.enemySpawn, m.eBuilds, m.eUnits);
+      this._spawnPresetBase(this.playerFaction, this.map.playerSpawn, bm.pBuilds, bm.pUnits);
+      this._spawnPresetBase(this.enemyFaction, this.map.enemySpawn, bm.eBuilds, bm.eUnits);
 
       this._finalizeStart(MISSIONS.getObjText(m, I18N.lang));
     },
@@ -2203,11 +2206,14 @@ window.RTS.ENGINE = (() => {
 
       this.aiTimer -= dt;
       if (this.aiTimer <= 0) {
-        this.aiTimer = (5.5 * this.diffCfg.aiBuildMult) / aggro;
-        // Pasivni ekonomski poticaj za AI da nikad ne stane
-        this.credits[f] += Math.round(130 * aggro);
+        const isStealth = Boolean(this.mission && (this.mission.isStealth || !this.mission.pBuilds || this.mission.pBuilds.length === 0));
+        const eMult = (this.mission && this.mission.eCreditMult != null) ? this.mission.eCreditMult : 0.7;
+        this.aiTimer = (isStealth ? 18 : 6.5 * this.diffCfg.aiBuildMult) / Math.max(0.4, aggro);
+        if (!isStealth) {
+          this.credits[f] += Math.round(75 * aggro * eMult);
+        }
 
-        const hq = this.buildings.find(b => !b.dead && b.faction === f && b.typeId === 'hq');
+        const hq = !isStealth && this.buildings.find(b => !b.dead && b.faction === f && b.typeId === 'hq');
         if (hq) {
           // 1. Gradnja nedostajuće baze po tehnološkom stablu
           const plan = ['power', 'refinery', 'barracks', 'warfactory', 'bunker', 'radar', 'aabattery', 'advpower', 'depot', 'airfield', 'turret', 'tech'];
@@ -2228,7 +2234,8 @@ window.RTS.ENGINE = (() => {
 
         // 2. Proizvodnja jedinica (pješadija + oklop + zrakoplovstvo)
         const combatUnits = this.units.filter(u => !u.dead && u.faction === f && !u.def.isHarvester);
-        const cap = Math.round((this.difficulty === 'hard' ? 24 : this.difficulty === 'medium' ? 16 : 10) * aggro);
+        const baseCap = this.difficulty === 'hard' ? 16 : this.difficulty === 'medium' ? 10 : 5;
+        const cap = isStealth ? 1 : Math.max(2, Math.round(baseCap * aggro));
         if (combatUnits.length < cap) {
           const pool = ['rifle', 'at', 'apc', 'tank_med'];
           if (this.hasReqs(f, ['depot'])) pool.push('tank_heavy', 'tank_heavy');

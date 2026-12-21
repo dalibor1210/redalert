@@ -8,7 +8,7 @@ window.RTS.MISSIONS = (() => {
       type: { hr: 'Taktika iznenađenja i čišćenje zone (lako pješaštvo, gusta magla)', de: 'Überraschungstaktik & Zonenräumung', en: 'Surprise & Zone Clearance' },
       map: 'plitvice', faction: 'hv', enemyFaction: 'sv', baseCredits: 4200, aiAggro: 0.62,
       subs: [
-        { sub: '1.1', map: 'plitvice', name: { hr: 'Uvodna izvidnica', de: 'Aufklärung', en: 'Reconnaissance' }, objType: 'commando', pBuilds: [], pUnits: ['scout','rifle','rifle','sniper','medic'], eBuilds: ['hq','power','bunker'], eUnits: ['rifle','scout'] },
+        { sub: '1.1', map: 'plitvice', name: { hr: 'Uvodna izvidnica', de: 'Aufklärung', en: 'Reconnaissance' }, objType: 'commando', pBuilds: [], pUnits: ['commando','sniper','sniper','rifle','rifle','at','medic','scout'], eBuilds: ['hq','power'], eUnits: ['rifle'] },
         { sub: '1.2', map: 'lika', name: { hr: 'Pokret kolone', de: 'Kolonnenmarsch', en: 'Column Movement' }, objType: 'destroy_hq', pBuilds: ['hq','power','barracks'], pUnits: ['apc','rifle','rifle','at','medic'], eBuilds: ['hq','power','barracks','bunker'], eUnits: ['rifle','at','scout'] },
         { sub: '1.3', map: 'plitvice', name: { hr: 'Zasjeda na prilazu', de: 'Hinterhalt am Zugang', en: 'Approach Ambush' }, objType: 'survive', surviveSec: 150, pBuilds: ['hq','power','barracks','bunker'], pUnits: ['rifle','rifle','at','sniper','medic'], eBuilds: ['hq','power','barracks'], eUnits: ['rifle','rifle','apc'] },
         { sub: '1.4', map: 'night', name: { hr: 'Čišćenje kompleksa', de: 'Komplex räumen', en: 'Clear Complex' }, objType: 'destroy_all', pBuilds: ['hq','power','refinery','barracks'], pUnits: ['commando','rifle','rifle','flamer','medic'], eBuilds: ['hq','power','barracks','bunker','bunker'], eUnits: ['rifle','rifle','at','apc'] },
@@ -254,7 +254,39 @@ window.RTS.MISSIONS = (() => {
     return (progressMap[id - 1] || 0) > 0;
   }
 
+
+  const DIFF_BALANCE = {
+    easy:   { pCreditMult: 1.35, eCreditMult: 0.45, eAggroMult: 0.65, eBuildCap: 0.55 },
+    medium: { pCreditMult: 1.05, eCreditMult: 0.72, eAggroMult: 0.90, eBuildCap: 0.80 },
+    hard:   { pCreditMult: 0.90, eCreditMult: 0.95, eAggroMult: 1.12, eBuildCap: 1.00 }
+  };
+
+  function forDifficulty(mission, diff = 'easy') {
+    const cfg = DIFF_BALANCE[diff] || DIFF_BALANCE.easy;
+    const isStealth = !mission.pBuilds || mission.pBuilds.length === 0;
+    const credits = isStealth ? 0 : Math.round(mission.credits * cfg.pCreditMult);
+    const aiAggro = +(mission.aiAggro * cfg.eAggroMult).toFixed(2);
+    const eBuilds = isStealth
+      ? mission.eBuilds.slice(0, Math.max(1, Math.min(2, Math.ceil(mission.eBuilds.length * 0.4))))
+      : mission.eBuilds.slice(0, Math.max(1, Math.ceil(mission.eBuilds.length * cfg.eBuildCap)));
+    const eUnits = isStealth
+      ? mission.eUnits.slice(0, 1)
+      : mission.eUnits.slice();
+    return {
+      ...mission,
+      difficulty: diff,
+      credits,
+      aiAggro,
+      eBuilds,
+      eUnits,
+      eCreditMult: cfg.eCreditMult,
+      isStealth
+    };
+  }
+
   return {
+    DIFF_BALANCE,
+    forDifficulty,
     ALL,
     MAIN_MISSIONS,
     isUnlocked,

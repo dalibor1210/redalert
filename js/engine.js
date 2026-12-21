@@ -206,28 +206,6 @@ window.RTS.ENGINE = (() => {
           AUDIO.playSfx('click');
           I18N.setLang(btn.dataset.lang);
           this.renderMissionList();
-          const btnResume = document.getElementById('btn-resume-mission');
-      if (btnResume) btnResume.addEventListener('click', () => this.resumeActiveMission());
-      const btnMenuSave = document.getElementById('btn-menu-quicksave');
-      if (btnMenuSave) btnMenuSave.addEventListener('click', () => {
-        this.saveToSlot('slot1', false);
-        this.updateMenuActiveBanner();
-      });
-      const btnExpAll = document.getElementById('btn-expand-all');
-      if (btnExpAll) btnExpAll.addEventListener('click', () => {
-        (MISSIONS.MAIN_MISSIONS || []).forEach(mm => { this.expandedOps[mm.code] = true; });
-        this.renderMissionList();
-      });
-      const btnColAll = document.getElementById('btn-collapse-all');
-      if (btnColAll) btnColAll.addEventListener('click', () => {
-        this.expandedOps = {};
-        this.renderMissionList();
-      });
-      const btnQsNow = document.getElementById('btn-quicksave-now');
-      if (btnQsNow) btnQsNow.addEventListener('click', () => {
-        this.saveToSlot('slot1', false);
-        this.updateMenuActiveBanner();
-      });
       this._updateMapSelectNames();
           if (this.running) this.renderBuildGrid();
         });
@@ -288,7 +266,34 @@ window.RTS.ENGINE = (() => {
         }
       });
 
-      // Export / Import JSON
+      const btnResume = document.getElementById('btn-resume-mission');
+      if (btnResume) btnResume.addEventListener('click', () => { AUDIO.playSfx('click'); this.resumeActiveMission(); });
+      const btnMenuSave = document.getElementById('btn-menu-quicksave');
+      if (btnMenuSave) btnMenuSave.addEventListener('click', () => {
+        AUDIO.playSfx('click');
+        this.saveToSlot('slot1', false);
+        this.updateMenuActiveBanner();
+      });
+      const btnExpAll = document.getElementById('btn-expand-all');
+      if (btnExpAll) btnExpAll.addEventListener('click', () => {
+        AUDIO.playSfx('click');
+        (MISSIONS.MAIN_MISSIONS || []).forEach(mm => { this.expandedOps[mm.code] = true; });
+        this.renderMissionList();
+      });
+      const btnColAll = document.getElementById('btn-collapse-all');
+      if (btnColAll) btnColAll.addEventListener('click', () => {
+        AUDIO.playSfx('click');
+        this.expandedOps = {};
+        this.renderMissionList();
+      });
+      const btnQsNow = document.getElementById('btn-quicksave-now');
+      if (btnQsNow) btnQsNow.addEventListener('click', () => {
+        AUDIO.playSfx('click');
+        this.saveToSlot('slot1', false);
+        this.updateMenuActiveBanner();
+      });
+
+            // Export / Import JSON
       document.getElementById('btn-export-json').addEventListener('click', () => this.exportJSON());
       document.getElementById('btn-import-json').addEventListener('click', () => this.importJSON());
       this._updateMapSelectNames();
@@ -347,8 +352,10 @@ window.RTS.ENGINE = (() => {
 
     resumeActiveMission() {
       if (!this.mission && !this.buildings.length && !this.units.length) return;
+      AUDIO.init();
       this.paused = false;
       this.running = !this.endShown;
+      this.lastFrame = performance.now();
       document.getElementById('main-menu').classList.add('hidden');
       document.getElementById('save-modal').classList.add('hidden');
       document.getElementById('hud').classList.remove('hidden');
@@ -2307,7 +2314,8 @@ window.RTS.ENGINE = (() => {
       this.eventTimer -= dt;
       if (this.eventTimer > 0) return;
       this.eventCount++;
-      this.eventTimer = this.difficulty === 'hard' ? 24 : this.difficulty === 'medium' ? 30 : 38;
+      const isSurv = Boolean(this.mission && this.mission.objType === 'survive');
+      this.eventTimer = isSurv ? (this.difficulty === 'hard' ? 55 : 70) : (this.difficulty === 'hard' ? 32 : 42);
 
       const isStealth = Boolean(this.mission && (this.mission.isStealth || !this.mission.pBuilds || this.mission.pBuilds.length === 0));
       const pAnchor = this.buildings.find(b => !b.dead && b.faction === this.playerFaction)
@@ -2419,26 +2427,67 @@ window.RTS.ENGINE = (() => {
         }
       }
 
-      // 3. Koordinirani valovi napada na igrača
+      // 3. Raspoređeni valovi napada (posebno prilagođeno za 15-minutne obrane s predahom)
       this.aiWaveTimer -= dt;
       if (this.aiWaveTimer <= 0) {
-        const minWave = this.difficulty === 'hard' ? 16 : this.difficulty === 'medium' ? 24 : 34;
-        this.aiWaveTimer = Math.max(minWave, (42 * this.diffCfg.aiBuildMult * waveMult) / Math.max(0.5, aggro));
+        const isSurvive = Boolean(this.mission && this.mission.objType === 'survive');
+        const totalSec = (this.mission && this.mission.surviveSec) || 900;
+        const elapsed = Math.max(0, totalSec - (this.surviveLeft || 0));
+        const progress = isSurvive ? Math.min(1, elapsed / Math.max(1, totalSec)) : 0.5;
+
+        // Predah između valova da igrač stigne popraviti, obnoviti struju i obraniti se
+        const baseInterval = isSurvive
+          ? (this.difficulty === 'hard' ? 95 : this.difficulty === 'medium' ? 115 : 135)
+          : (this.difficulty === 'hard' ? 45 : this.difficulty === 'medium' ? 60 : 75);
+        this.aiWaveTimer = Math.max(35, (baseInterval * waveMult) / Math.max(0.65, Math.min(1.4, aggro)));
+
         const target = this.buildings.find(b => !b.dead && b.faction === this.playerFaction)
           || this.units.find(u => !u.dead && u.faction === this.playerFaction);
         if (!target) return;
 
+        // Dodaj ciljani val jedinica prema fazi 15-minutne bitke
+        const phaseMult = progress < 0.25 ? 0.7 : progress < 0.65 ? 1.0 : 1.35;
+        const diffCount = this.difficulty === 'hard' ? 5 : this.difficulty === 'medium' ? 3 : 2;
+        const waveSpawnCount = Math.max(2, Math.round(diffCount * phaseMult));
+        const pool = progress < 0.3
+          ? ['rifle', 'at', 'apc']
+          : progress < 0.7
+            ? ['tank_med', 'apc', 'at', 'vbr']
+            : ['tank_heavy', 'tank_med', 'vbr', 'howitzer'];
+
+        const spawned = [];
+        for (let i = 0; i < waveSpawnCount; i++) {
+          const t = pool[Math.floor(Math.random() * pool.length)];
+          const sx = Math.max(-92, Math.min(92, this.map.enemySpawn.x + (Math.random() - 0.5) * 18));
+          const sz = Math.max(-92, Math.min(92, this.map.enemySpawn.z + (Math.random() - 0.5) * 18));
+          if (this.map && this.map.isPassable(sx, sz, false)) {
+            const nu = this.spawnUnit(t, f, sx, sz);
+            if (nu) spawned.push(nu);
+          }
+        }
+
         const attackers = this.units.filter(u => !u.dead && u.faction === f && !u.def.isHarvester);
-        const waveSize = Math.max(3, Math.ceil(attackers.length * 0.65));
+        const share = this.difficulty === 'hard' ? 0.75 : this.difficulty === 'medium' ? 0.60 : 0.45;
+        const waveSize = Math.max(2, Math.ceil(attackers.length * share));
         attackers.slice(0, waveSize).forEach(u => {
           if (u.def.isAir) AIR.orderAttack(u, target, this);
           else { u.attackTarget = target; u.moveTarget = { x: target.x, z: target.z }; }
         });
 
+        // Kratka najava vala i logistički predah za igrača
+        const waveNum = Math.min(8, Math.max(1, Math.floor(progress * 7) + 1));
+        this.credits[this.playerFaction] += this.difficulty === 'easy' ? 650 : 400;
+        AUDIO.eva(
+          I18N.lang === 'en'
+            ? `Wave ${waveNum} incoming — rebuild & hold!`
+            : `Val ${waveNum} u dolasku — popravi i obrani!`,
+          true
+        );
+
         // Na srednjoj i teškoj težini AI povremeno koristi potporu ako ima Radar/Aerodrom
         if (this.difficulty !== 'easy' && this.hasReqs(f, ['radar']) && !(this.supportCd[f].artillery > 0)) {
           AIR.launchSupport('artillery', f, target.x, target.z, this);
-          this.supportCd[f].artillery = 95;
+          this.supportCd[f].artillery = 140;
         }
       }
     },
@@ -2706,6 +2755,8 @@ window.RTS.ENGINE = (() => {
         AUDIO.eva('savedOk', true);
         this.renderSaveSlots('save-slots-ingame', true);
         this.renderSaveSlots('save-slots-menu', false);
+        const st = document.getElementById('amb-status');
+        if (st) st.textContent = `Spremljeno (${saves[slotId].ts})`;
       }
     },
 

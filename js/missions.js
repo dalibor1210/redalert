@@ -260,7 +260,6 @@ window.RTS.MISSIONS = (() => {
   const AI_DOCTRINES = ['attrition', 'steel_wave', 'ambush', 'opportunist'];
 
   ALL.forEach((m, idx) => {
-    // Keep 1.1 as commando intro, diversify the rest
     if (m.id > 1 && (m.objType === 'destroy_hq' || m.objType === 'survive' || m.objType === 'destroy_all')) {
       const pick = MODE_ROTATION[(idx * 3 + m.mainIndex) % MODE_ROTATION.length];
       if (m.mainIndex <= 2 && (pick === 'counter_battery' || pick === 'siege_surrender')) {
@@ -269,6 +268,11 @@ window.RTS.MISSIONS = (() => {
         m.objType = pick;
       }
     }
+    if (m.objType === 'survive' && !m.surviveSec) m.surviveSec = 240;
+    if (m.objType === 'convoy') m.surviveSec = 140;
+    if (m.objType === 'control_points') m.surviveSec = 135;
+    if (m.objType === 'siege_surrender') m.surviveSec = 120;
+
     const muts = [];
     const m1 = MUTATOR_POOL[(idx + m.mainIndex) % MUTATOR_POOL.length];
     const m2 = MUTATOR_POOL[(idx * 2 + 1) % MUTATOR_POOL.length];

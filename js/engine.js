@@ -140,6 +140,9 @@ window.RTS.ENGINE = (() => {
     eventCount: 0,
     aiPatrolTimer: 12,
     gameSpeed: 1,
+    extractZone: null,
+    extractProgress: 0,
+    extractSquadSpawned: false,
 
     // Menu state
     menuCampFaction: 'hv',
@@ -663,7 +666,8 @@ window.RTS.ENGINE = (() => {
       document.getElementById('btn-end-next').addEventListener('click', () => {
         document.getElementById('end-modal').classList.add('hidden');
         if (this.mode === 'campaign' && this.mission) {
-          const nextId = this.mission.id < 50 ? this.mission.id + 1 : 1;
+          const maxId = (MISSIONS.ALL && MISSIONS.ALL.length) || 75;
+          const nextId = this.mission.id < maxId ? this.mission.id + 1 : 1;
           this.startMission(nextId, this.difficulty);
         } else {
           this.startSkirmish({
@@ -811,6 +815,10 @@ window.RTS.ENGINE = (() => {
       this.supportCd = { hv: {}, sv: {} };
       this.doctrineCd = {};
       this.activeBuffs = { evac: 0, hold: 0, raid: 0, pincer: 0, morale: 0 };
+      this.extractZone = null;
+      this.extractProgress = 0;
+      this.extractSquadSpawned = false;
+      if (this._extractMesh) { this.scene.remove(this._extractMesh); this._extractMesh = null; }
     },
 
     startSkirmish(opts) {
@@ -873,7 +881,7 @@ window.RTS.ENGINE = (() => {
       this._spawnPresetBase(this.playerFaction, this.map.playerSpawn, bm.pBuilds, bm.pUnits);
       this._spawnPresetBase(this.enemyFaction, this.map.enemySpawn, bm.eBuilds, bm.eUnits);
 
-      this._finalizeStart(MISSIONS.getObjText(m, I18N.lang));
+      this._finalizeStart(MISSIONS.getObjText(bm, I18N.lang));
     },
 
     _setupWorld() {
@@ -916,11 +924,26 @@ window.RTS.ENGINE = (() => {
       if (nameEl) nameEl.textContent = this.mission ? (this.mission.title[lang] || this.mission.title.hr) : (lang === 'de' ? 'Schnellgefecht' : lang === 'en' ? 'Skirmish' : 'Brza bitka');
       document.getElementById('hud-objective').textContent = objText;
 
+      const isTimedMode = this.mission && ['survive', 'convoy', 'control_points', 'siege_surrender'].includes(this.mission.objType);
+      if (isTimedMode && this.surviveLeft <= 0) this.surviveLeft = (this.mission && this.mission.surviveSec) || 140;
       const timerWrap = document.getElementById('hud-timer-wrap');
-      timerWrap.style.display = this.surviveLeft > 0 ? '' : 'none';
+      timerWrap.style.display = (this.surviveLeft > 0 || isTimedMode) ? '' : 'none';
 
       this.running = true;
       this.renderBuildGrid();
+      if (this.mission && this.mission.objType === 'sabotage_extract' && this.map) {
+        const ps = this.map.playerSpawn || { x: -60, z: 60 };
+        const ex = Math.max(-86, Math.min(86, ps.x * 0.45));
+        const ez = Math.max(-86, Math.min(86, ps.z * 0.45));
+        this.extractZone = { x: ex, z: ez, r: 16 };
+        const ringGeo = new THREE.RingGeometry(13.5, 16.0, 36);
+        const ringMat = new THREE.MeshBasicMaterial({ color: 0x2ecc71, side: THREE.DoubleSide, transparent: true, opacity: 0.85 });
+        const ring = new THREE.Mesh(ringGeo, ringMat);
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.set(ex, this.getHeight(ex, ez) + 0.35, ez);
+        this.scene.add(ring);
+        this._extractMesh = ring;
+      }
       this.updateHud();
       AUDIO.eva(objText, true);
     },
@@ -1896,6 +1919,10 @@ window.RTS.ENGINE = (() => {
         this.time += dt;
         this._updateCamera(dt);
         if (this.map) this.map.update(dt, this.time);
+        if (this._extractMesh) {
+          const s = 1 + Math.sin(this.time * 4) * 0.06;
+          this._extractMesh.scale.set(s, s, 1);
+        }
 
         this._updateSupports(dt);
         this._updateBuildings(dt);
@@ -2772,7 +2799,7 @@ window.RTS.ENGINE = (() => {
           AUDIO.eva(I18N.lang === 'en' ? 'Incoming artillery!' : 'Dolazi topnički baraž!', true);
         } else {
           this.credits[this.playerFaction] += 400;
-          AUDIO.eva('Dodatni krediti za logistiku (+400$)', true);
+          AUDIO.eva(I18N.lang === 'de' ? 'Zusätzliche Logistik-Credits (+400$)' : I18N.lang === 'en' ? 'Logistics bonus credits (+400$)' : 'Dodatni krediti za logistiku (+400$)', true);
         }
       }
     },
@@ -3098,6 +3125,8 @@ window.RTS.ENGINE = (() => {
         } else if (this.mission.objType === 'control_points') {
           const held = Math.min(3, Math.floor(this.time / 45) + 1);
           objEl.textContent = `${baseObj} • ${this._ext('cpControlPrefix', 'Zones')} ${held}/3`;
+        } else if (this.mission.objType === 'sabotage_extract' && eLeft === 0) {
+          objEl.textContent = `${this._ext('cpExtractReady', 'Extract forces at EVAC zone!')} • ${Math.round(this.extractProgress)}%`;
         } else {
           objEl.textContent = `${baseObj} • ${tPref}: ${eLeft}`;
         }
@@ -3144,7 +3173,7 @@ window.RTS.ENGINE = (() => {
       // Poraz: igrač izgubio sve zgrade i borbene jedinice (ili HQ u survive misiji)
       const pHQ = pBuilds.some(b => b.typeId === 'hq');
       const isSpecialObj = this.mission && ['sabotage_extract', 'convoy', 'control_points', 'siege_surrender', 'bridgehead', 'counter_battery'].includes(this.mission.objType);
-      if ((this.mission && this.mission.objType === 'survive' && !pHQ) || (pBuilds.length === 0 && pUnits.length === 0)) {
+      if ((this.mission && this.mission.objType === 'survive' && !pHQ) || (pBuilds.length === 0 && pUnits.length === 0) || (this.mission && ['convoy', 'sabotage_extract'].includes(this.mission.objType) && pUnits.length === 0)) {
         this._finishBattle(false);
         return;
       }
@@ -3152,7 +3181,26 @@ window.RTS.ENGINE = (() => {
       // Provjera cilja pobjede
       let won = false;
       if (this.mission && this.mission.objType === 'sabotage_extract') {
-        won = eBuilds.length === 0 && this.time >= 25 && pUnits.length > 0;
+        if (eBuilds.length === 0 && !this.extractSquadSpawned && this.map) {
+          this.extractSquadSpawned = true;
+          const ps = this.map.playerSpawn || { x: -60, z: 60 };
+          ['commando', 'medic', 'rifle', 'rifle'].forEach((t, i) => {
+            const sx = Math.max(-90, Math.min(90, ps.x + (i - 1.5) * 4));
+            const sz = Math.max(-90, Math.min(90, ps.z + 4));
+            const u = this.spawnUnit(t, this.playerFaction, sx, sz);
+            if (u && this.extractZone) {
+              u.moveTarget = { x: this.extractZone.x + (i - 1.5) * 3, z: this.extractZone.z };
+            }
+          });
+          AUDIO.eva(this._ext('cpForcesSpawned', 'Extraction forces deployed!'), true);
+        }
+        if (this.extractZone && eBuilds.length === 0) {
+          const inZone = pUnits.filter(u => Math.hypot(u.x - this.extractZone.x, u.z - this.extractZone.z) <= this.extractZone.r).length;
+          if (inZone >= 1) {
+            this.extractProgress = Math.min(100, this.extractProgress + 1.8);
+          }
+        }
+        won = eBuilds.length === 0 && pUnits.length > 0 && (this.extractProgress >= 100 || this.time >= 110);
       } else if (this.mission && this.mission.objType === 'convoy') {
         won = this.time >= 140 && pUnits.length > 0;
       } else if (this.mission && this.mission.objType === 'control_points') {
@@ -3170,8 +3218,8 @@ window.RTS.ENGINE = (() => {
       } else if (this.mission.objType === 'survive') {
         won = this.surviveLeft <= 0 && pHQ;
       } else if (this.mission.objType === 'capture_oil') {
-        const oils = (this.map.neutrals || []).filter(n => n.type === 'oil');
-        won = oils.length > 0 && oils.every(o => o.owner === this.playerFaction);
+        const oils = (this.map && this.map.neutrals ? this.map.neutrals : []).filter(n => n.type === 'oil');
+        won = oils.length > 0 ? oils.every(o => o.owner === this.playerFaction) : (eBuilds.length === 0);
       } else if (this.mission.objType === 'destroy_air') {
         won = !eBuilds.some(b => b.typeId === 'airfield' || b.typeId === 'radar');
       } else if (this.mission.objType === 'commando') {
@@ -3277,7 +3325,7 @@ window.RTS.ENGINE = (() => {
         this.renderSaveSlots('save-slots-ingame', true);
         this.renderSaveSlots('save-slots-menu', false);
         const st = document.getElementById('amb-status');
-        if (st) st.textContent = `Spremljeno (${saves[slotId].ts})`;
+        if (st) st.textContent = `${this._ext('cpSavedMsg', 'Saved')} (${saves[slotId].ts})`;
       }
     },
 

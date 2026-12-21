@@ -565,7 +565,12 @@ window.RTS.ENGINE = (() => {
 
       const uniqUnits = [...new Set(m.pUnits)].map(uid => {
         const d = DATA.UNITS[uid];
-        return d ? DATA.getUnitName(d, m.faction, lang) : uid;
+        if (!d) return uid;
+        if (TECH && m.faction === 'hv' && lang === 'hr') {
+          const ev = TECH.getUnitEvolution(d.id, mEp, 'hv');
+          if (ev && ev.name) return ev.name;
+        }
+        return DATA.getUnitName(d, m.faction, lang);
       });
       document.getElementById('br-units').textContent = uniqUnits.join(', ');
 
@@ -1144,12 +1149,7 @@ window.RTS.ENGINE = (() => {
       Object.values(DATA.UNITS)
         .filter(u => u.cat === this.activeCat)
         .forEach(u => {
-          const hasProd = u.cat === 'air'
-            ? this.buildings.some(x => !x.dead && x.faction === f && x.typeId === 'airfield')
-            : u.cat === 'vehicle'
-              ? this.buildings.some(x => !x.dead && x.faction === f && x.typeId === 'warfactory')
-              : false;
-          const gate = TECH ? TECH.getEpochGate('unit', u.id, this.battleEpoch, this.capturedArmorUnlocked, this.mode, hasProd) : { allowed: true, reason: '' };
+          const gate = TECH ? TECH.getEpochGate('unit', u.id, this.battleEpoch, this.capturedArmorUnlocked, this.mode, false) : { allowed: true, reason: '' };
           const ok = gate.allowed && this.hasReqs(f, u.req);
           const reqText = !gate.allowed
             ? `${I18N.t('needReq')} ${gate.reason}`
@@ -1176,6 +1176,10 @@ window.RTS.ENGINE = (() => {
     trainUnit(typeId, faction) {
       const def = DATA.UNITS[typeId];
       if (!def || !this.hasReqs(faction, def.req)) return false;
+      if (faction === this.playerFaction && TECH) {
+        const gate = TECH.getEpochGate('unit', typeId, this.battleEpoch, this.capturedArmorUnlocked, this.mode, false);
+        if (!gate.allowed) return false;
+      }
       if (this.credits[faction] < def.cost) {
         if (faction === this.playerFaction) AUDIO.eva('noCredits');
         return false;

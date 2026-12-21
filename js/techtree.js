@@ -151,27 +151,49 @@ window.RTS.TECH = (() => {
     return arr[ep] || null;
   }
 
-  // Minimalna epoha za zgrade i jedinice u kampanji (Epoha I = pješaštvo/zaklon, Epoha II = zapljena oklopa, Epoha III = Zemunik/zrak)
+  // Minimalna epoha za zgrade i jedinice (vrijedi i u Kampanji i u Brzoj bitci!)
   const BUILDING_MIN_EPOCH = {
+    hq: 1,
+    power: 1,
+    refinery: 1,
+    barracks: 1,
+    bunker: 1,
     warfactory: 2,
     turret: 2,
     aabattery: 2,
     depot: 2,
     radar: 2,
+    advpower: 3,
     airfield: 3,
     tech: 4
   };
 
   const UNIT_MIN_EPOCH = {
+    // Epoha I — Improvizacija i policija (lako pješaštvo, sanitet, izvidnica)
+    rifle: 1,
+    medic: 1,
+    commando: 1,
+    sniper: 1,
+    harvester: 1,
+    scout: 1,
+    // Epoha II — Otpor i zapljena (PO timovi, inženjerci, PZO, oklopnjaci, zarobljeni T-55)
+    at: 2,
+    engineer: 2,
+    aa_inf: 2,
+    flamer: 2,
+    apc: 2,
+    aa_veh: 2,
     tank_med: 2,
+    // Epoha III — Profesionalizacija (teški oklop, VBR, haubice, prvi Mi-8 i MiG-21)
     tank_heavy: 3,
     vbr: 3,
     howitzer: 3,
-    aa_veh: 2,
     heli_scout: 3,
-    heli_attack: 4,
     jet_fighter: 3,
+    // Epoha IV — Specijalizacija (borbeni Mi-24, jurišni zrakoplovi)
+    heli_attack: 4,
     jet_bomber: 4,
+    // Epoha VI — NATO standard
     patria: 6,
     pzh2000: 6,
     kiowa: 6,
@@ -181,25 +203,18 @@ window.RTS.TECH = (() => {
   };
 
   function getEpochGate(kind, typeId, battleEpoch, capturedArmorUnlocked, mode = 'campaign', hasExistingBuilding = false) {
-    if (mode !== 'campaign') {
-      const minEpSk = kind === 'unit' ? (UNIT_MIN_EPOCH[typeId] || 1) : 1;
-      if (minEpSk === 6 && (Number(battleEpoch) || 1) < 6) {
-        return { allowed: false, reason: 'Epoha 6' };
-      }
-      return { allowed: true, reason: '' };
-    }
     const ep = Number(battleEpoch) || 1;
     const minEp = kind === 'building' ? (BUILDING_MIN_EPOCH[typeId] || 1) : (UNIT_MIN_EPOCH[typeId] || 1);
 
-    // Ako misija već na početku ima zgradu ili oklop, ne zaključavaj je
-    if (hasExistingBuilding) return { allowed: true, reason: '' };
+    // Za zgrade u kampanji: ako misija već ima tu zgradu na mapi, dopusti je
+    if (kind === 'building' && hasExistingBuilding) return { allowed: true, reason: '' };
 
     if (ep < minEp) {
       return { allowed: false, reason: `Epoha ${minEp}` };
     }
 
-    // U Epohi II tvornica oklopa i tenkovi traže Zapljenu (zauzimanje zgrade inženjercem ili čvor e2_zapljena)
-    if (ep === 2 && !capturedArmorUnlocked && (typeId === 'warfactory' || typeId === 'tank_med' || typeId === 'tank_heavy')) {
+    // U Epohi II u kampanji tvornica oklopa i tenkovi traže Zapljenu (zauzimanje zgrade inženjercem ili čvor e2_zapljena)
+    if (mode === 'campaign' && ep === 2 && !capturedArmorUnlocked && (typeId === 'warfactory' || typeId === 'tank_med' || typeId === 'tank_heavy')) {
       return { allowed: false, reason: 'Zapljena' };
     }
 

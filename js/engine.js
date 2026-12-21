@@ -138,6 +138,7 @@ window.RTS.ENGINE = (() => {
     endShown: false,
     eventTimer: 26,
     eventCount: 0,
+    aiPatrolTimer: 12,
 
     // Menu state
     menuCampFaction: 'hv',
@@ -832,7 +833,7 @@ window.RTS.ENGINE = (() => {
       this.camAngle = Math.PI * 0.25;
 
       this.aiTimer = 6;
-      this.aiWaveTimer = this.diffCfg.aiGraceSec;
+      this.aiWaveTimer = Math.min(16, this.diffCfg.aiGraceSec || 14);
       this.crateTimer = 25;
       this.autosaveTimer = 60;
 
@@ -2700,7 +2701,6 @@ window.RTS.ENGINE = (() => {
 
         const hq = !isStealth && this.buildings.find(b => !b.dead && b.faction === f && b.typeId === 'hq');
         if (hq) {
-          // 1. Gradnja nedostajuće baze po tehnološkom stablu
           const plan = ['power', 'refinery', 'barracks', 'warfactory', 'bunker', 'radar', 'aabattery', 'advpower', 'depot', 'airfield', 'turret', 'tech'];
           for (const bType of plan) {
             const bDef = DATA.BUILDINGS[bType];
@@ -2722,12 +2722,12 @@ window.RTS.ENGINE = (() => {
           }
         }
 
-        // 2. Proizvodnja jedinica (pješadija + oklop + zrakoplovstvo)
+        // 2. Proizvodnja jedinica (direktno ako nema HQ/vojarnu u misiji)
         const combatUnits = this.units.filter(u => !u.dead && u.faction === f && !u.def.isHarvester);
-        const baseCap = this.difficulty === 'hard' ? 28 : this.difficulty === 'medium' ? 18 : 11;
+        const baseCap = this.difficulty === 'hard' ? 30 : this.difficulty === 'medium' ? 20 : 14;
         const cap = isStealth
-          ? (this.difficulty === 'hard' ? 5 : this.difficulty === 'medium' ? 3 : 2)
-          : Math.max(4, Math.round(baseCap * aggro));
+          ? (this.difficulty === 'hard' ? 6 : this.difficulty === 'medium' ? 4 : 3)
+          : Math.max(6, Math.round(baseCap * aggro));
         if (combatUnits.length < cap) {
           const pool = this.difficulty === 'easy'
             ? ['rifle', 'at', 'scout', 'apc']
@@ -2738,11 +2738,38 @@ window.RTS.ENGINE = (() => {
           if (this.hasReqs(f, ['airfield'])) pool.push('heli_attack', 'jet_fighter');
           if (this.hasReqs(f, ['tech'])) pool.push('howitzer', 'jet_bomber', 'commando');
           const pick = pool[Math.floor(Math.random() * pool.length)];
-          this.trainUnit(pick, f);
+          if (!this.trainUnit(pick, f)) {
+            const origin = (this.map && this.map.enemySpawn) || { x: 70, z: -70 };
+            const sx = Math.max(-92, Math.min(92, origin.x + (Math.random() - 0.5) * 16));
+            const sz = Math.max(-92, Math.min(92, origin.z + (Math.random() - 0.5) * 16));
+            if (this.map && this.map.isPassable(sx, sz, false)) this.spawnUnit(pick, f, sx, sz);
+          }
         }
       }
 
-      // 3. Raspoređeni valovi napada (posebno prilagođeno za 15-minutne obrane s predahom)
+      // 3b. Pametne patrole i bočni izvidnici (da karta nikad ne izgleda prazno)
+      this.aiPatrolTimer -= dt;
+      if (this.aiPatrolTimer <= 0) {
+        this.aiPatrolTimer = this.difficulty === 'hard' ? 16 : this.difficulty === 'medium' ? 22 : 28;
+        const eUnits = this.units.filter(u => !u.dead && u.faction === f && !u.def.isHarvester && !u.moveTarget && !u.attackTarget);
+        const pTargets = this.buildings.filter(b => !b.dead && b.faction === this.playerFaction);
+        if (eUnits.length > 0 && pTargets.length > 0) {
+          const flankTarget = pTargets[Math.floor(Math.random() * pTargets.length)];
+          eUnits.slice(0, Math.max(1, Math.min(4, Math.ceil(eUnits.length * 0.4)))).forEach((u, i) => {
+            if (u.def.isAir) {
+              AIR.orderAttack(u, flankTarget, this);
+            } else {
+              const ang = (i / 4) * Math.PI * 2;
+              u.moveTarget = {
+                x: Math.max(-92, Math.min(92, flankTarget.x + Math.cos(ang) * 24)),
+                z: Math.max(-92, Math.min(92, flankTarget.z + Math.sin(ang) * 24))
+              };
+            }
+          });
+        }
+      }
+
+      // 4. Aktivni valovi napada (uvijek koračaju prema igračevoj bazi/jedinicama)
       this.aiWaveTimer -= dt;
       if (this.aiWaveTimer <= 0) {
         const isSurvive = Boolean(this.mission && this.mission.objType === 'survive');
@@ -2750,46 +2777,49 @@ window.RTS.ENGINE = (() => {
         const elapsed = Math.max(0, totalSec - (this.surviveLeft || 0));
         const progress = isSurvive ? Math.min(1, elapsed / Math.max(1, totalSec)) : 0.5;
 
-        // Predah između valova da igrač stigne popraviti, obnoviti struju i obraniti se
         const baseInterval = isSurvive
-          ? (this.difficulty === 'hard' ? 95 : this.difficulty === 'medium' ? 115 : 135)
-          : (this.difficulty === 'hard' ? 45 : this.difficulty === 'medium' ? 60 : 75);
-        this.aiWaveTimer = Math.max(35, (baseInterval * waveMult) / Math.max(0.65, Math.min(1.4, aggro)));
+          ? (this.difficulty === 'hard' ? 55 : this.difficulty === 'medium' ? 70 : 85)
+          : (this.difficulty === 'hard' ? 35 : this.difficulty === 'medium' ? 48 : 62);
+        this.aiWaveTimer = Math.max(28, (baseInterval * waveMult) / Math.max(0.7, Math.min(1.4, aggro)));
 
         const target = this.buildings.find(b => !b.dead && b.faction === this.playerFaction)
           || this.units.find(u => !u.dead && u.faction === this.playerFaction);
         if (!target) return;
 
-        // Dodaj ciljani val jedinica prema fazi 15-minutne bitke
-        const phaseMult = progress < 0.25 ? 0.7 : progress < 0.65 ? 1.0 : 1.35;
-        const diffCount = this.difficulty === 'hard' ? 5 : this.difficulty === 'medium' ? 3 : 2;
+        const phaseMult = progress < 0.25 ? 0.85 : progress < 0.65 ? 1.15 : 1.45;
+        const diffCount = this.difficulty === 'hard' ? 6 : this.difficulty === 'medium' ? 4 : 3;
         const waveSpawnCount = Math.max(2, Math.round(diffCount * phaseMult));
         const pool = progress < 0.3
-          ? ['rifle', 'at', 'apc']
+          ? ['rifle', 'at', 'apc', 'scout']
           : progress < 0.7
             ? ['tank_med', 'apc', 'at', 'vbr']
             : ['tank_heavy', 'tank_med', 'vbr', 'howitzer'];
 
+        const origin = (this.map && this.map.enemySpawn) || { x: 70, z: -70 };
         const spawned = [];
         for (let i = 0; i < waveSpawnCount; i++) {
           const t = pool[Math.floor(Math.random() * pool.length)];
-          const sx = Math.max(-92, Math.min(92, this.map.enemySpawn.x + (Math.random() - 0.5) * 18));
-          const sz = Math.max(-92, Math.min(92, this.map.enemySpawn.z + (Math.random() - 0.5) * 18));
-          if (this.map && this.map.isPassable(sx, sz, false)) {
-            const nu = this.spawnUnit(t, f, sx, sz);
-            if (nu) spawned.push(nu);
-          }
+          const sx = Math.max(-92, Math.min(92, origin.x + (Math.random() - 0.5) * 20));
+          const sz = Math.max(-92, Math.min(92, origin.z + (Math.random() - 0.5) * 20));
+          const nu = this.spawnUnit(t, f, sx, sz);
+          if (nu) spawned.push(nu);
         }
 
+        // Pošalji sve nove jedinice + većinu postojećih neprijateljskih snaga u napad
         const attackers = this.units.filter(u => !u.dead && u.faction === f && !u.def.isHarvester);
-        const share = this.difficulty === 'hard' ? 0.75 : this.difficulty === 'medium' ? 0.60 : 0.45;
-        const waveSize = Math.max(2, Math.ceil(attackers.length * share));
-        attackers.slice(0, waveSize).forEach(u => {
+        const share = this.difficulty === 'hard' ? 0.85 : this.difficulty === 'medium' ? 0.72 : 0.60;
+        const waveSize = Math.max(spawned.length, Math.ceil(attackers.length * share));
+        const waveGroup = [...new Set([...spawned, ...attackers.slice(0, waveSize)])];
+        waveGroup.forEach((u, idx) => {
+          const jitterX = ((idx % 3) - 1) * 4.5;
+          const jitterZ = (Math.floor(idx / 3) - 1) * 4.5;
           if (u.def.isAir) AIR.orderAttack(u, target, this);
-          else { u.attackTarget = target; u.moveTarget = { x: target.x, z: target.z }; }
+          else {
+            u.attackTarget = target;
+            u.moveTarget = { x: target.x + jitterX, z: target.z + jitterZ };
+          }
         });
 
-        // Kratka najava vala i logistički predah za igrača
         const waveNum = Math.min(8, Math.max(1, Math.floor(progress * 7) + 1));
         this.credits[this.playerFaction] += this.difficulty === 'easy' ? 650 : 400;
         AUDIO.eva(
@@ -2799,10 +2829,9 @@ window.RTS.ENGINE = (() => {
           true
         );
 
-        // Na srednjoj i teškoj težini AI povremeno koristi potporu ako ima Radar/Aerodrom
-        if (this.difficulty !== 'easy' && this.hasReqs(f, ['radar']) && !(this.supportCd[f].artillery > 0)) {
+        if (this.difficulty !== 'easy' && !(this.supportCd[f].artillery > 0)) {
           AIR.launchSupport('artillery', f, target.x, target.z, this);
-          this.supportCd[f].artillery = 140;
+          this.supportCd[f].artillery = 115;
         }
       }
     },
@@ -2951,6 +2980,17 @@ window.RTS.ENGINE = (() => {
         const m = Math.floor(this.surviveLeft / 60);
         const s = String(Math.floor(this.surviveLeft % 60)).padStart(2, '0');
         document.getElementById('hud-timer').textContent = `${String(m).padStart(2, '0')}:${s}`;
+      }
+      const objEl = document.getElementById('hud-objective');
+      if (objEl && this.mission) {
+        const baseObj = MISSIONS.getObjText(this.mission, I18N.lang);
+        const eLeft = this.buildings.filter(b => !b.dead && b.faction === this.enemyFaction).length;
+        if (this.mission.objType === 'survive') {
+          const waveEst = Math.min(8, Math.max(1, Math.floor((this.time / 110)) + 1));
+          objEl.textContent = `${baseObj} • Val ${waveEst}`;
+        } else {
+          objEl.textContent = `${baseObj} • Ciljevi: ${eLeft}`;
+        }
       }
       const advBtn = document.getElementById('btn-advance-epoch');
       if (advBtn) {

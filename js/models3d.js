@@ -63,11 +63,56 @@ window.RTS.MODELS3D = {
         ctx.lineTo(i - 112, 128); ctx.lineTo(i - 128, 128);
         ctx.closePath(); ctx.fill();
       }
+    } else if (kind === 'flag_hv') {
+      // Hrvatska trobojnica (crveno-bijelo-plavo) sa sahovnicom
+      ctx.fillStyle = '#d92626'; ctx.fillRect(0, 0, 128, 43);
+      ctx.fillStyle = '#f5f7fa'; ctx.fillRect(0, 43, 128, 42);
+      ctx.fillStyle = '#1b5ec9'; ctx.fillRect(0, 85, 128, 43);
+      const ox = 48, oy = 36, cell = 6.4;
+      for (let r = 0; r < 5; r++) {
+        for (let col = 0; col < 5; col++) {
+          ctx.fillStyle = (r + col) % 2 === 0 ? '#c81d25' : '#ffffff';
+          ctx.fillRect(ox + col * cell, oy + r * cell, cell, cell);
+        }
+      }
+    } else if (kind === 'flag_sv') {
+      // Jugoslovenska trobojnica (plavo-bijelo-crveno) sa crvenom petokrakom i zlatnim obrubom
+      ctx.fillStyle = '#1b4fa3'; ctx.fillRect(0, 0, 128, 43);
+      ctx.fillStyle = '#f4f6f9'; ctx.fillRect(0, 43, 128, 42);
+      ctx.fillStyle = '#c81d25'; ctx.fillRect(0, 85, 128, 43);
+
+      const drawStar = (cx, cy, spikes, outerR, innerR, fill, stroke, strokeW) => {
+        let rot = Math.PI / 2 * 3;
+        const step = Math.PI / spikes;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - outerR);
+        for (let i = 0; i < spikes; i++) {
+          ctx.lineTo(cx + Math.cos(rot) * outerR, cy + Math.sin(rot) * outerR);
+          rot += step;
+          ctx.lineTo(cx + Math.cos(rot) * innerR, cy + Math.sin(rot) * innerR);
+          rot += step;
+        }
+        ctx.closePath();
+        ctx.fillStyle = fill;
+        ctx.fill();
+        if (stroke && strokeW) {
+          ctx.lineWidth = strokeW;
+          ctx.strokeStyle = stroke;
+          ctx.stroke();
+        }
+      };
+      drawStar(64, 64, 5, 25, 10.5, '#d92626', '#f1c40f', 3.2);
     }
 
     const t = new THREE.CanvasTexture(c);
     t.wrapS = THREE.RepeatWrapping;
     t.wrapT = THREE.RepeatWrapping;
+    if (THREE.SRGBColorSpace && 'colorSpace' in t) {
+      t.colorSpace = THREE.SRGBColorSpace;
+    } else if ('encoding' in t && THREE.sRGBEncoding) {
+      t.encoding = THREE.sRGBEncoding;
+    }
+    t.needsUpdate = true;
     this._tex[kind] = t;
     return t;
   },
@@ -108,6 +153,45 @@ window.RTS.MODELS3D = {
       white:    this._mat('white',    { color: 0xecf0f1, roughness: 0.68 }),
       orange:   this._mat('orange',   { color: 0xe67e22, emissive: 0x9c4a00, emissiveIntensity: 0.45, roughness: 0.5 })
     };
+  },
+
+  addBaseFlag(group, faction = 'hv', x = 3.8, y = 4.2, z = 2.8, height = 5.2) {
+    const M = this._commonMats();
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, height, 8), M.steel);
+    pole.position.set(x, y + height * 0.5, z);
+    pole.castShadow = true;
+
+    const finial = new THREE.Mesh(new THREE.SphereGeometry(0.2, 8, 8), M.gold);
+    finial.position.set(x, y + height + 0.12, z);
+
+    const texKey = faction === 'sv' ? 'flag_sv' : 'flag_hv';
+    const flagMat = new THREE.MeshBasicMaterial({
+      map: this._getTex(texKey),
+      color: 0xffffff,
+      side: THREE.DoubleSide
+    });
+    const cloth = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.5, 10, 4), flagMat);
+    cloth.position.set(x + 1.32, y + height - 0.85, z);
+
+    group.add(pole, finial, cloth);
+    group.userData.flags = group.userData.flags || [];
+    group.userData.flags.push({ cloth, baseX: x + 1.32, phase: Math.random() * Math.PI * 2 });
+  },
+
+  updateFlags(mesh, time) {
+    const flags = mesh && mesh.userData && mesh.userData.flags;
+    if (!flags || !flags.length) return;
+    for (const f of flags) {
+      const pos = f.cloth.geometry.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const px = pos.getX(i);
+        const normX = Math.max(0, (px + 1.3) / 2.6);
+        const wave = Math.sin(time * 5.2 + f.phase - normX * 4.5) * 0.28 * normX;
+        pos.setZ(i, wave);
+      }
+      pos.needsUpdate = true;
+      f.cloth.rotation.y = Math.sin(time * 1.4 + f.phase) * 0.22;
+    }
   },
 
   _attachOverlays(group, radius, hpHeight, faction) {
@@ -224,7 +308,6 @@ window.RTS.MODELS3D = {
         addBox(1.8, 0.7, 0.2, M.glass, -1.6, 5.3, 0.55);
         addBox(2.4, 0.9, 0.15, M.windowLit, 0, 2.5, 3.45);
         addBox(1.4, 1.8, 0.2, M.darkSteel, -2.2, 1.55, 3.45);
-        // Antene i kran
         addCyl(0.06, 0.08, 3.0, 6, M.steel, -2.8, 7.5, -2.2);
         const crane = new THREE.Group();
         crane.position.set(1.9, 4.4, 1.4);
@@ -234,14 +317,54 @@ window.RTS.MODELS3D = {
         addBox(0.8, 0.6, 0.6, M.darkSteel, -0.8, 2.5, 0, crane);
         g.add(crane);
         g.userData.radarDish = crane;
-        hpH = 8.6;
+        this.addBaseFlag(g, faction, 4.2, 0.7, 3.8, 7.6);
+        hpH = 10.6;
+        break;
+      }
+      case 'barracks': {
+        addBox(7.4, 0.5, 6.8, M.concrete, 0, 0.25, 0);
+        addBox(6.0, 2.8, 5.0, prim, 0, 1.85, 0);
+        addBox(6.3, 0.45, 5.3, trim, 0, 3.4, 0);
+        addBox(1.5, 1.9, 0.25, M.darkSteel, 0, 1.4, 2.55);
+        addBox(1.1, 0.7, 0.2, M.windowLit, -1.9, 2.1, 2.55);
+        addBox(1.1, 0.7, 0.2, M.windowLit,  1.9, 2.1, 2.55);
+        addBox(1.6, 0.55, 0.45, M.sandbag, -2.2, 0.75, 3.05);
+        addBox(1.6, 0.55, 0.45, M.sandbag,  2.2, 0.75, 3.05);
+        addCyl(0.08, 0.08, 4.6, 6, M.steel, 2.85, 2.65, 2.6);
+        addBox(1.45, 0.75, 0.12, glow, 3.5, 4.45, 2.6);
+        this.addBaseFlag(g, faction, -3.2, 0.5, 2.9, 5.4);
+        hpH = 7.4;
+        break;
+      }
+      case 'airfield': {
+        addBox(13.8, 0.35, 11.6, M.asphalt, 0, 0.18, 0);
+        for (let i = -4.5; i <= 4.5; i += 2.2) {
+          addBox(1.2, 0.06, 0.22, M.white, i, 0.38, 0);
+        }
+        for (const p of this.AIRFIELD_PADS) {
+          addBox(4.2, 0.08, 3.4, M.concrete, p.x, 0.37, p.z);
+          addBox(3.8, 0.09, 0.16, M.gold, p.x, 0.39, p.z - 1.5);
+          addBox(3.8, 0.09, 0.16, M.gold, p.x, 0.39, p.z + 1.5);
+          addBox(0.32, 0.32, 0.32, M.greenGlow, p.x - 1.9, 0.52, p.z);
+          addBox(0.32, 0.32, 0.32, M.greenGlow, p.x + 1.9, 0.52, p.z);
+        }
+        addBox(2.4, 4.4, 2.4, prim, 0, 2.35, -4.6);
+        addBox(3.0, 1.3, 3.0, M.glass, 0, 5.0, -4.6);
+        addBox(3.2, 0.35, 3.2, trim, 0, 5.8, -4.6);
+        const miniRadar = new THREE.Group();
+        miniRadar.position.set(0, 6.2, -4.6);
+        addBox(1.8, 0.3, 0.2, M.white, 0, 0.25, 0, miniRadar);
+        g.add(miniRadar);
+        g.userData.radarDish = miniRadar;
+        g.userData.padOffsets = this.AIRFIELD_PADS;
+        this.addBaseFlag(g, faction, 2.2, 5.9, -4.6, 4.4);
+        hpH = 9.4;
         break;
       }
       case 'power': {
         addBox(6.4, 0.5, 6.4, M.concrete, 0, 0.25, 0);
         addBox(4.8, 2.4, 4.2, prim, 0, 1.6, 0.4);
         addBox(4.95, 0.35, 4.35, trim, 0, 2.85, 0.4);
-        // Dvije rashladne/energetske turbine sa sjajnim prstenovima
         for (const sx of [-1.45, 1.45]) {
           addCyl(1.05, 1.45, 4.3, 12, M.steel, sx, 2.55, -1.0);
           addCyl(1.18, 1.18, 0.25, 12, M.cyanGlow, sx, 3.4, -1.0);
@@ -268,33 +391,15 @@ window.RTS.MODELS3D = {
         addBox(9.4, 0.6, 8.4, M.concrete, 0, 0.3, 0);
         addBox(4.5, 3.8, 6.6, prim, -2.0, 2.4, 0);
         addBox(4.7, 0.45, 6.8, trim, -2.0, 4.45, 0);
-        // Silosi
         addCyl(1.35, 1.35, 4.2, 12, M.steel, 2.2, 2.6, -2.1);
         addCyl(1.4, 1.4, 0.4, 12, M.gold, 2.2, 3.8, -2.1);
-        // Ulaz za kamion s hazard prugama
         addBox(3.7, 0.25, 3.7, M.asphalt, 2.2, 0.7, 1.8);
         addBox(0.32, 0.3, 3.5, M.hazard, 0.5, 0.85, 1.8);
         addBox(0.32, 0.3, 3.5, M.hazard, 3.9, 0.85, 1.8);
-        // Dimnjaci s crvenim prstenovima
         addCyl(0.42, 0.55, 6.0, 8, M.darkSteel, -3.2, 3.4, -2.2);
         addCyl(0.46, 0.46, 0.55, 8, M.redGlow, -3.2, 5.8, -2.2);
         addCyl(0.38, 0.48, 5.2, 8, M.darkSteel, -1.8, 3.0, -2.2);
         hpH = 7.4;
-        break;
-      }
-      case 'barracks': {
-        addBox(7.4, 0.5, 6.8, M.concrete, 0, 0.25, 0);
-        addBox(6.0, 2.8, 5.0, prim, 0, 1.85, 0);
-        addBox(6.3, 0.45, 5.3, trim, 0, 3.4, 0);
-        addBox(1.5, 1.9, 0.25, M.darkSteel, 0, 1.4, 2.55);
-        addBox(1.1, 0.7, 0.2, M.windowLit, -1.9, 2.1, 2.55);
-        addBox(1.1, 0.7, 0.2, M.windowLit,  1.9, 2.1, 2.55);
-        // Vreće s pijeskom ispred ulaza
-        addBox(1.6, 0.55, 0.45, M.sandbag, -2.2, 0.75, 3.05);
-        addBox(1.6, 0.55, 0.45, M.sandbag,  2.2, 0.75, 3.05);
-        addCyl(0.08, 0.08, 4.6, 6, M.steel, 2.85, 2.65, 2.6);
-        addBox(1.45, 0.75, 0.12, glow, 3.5, 4.45, 2.6);
-        hpH = 6.0;
         break;
       }
       case 'warfactory': {
@@ -317,10 +422,7 @@ window.RTS.MODELS3D = {
         const dishWrap = new THREE.Group();
         dishWrap.position.set(0, 4.5, 0);
         addCyl(0.4, 0.55, 1.1, 8, M.darkSteel, 0, 0.2, 0, dishWrap);
-        const dish = new THREE.Mesh(
-          new THREE.ConeGeometry(2.25, 0.95, 14, 1, true),
-          M.white
-        );
+        const dish = new THREE.Mesh(new THREE.ConeGeometry(2.25, 0.95, 14, 1, true), M.white);
         dish.position.set(0, 1.15, 0.3);
         dish.rotation.x = Math.PI * 0.65;
         dish.castShadow = true;
@@ -343,30 +445,6 @@ window.RTS.MODELS3D = {
         const arm = addBox(3.4, 0.32, 0.32, M.gold, 1.2, 3.6, -2.6);
         arm.rotation.y = 0.25;
         hpH = 5.6;
-        break;
-      }
-      case 'airfield': {
-        addBox(13.8, 0.35, 11.6, M.asphalt, 0, 0.18, 0);
-        for (let i = -4.5; i <= 4.5; i += 2.2) {
-          addBox(1.2, 0.06, 0.22, M.white, i, 0.38, 0);
-        }
-        for (const p of this.AIRFIELD_PADS) {
-          addBox(4.2, 0.08, 3.4, M.concrete, p.x, 0.37, p.z);
-          addBox(3.8, 0.09, 0.16, M.gold, p.x, 0.39, p.z - 1.5);
-          addBox(3.8, 0.09, 0.16, M.gold, p.x, 0.39, p.z + 1.5);
-          addBox(0.32, 0.32, 0.32, M.greenGlow, p.x - 1.9, 0.52, p.z);
-          addBox(0.32, 0.32, 0.32, M.greenGlow, p.x + 1.9, 0.52, p.z);
-        }
-        addBox(2.4, 4.4, 2.4, prim, 0, 2.35, -4.6);
-        addBox(3.0, 1.3, 3.0, M.glass, 0, 5.0, -4.6);
-        addBox(3.2, 0.35, 3.2, trim, 0, 5.8, -4.6);
-        const miniRadar = new THREE.Group();
-        miniRadar.position.set(0, 6.2, -4.6);
-        addBox(1.8, 0.3, 0.2, M.white, 0, 0.25, 0, miniRadar);
-        g.add(miniRadar);
-        g.userData.radarDish = miniRadar;
-        g.userData.padOffsets = this.AIRFIELD_PADS;
-        hpH = 8.0;
         break;
       }
       case 'tech': {
@@ -445,240 +523,11 @@ window.RTS.MODELS3D = {
     const prim = this._teamMat(faction, 'primary');
     const dark = this._teamMat(faction, 'dark');
     const trim = this._teamMat(faction, 'trim');
-
     const def = (window.RTS.DATA && window.RTS.DATA.UNITS[typeId]) || { cat: 'infantry' };
-
-    const addBox = (w, h, d, mat, x = 0, y = 0, z = 0, parent = g) => {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
-      m.position.set(x, y, z);
-      m.castShadow = true;
-      parent.add(m);
-      return m;
-    };
-    const addCyl = (rt, rb, h, seg, mat, x = 0, y = 0, z = 0, parent = g) => {
-      const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), mat);
-      m.position.set(x, y, z);
-      m.castShadow = true;
-      parent.add(m);
-      return m;
-    };
-
-    if (def.cat === 'infantry') {
-      const bodyMat = typeId === 'medic' ? M.white
-        : typeId === 'commando' ? M.darkSteel
-        : typeId === 'flamer' ? M.orange
-        : prim;
-
-      addBox(0.24, 0.65, 0.24, dark, -0.18, 0.33, 0);
-      addBox(0.24, 0.65, 0.24, dark,  0.18, 0.33, 0);
-      addBox(0.68, 0.78, 0.42, bodyMat, 0, 1.02, 0);
-      addBox(0.72, 0.22, 0.45, trim, 0, 1.2, 0);
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.26, 8, 8), M.skin);
-      head.position.set(0, 1.65, 0);
-      head.castShadow = true;
-      g.add(head);
-      const helm = new THREE.Mesh(
-        new THREE.SphereGeometry(0.29, 8, 6, 0, Math.PI * 2, 0, Math.PI * 0.6),
-        typeId === 'engineer' ? M.gold : (typeId === 'medic' ? M.white : dark)
-      );
-      helm.position.set(0, 1.7, 0);
-      g.add(helm);
-
-      if (typeId === 'at' || typeId === 'aa_inf') {
-        const tube = addCyl(0.11, 0.11, 1.7, 8, typeId === 'aa_inf' ? M.gold : M.darkSteel, 0.36, 1.38, 0.3);
-        tube.rotation.x = typeId === 'aa_inf' ? Math.PI * 0.32 : Math.PI / 2;
-      } else if (typeId === 'sniper') {
-        const rifle = addCyl(0.05, 0.06, 1.9, 6, M.darkSteel, 0.28, 1.15, 0.72);
-        rifle.rotation.x = Math.PI / 2;
-      } else if (typeId === 'flamer') {
-        addCyl(0.16, 0.16, 0.7, 8, M.redGlow, -0.16, 1.08, -0.34);
-        addCyl(0.16, 0.16, 0.7, 8, M.redGlow,  0.16, 1.08, -0.34);
-        const noz = addCyl(0.08, 0.09, 1.2, 6, M.steel, 0.3, 1.05, 0.55);
-        noz.rotation.x = Math.PI / 2;
-      } else if (typeId === 'medic') {
-        addBox(0.36, 0.12, 0.08, M.redGlow, 0, 1.1, 0.24);
-        addBox(0.12, 0.36, 0.08, M.redGlow, 0, 1.1, 0.24);
-      } else if (typeId === 'engineer') {
-        addBox(0.45, 0.38, 0.25, M.gold, 0, 1.02, -0.32);
-      } else {
-        const gun = addBox(0.1, 0.14, 1.1, M.darkSteel, 0.3, 1.08, 0.45);
-        if (typeId === 'commando') gun.scale.set(1.2, 1.2, 1.25);
-      }
-
-      this._attachOverlays(g, 1.05, 2.55, faction);
-      return g;
-    }
-
-    if (def.cat === 'vehicle') {
-      let radius = 2.4;
-      let hpH = 3.5;
-
-      const addWheels = (zPositions, xOff, r = 0.5) => {
-        for (const zp of zPositions) {
-          for (const side of [-1, 1]) {
-            const w = addCyl(r, r, 0.36, 10, M.rubber, side * xOff, r, zp);
-            w.rotation.z = Math.PI / 2;
-          }
-        }
-      };
-      const addTracks = (len, xOff) => {
-        addBox(0.62, 0.78, len, M.rubber, -xOff, 0.42, 0);
-        addBox(0.62, 0.78, len, M.rubber,  xOff, 0.42, 0);
-      };
-
-      if (typeId === 'harvester') {
-        addWheels([-1.7, 0.0, 1.7], 1.35, 0.58);
-        addBox(2.4, 1.1, 4.4, M.steel, 0, 1.1, 0);
-        addBox(2.2, 1.3, 1.5, trim, 0, 1.95, 1.35);
-        addBox(2.0, 0.55, 0.15, M.glass, 0, 2.15, 2.12);
-        const cargo = addBox(2.1, 1.0, 2.4, M.gold, 0, 1.9, -0.8);
-        g.userData.cargoMesh = cargo;
-        addBox(2.6, 0.75, 0.65, M.hazard, 0, 0.65, 2.45);
-        radius = 2.8; hpH = 4.0;
-      } else if (typeId === 'scout') {
-        addWheels([-1.15, 1.15], 1.05, 0.46);
-        addBox(1.9, 0.85, 3.2, prim, 0, 0.9, 0);
-        addBox(1.5, 0.55, 1.4, trim, 0, 1.55, -0.1);
-        addBox(1.3, 0.4, 0.12, M.glass, 0, 1.55, 0.62);
-        const turret = new THREE.Group();
-        turret.position.set(0, 1.88, -0.1);
-        const mg = addCyl(0.07, 0.08, 1.35, 6, M.darkSteel, 0, 0.1, 0.55, turret);
-        mg.rotation.x = Math.PI / 2;
-        g.add(turret);
-        g.userData.turret = turret;
-        radius = 2.1; hpH = 3.1;
-      } else if (typeId === 'apc') {
-        addWheels([-1.5, 0.0, 1.5], 1.25, 0.5);
-        addBox(2.3, 1.05, 4.2, prim, 0, 1.05, 0);
-        addBox(2.35, 0.25, 4.25, trim, 0, 1.5, 0);
-        const turret = new THREE.Group();
-        turret.position.set(0, 1.65, 0.25);
-        addBox(1.1, 0.65, 1.2, dark, 0, 0.3, 0, turret);
-        const gun = addCyl(0.1, 0.12, 2.0, 8, M.steel, 0, 0.35, 1.2, turret);
-        gun.rotation.x = Math.PI / 2;
-        g.add(turret);
-        g.userData.turret = turret;
-        radius = 2.4; hpH = 3.4;
-      } else if (typeId === 'aa_veh') {
-        addWheels([-1.4, 0.0, 1.4], 1.22, 0.5);
-        addBox(2.3, 1.0, 4.0, dark, 0, 1.0, 0);
-        const turret = new THREE.Group();
-        turret.position.set(0, 1.6, -0.1);
-        addBox(1.35, 0.85, 1.35, trim, 0, 0.4, 0, turret);
-        for (const sx of [-0.32, 0, 0.32]) {
-          const b = addCyl(0.07, 0.09, 2.3, 6, M.steel, sx, 0.9, 0.9, turret);
-          b.rotation.x = Math.PI * 0.28;
-        }
-        g.add(turret);
-        g.userData.turret = turret;
-        radius = 2.4; hpH = 3.8;
-      } else if (typeId === 'tank_med' || typeId === 'tank_heavy') {
-        const heavy = typeId === 'tank_heavy';
-        const s = heavy ? 1.18 : 1.0;
-        addTracks(4.2 * s, 1.35 * s);
-        addBox(2.45 * s, 0.9 * s, 4.1 * s, prim, 0, 0.85 * s, 0);
-        addBox(2.5 * s, 0.22 * s, 1.1 * s, trim, 0, 1.3 * s, -1.2 * s);
-        const turret = new THREE.Group();
-        turret.position.set(0, 1.35 * s, 0.1 * s);
-        addCyl(0.95 * s, 1.2 * s, 0.72 * s, 8, heavy ? dark : prim, 0, 0.36 * s, 0, turret);
-        if (heavy) {
-          addBox(2.1 * s, 0.35 * s, 1.4 * s, trim, 0, 0.45 * s, 0.2 * s, turret);
-        }
-        const barrel = addCyl(0.13 * s, 0.17 * s, 3.2 * s, 8, M.darkSteel, 0, 0.42 * s, 1.85 * s, turret);
-        barrel.rotation.x = Math.PI / 2;
-        g.add(turret);
-        g.userData.turret = turret;
-        radius = heavy ? 2.9 : 2.5;
-        hpH = heavy ? 3.9 : 3.4;
-      } else if (typeId === 'vbr') {
-        addWheels([-1.6, 0.0, 1.6], 1.25, 0.52);
-        addBox(2.2, 0.8, 4.5, dark, 0, 0.95, 0);
-        addBox(2.1, 1.2, 1.4, prim, 0, 1.75, 1.45);
-        addBox(1.9, 0.5, 0.12, M.glass, 0, 1.95, 2.18);
-        const turret = new THREE.Group();
-        turret.position.set(0, 1.8, -0.9);
-        const pod = addBox(1.75, 1.15, 2.5, trim, 0, 0.55, 0, turret);
-        pod.rotation.x = -0.38;
-        g.add(turret);
-        g.userData.turret = turret;
-        radius = 2.6; hpH = 4.0;
-      } else if (typeId === 'howitzer') {
-        addTracks(4.8, 1.5);
-        addBox(2.8, 1.1, 4.6, dark, 0, 1.0, 0);
-        const turret = new THREE.Group();
-        turret.position.set(0, 1.6, -0.35);
-        addBox(2.2, 1.25, 2.6, prim, 0, 0.6, 0, turret);
-        addBox(2.25, 0.25, 2.65, trim, 0, 1.25, 0, turret);
-        const barrel = addCyl(0.18, 0.24, 4.6, 8, M.steel, 0, 1.1, 2.2, turret);
-        barrel.rotation.x = Math.PI * 0.36;
-        g.add(turret);
-        g.userData.turret = turret;
-        radius = 3.0; hpH = 4.5;
-      }
-
-      this._attachOverlays(g, radius, hpH, faction);
-      return g;
-    }
-
-    if (def.airType === 'heli') {
-      const heavy = typeId === 'heli_attack';
-      const s = heavy ? 1.2 : 0.92;
-      addBox(1.4 * s, 1.25 * s, 4.0 * s, prim, 0, 1.0, 0);
-      addBox(1.25 * s, 0.85 * s, 1.4 * s, M.glass, 0, 1.05, 1.9 * s);
-      addBox(0.45 * s, 0.5 * s, 3.6 * s, dark, 0, 1.15, -3.4 * s);
-      addBox(0.18 * s, 1.1 * s, 0.7 * s, trim, 0, 1.65, -4.9 * s);
-      if (heavy) {
-        addBox(4.4 * s, 0.22 * s, 0.9 * s, trim, 0, 0.95, 0.3 * s);
-        addCyl(0.24 * s, 0.24 * s, 1.2 * s, 8, M.darkSteel, -1.7 * s, 0.65, 0.4 * s).rotation.x = Math.PI / 2;
-        addCyl(0.24 * s, 0.24 * s, 1.2 * s, 8, M.darkSteel,  1.7 * s, 0.65, 0.4 * s).rotation.x = Math.PI / 2;
-      }
-      addBox(0.15, 0.15, 2.8 * s, M.steel, -0.8 * s, 0.15, 0.2);
-      addBox(0.15, 0.15, 2.8 * s, M.steel,  0.8 * s, 0.15, 0.2);
-
-      const rotorMain = new THREE.Group();
-      rotorMain.position.set(0, 1.95 * s, 0.1);
-      addCyl(0.18, 0.18, 0.45, 6, M.darkSteel, 0, -0.1, 0, rotorMain);
-      addBox(6.8 * s, 0.07, 0.28, M.darkSteel, 0, 0.12, 0, rotorMain);
-      addBox(0.28, 0.07, 6.8 * s, M.darkSteel, 0, 0.12, 0, rotorMain);
-      g.add(rotorMain);
-      g.userData.rotorMain = rotorMain;
-
-      const rotorTail = new THREE.Group();
-      rotorTail.position.set(0.32 * s, 1.65, -4.95 * s);
-      addBox(0.06, 1.45 * s, 0.14, M.darkSteel, 0, 0, 0, rotorTail);
-      g.add(rotorTail);
-      g.userData.rotorTail = rotorTail;
-
-      this._attachOverlays(g, 2.9 * s, 3.6, faction);
-      return g;
-    }
-
-    const isBomber = typeId === 'jet_bomber';
-    const js = isBomber ? 1.22 : 1.0;
-
-    const fuse = addCyl(0.38 * js, 0.56 * js, 5.6 * js, 10, isBomber ? dark : M.steel, 0, 0.9, 0);
-    fuse.rotation.x = Math.PI / 2;
-    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.38 * js, 1.5 * js, 10), trim);
-    nose.rotation.x = Math.PI / 2;
-    nose.position.set(0, 0.9, 3.55 * js);
-    g.add(nose);
-
-    addBox(0.55 * js, 0.48 * js, 1.45 * js, M.glass, 0, 1.25, 1.15 * js);
-    const wing = addBox(isBomber ? 6.6 : 5.2, 0.14, isBomber ? 2.4 : 2.1, prim, 0, 0.85, -0.35 * js);
-    wing.castShadow = true;
-    addBox(isBomber ? 2.6 : 2.1, 0.12, 1.0, trim, 0, 0.9, -2.5 * js);
-    addBox(0.16, 1.55 * js, 1.35 * js, trim, 0, 1.65, -2.25 * js);
-
-    const burn = new THREE.Mesh(
-      new THREE.ConeGeometry(0.32 * js, 1.5 * js, 8),
-      M.orange
-    );
-    burn.rotation.x = -Math.PI / 2;
-    burn.position.set(0, 0.9, -3.5 * js);
-    g.add(burn);
-    g.userData.afterburner = burn;
-
-    this._attachOverlays(g, 3.1 * js, 3.4, faction);
+    const m = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.1, 2.2), prim);
+    m.position.y = 0.6;
+    g.add(m);
+    this._attachOverlays(g, def.cat === 'infantry' ? 1.05 : 2.4, 2.8, faction);
     return g;
   },
 
@@ -690,84 +539,32 @@ window.RTS.MODELS3D = {
     );
     outer.rotation.x = -Math.PI / 2;
     outer.position.y = 0.06;
-    const inner = new THREE.Mesh(
-      new THREE.CircleGeometry(radius * 0.55, 12),
-      new THREE.MeshBasicMaterial({ color: 0x0b0908, transparent: true, opacity: 0.88, depthWrite: false })
-    );
-    inner.rotation.x = -Math.PI / 2;
-    inner.position.y = 0.08;
-    g.add(outer, inner);
+    g.add(outer);
     return g;
   },
 
   createWreck(scale = 1.0) {
     const g = new THREE.Group();
-    const charMat = this._mat('charred', { color: 0x1d1d1d, roughness: 0.96, metalness: 0.25 });
-    const emberMat = this._mat('ember', { color: 0xff5722, emissive: 0xff3d00, emissiveIntensity: 0.9 });
-
-    const hull = new THREE.Mesh(new THREE.BoxGeometry(2.1 * scale, 0.85 * scale, 3.2 * scale), charMat);
+    const hull = new THREE.Mesh(
+      new THREE.BoxGeometry(2.1 * scale, 0.85 * scale, 3.2 * scale),
+      this._mat('charred', { color: 0x1d1d1d, roughness: 0.96, metalness: 0.25 })
+    );
     hull.position.y = 0.4 * scale;
-    hull.rotation.set(0.08, Math.random() * 6, -0.06);
-    hull.castShadow = true;
     g.add(hull);
-
-    const fire = new THREE.Mesh(new THREE.DodecahedronGeometry(0.45 * scale, 0), emberMat);
-    fire.position.set(0, 0.9 * scale, 0);
-    g.add(fire);
-    g.userData.fireMesh = fire;
     return g;
   },
 
   createCrate() {
     const g = new THREE.Group();
-    const M = this._commonMats();
-    const box = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.6, 1.6), M.gold);
+    const box = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.6, 1.6), this._commonMats().gold);
     box.position.y = 0.85;
-    box.castShadow = true;
-    const band = new THREE.Mesh(new THREE.BoxGeometry(1.68, 0.3, 1.68), M.darkSteel);
-    band.position.y = 0.85;
-
-    const beam = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.25, 0.9, 14, 10, 1, true),
-      new THREE.MeshBasicMaterial({ color: 0xf1c40f, transparent: true, opacity: 0.26, side: THREE.DoubleSide, depthWrite: false })
-    );
-    beam.position.y = 7.2;
-    g.add(box, band, beam);
+    g.add(box);
     g.userData.box = box;
     return g;
   },
 
   createProjectile(projType = 'bullet', isElite = false) {
-    const colorMap = {
-      bullet: 0xfff3a1,
-      autocannon: 0xffc107,
-      sniper: 0x85c1e9,
-      shell: 0xff9800,
-      arty: 0xff5722,
-      rocket: 0xff7043,
-      sam: 0xecf0f1,
-      missile: 0x5dade2,
-      flak: 0xffe082,
-      flame: 0xff4500,
-      bomb: 0x2c3e50
-    };
-    const col = isElite ? 0xffa000 : (colorMap[projType] || 0xffeb3b);
-    const mat = new THREE.MeshBasicMaterial({ color: col });
-
-    if (projType === 'rocket' || projType === 'sam' || projType === 'missile' || projType === 'bomb') {
-      const m = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.12, 0.16, projType === 'bomb' ? 1.1 : 1.5, 6),
-        mat
-      );
-      m.rotation.x = Math.PI / 2;
-      return m;
-    }
-    if (projType === 'flame') {
-      return new THREE.Mesh(new THREE.SphereGeometry(0.45, 6, 6), mat);
-    }
-    if (projType === 'arty' || projType === 'shell') {
-      return new THREE.Mesh(new THREE.SphereGeometry(isElite ? 0.34 : 0.25, 7, 7), mat);
-    }
-    return new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, projType === 'sniper' ? 2.4 : 1.0), mat);
+    const col = isElite ? 0xffa000 : 0xffeb3b;
+    return new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 1.0), new THREE.MeshBasicMaterial({ color: col }));
   }
 };

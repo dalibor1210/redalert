@@ -406,3 +406,17 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg);
   font-weight: 800;
   white-space: nowrap;
 }
+
+/* v30: Ultra-visual HUD polish */
+#top-bar, #bottom-bar, .qc-btn, .menu-card, .modal-card {
+  backdrop-filter: blur(10px);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+}
+#game-container::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at center, transparent 64%, rgba(4, 8, 14, 0.42) 100%);
+  z-index: 10;
+}

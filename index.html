@@ -46,7 +46,8 @@
       </div>
 
       <div class="menu-tabs">
-        <button class="tab-btn active" data-tab="campaign">KAMPANJA (15 / 75)</button>
+        <button class="tab-btn active" data-tab="campaign">KAMPANJA</button>
+        <button class="tab-btn" data-tab="tech">TEHNOLOGIJE</button>
         <button class="tab-btn" data-tab="skirmish" data-i18n="tabSkirmish">BRZA BITKA</button>
         <button class="tab-btn" data-tab="saves" data-i18n="tabSaves">SPREMLJENO</button>
       </div>
@@ -64,6 +65,20 @@
           </div>
         </div>
         <div id="mission-list" class="ops-folders"></div>
+      </div>
+
+      <div id="tab-tech" class="tab-panel">
+        <div class="tech-topbar">
+          <div class="tech-cp-box">
+            <span class="tech-cp-label">ZAPOVJEDNI BODOVI</span>
+            <strong id="tech-cp-val">4 CP</strong>
+          </div>
+          <div class="tech-epoch-badge" id="tech-epoch-label">Epoha I</div>
+          <button id="btn-tech-reset" class="sec-btn compact-btn" type="button">↺ Vrati CP</button>
+        </div>
+        <div id="tech-bonus-summary" class="tech-bonuses"></div>
+        <div id="tech-epoch-pills" class="tech-epoch-pills"></div>
+        <div id="tech-node-list" class="tech-node-list"></div>
       </div>
 
       <div id="tab-skirmish" class="tab-panel">
@@ -257,6 +272,7 @@
   <script src="js/models3d.js"></script>
   <script src="js/airforce.js"></script>
   <script src="js/missions.js"></script>
+  <script src="js/techtree.js"></script>
   <script src="js/engine.js"></script>
   <script>
     if ('serviceWorker' in navigator) {

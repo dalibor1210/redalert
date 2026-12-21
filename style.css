@@ -243,3 +243,100 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg);
   .op-body { grid-template-columns: 1fr; gap: 6px; padding: 7px; }
   .mission-tile { padding: 8px 10px; min-height: 64px; }
 }
+
+/* TAB: TEHNOLOGIJE (FAZA 1) */
+.tech-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: #121d29;
+  border: 1px solid #2b4257;
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+}
+.tech-cp-box { display: flex; flex-direction: column; gap: 2px; }
+.tech-cp-label { font-size: 0.65rem; color: var(--muted); font-weight: 700; letter-spacing: 0.5px; }
+.tech-cp-box strong { font-size: 1.05rem; color: var(--gold); }
+.tech-epoch-badge {
+  background: rgba(52, 152, 219, 0.18);
+  border: 1px solid var(--blue);
+  color: #85c1e9;
+  font-size: 0.78rem;
+  font-weight: 800;
+  padding: 5px 10px;
+  border-radius: 99px;
+}
+.tech-bonuses {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.tech-bonus-pill {
+  background: #101a24;
+  border: 1px solid #26384a;
+  border-radius: 99px;
+  padding: 4px 9px;
+  font-size: 0.72rem;
+  color: var(--accent2);
+  font-weight: 700;
+}
+.tech-epoch-pills {
+  display: flex;
+  gap: 5px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  margin-bottom: 8px;
+}
+.tech-ep-btn {
+  background: #14202c;
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px 11px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.tech-ep-btn.active { background: var(--blue); color: #fff; border-color: #85c1e9; }
+.tech-node-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 8px;
+  max-height: 46vh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding-right: 4px;
+}
+.tech-node-card {
+  background: #111a24;
+  border: 1px solid #2c3e50;
+  border-radius: 9px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.tech-node-card.unlocked { border-color: var(--accent2); background: rgba(46, 204, 113, 0.10); }
+.tech-node-card.available { border-color: var(--gold); }
+.tech-node-card.locked { opacity: 0.62; }
+.tn-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 0.68rem; color: var(--muted); font-weight: 700; }
+.tn-name { font-size: 0.86rem; font-weight: 800; color: #fff; }
+.tn-role { font-size: 0.74rem; color: #85c1e9; line-height: 1.25; }
+.tn-req { font-size: 0.68rem; color: #ffab91; }
+.tn-btn {
+  margin-top: 4px;
+  padding: 7px 10px;
+  border-radius: 7px;
+  border: none;
+  font-size: 0.76rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.tn-btn.buy { background: linear-gradient(180deg, #f1c40f, #d4ac0d); color: #111; }
+.tn-btn.done { background: rgba(46, 204, 113, 0.22); color: var(--accent2); cursor: default; }
+.tn-btn.dis { background: #1d2834; color: #7f8c8d; cursor: not-allowed; }

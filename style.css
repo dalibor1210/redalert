@@ -366,3 +366,31 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg);
   border-color: #2ecc71;
   box-shadow: 0 0 10px rgba(46, 204, 113, 0.55);
 }
+
+/* v24: Verzija u izborniku i gumb za brzinu igre */
+.ver-badge {
+  display: inline-block;
+  background: rgba(52, 152, 219, 0.22);
+  border: 1px solid var(--blue);
+  color: #85c1e9;
+  font-size: 0.7rem;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 6px;
+  vertical-align: middle;
+}
+.speed-btn {
+  background: #1b2836;
+  border: 1px solid var(--gold);
+  color: var(--gold);
+  border-radius: 7px;
+  padding: 5px 8px;
+  cursor: pointer;
+  font-size: 0.8rem;
+  font-weight: 800;
+  min-width: 38px;
+}
+.speed-btn.fast {
+  background: rgba(241, 196, 15, 0.18);
+  box-shadow: 0 0 8px rgba(241, 196, 15, 0.35);
+}

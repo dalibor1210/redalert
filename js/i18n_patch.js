@@ -4,7 +4,7 @@
 
   const EXTRA = {
     hr: {
-      menuSubtitle: '15 operacija • 75 podmisija • 1991.–1995. • <span class="ver-badge">v47</span>',
+      menuSubtitle: '15 operacija • 75 podmisija • 1991.–1995. • <span class="ver-badge">v48</span>',
       activeMissionBadge: 'AKTIVNA MISIJA',
       resumeMission: '▶ Natrag na misiju',
       saveBtn: '💾 Spremi',
@@ -136,10 +136,14 @@
       aiBrainPreemptAir: 'AI uočio zračnu prijetnju i diže PZO!',
       stealthTargetFound: 'Cilj lociran! Probij se do njega!',
       stealthEvacRevealed: 'Taoci spašeni! Probij se do EVAC zone — neprijatelj zatvara obruč!',
-      stealthHunters: 'Uzbuna! Neprijateljske patrole kreću u lov!'
+      stealthHunters: 'Uzbuna! Neprijateljske patrole kreću u lov!',
+      stealthHeat: 'Razina otkrivanja',
+      stealthFlare: 'Signalna raketa — pojačanja stižu!',
+      stealthAmbushLine: 'Zasjeda! Snajperi i mine aktivirani!',
+      aiReadyAll: 'AI spreman: PZO, protuoklop i bočne patrole aktivni!'
     },
     de: {
-      menuSubtitle: '15 Operationen • 75 Missionen • 1991–1995 • <span class="ver-badge">v47</span>',
+      menuSubtitle: '15 Operationen • 75 Missionen • 1991–1995 • <span class="ver-badge">v48</span>',
       activeMissionBadge: 'AKTIVE MISSION',
       resumeMission: '▶ Zurück zur Mission',
       saveBtn: '💾 Speichern',
@@ -271,10 +275,14 @@
       aiBrainPreemptAir: 'KI erkennt Luftbedrohung und verstärkt Flak!',
       stealthTargetFound: 'Ziel lokalisiert! Vorrücken!',
       stealthEvacRevealed: 'Geiseln gerettet! Zur EVAC-Zone — Feind schließt den Ring!',
-      stealthHunters: 'Alarm! Feindliche Patrouillen starten die Jagd!'
+      stealthHunters: 'Alarm! Feindliche Patrouillen starten die Jagd!',
+      stealthHeat: 'Entdeckungsstufe',
+      stealthFlare: 'Leuchtsignal — Verstärkung rückt an!',
+      stealthAmbushLine: 'Hinterhalt! Scharfschützen & Minen aktiv!',
+      aiReadyAll: 'KI bereit: Flak, Panzerabwehr & Flanken aktiv!'
     },
     en: {
-      menuSubtitle: '15 operations • 75 missions • 1991–1995 • <span class="ver-badge">v47</span>',
+      menuSubtitle: '15 operations • 75 missions • 1991–1995 • <span class="ver-badge">v48</span>',
       activeMissionBadge: 'ACTIVE MISSION',
       resumeMission: '▶ Back to mission',
       saveBtn: '💾 Save',
@@ -406,7 +414,11 @@
       aiBrainPreemptAir: 'AI detected air threat and reinforces AA!',
       stealthTargetFound: 'Target located! Move in!',
       stealthEvacRevealed: 'Hostages secured! Fight to EVAC — enemy closing the net!',
-      stealthHunters: 'Alert! Enemy hunter squads converging!'
+      stealthHunters: 'Alert! Enemy hunter squads converging!',
+      stealthHeat: 'Detection heat',
+      stealthFlare: 'Flare fired — reinforcements inbound!',
+      stealthAmbushLine: 'Ambush! Snipers & mines armed!',
+      aiReadyAll: 'AI ready: AA, AT & flank patrols active!'
     }
   };
 

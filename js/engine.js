@@ -189,6 +189,11 @@ window.RTS.ENGINE = (() => {
       this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       if (THREE.ACESFilmicToneMapping !== undefined) {
         this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        this.renderer.toneMappingExposure = 1.18;
+      }
+      this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      if (THREE.ACESFilmicToneMapping !== undefined) {
+        this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
         this.renderer.toneMappingExposure = 1.12;
       }
 
@@ -913,9 +918,9 @@ window.RTS.ENGINE = (() => {
       const isSnow = muts.includes('snow') || this.mapId === 'lika';
       const hasFog = muts.includes('fog') || this.mapId === 'plitvice';
 
-      this.sunLight.color.setHex(isNight ? 0x9bbcff : (isSnow ? 0xf2f8ff : (this.map.def.sunColor || 0xfff5e0)));
-      this.sunLight.intensity = isNight ? 0.95 : (this.map.def.sunInt || 1.35);
-      this.ambLight.intensity = isNight ? 0.72 : (isSnow ? 0.95 : (this.map.def.ambInt || 0.85));
+      this.sunLight.color.setHex(isNight ? 0xb5d0ff : (isSnow ? 0xf4f9ff : (this.map.def.sunColor || 0xfff5e0)));
+      this.sunLight.intensity = isNight ? 1.15 : (this.map.def.sunInt || 1.48);
+      this.ambLight.intensity = isNight ? 0.92 : (isSnow ? 1.08 : (this.map.def.ambInt || 0.98));
 
       const fogColor = isNight ? 0x0d1726 : (hasFog ? 0x9fb5c4 : (this.map.def.fog || 0x8eb8d6));
       const fogNear = hasFog ? 58 : 120;
@@ -1168,9 +1173,14 @@ window.RTS.ENGINE = (() => {
         b11.visible = false;
         st.targetZone = { x: 62, z: -62, r: 14, discovered: false, mesh: b11 };
         st.meshes.push(b11);
+        st.heat = 0;
+        st.heatAlerted = false;
         safeSpawnUnit('rifle', this.enemyFaction, 48, -48);
         safeSpawnUnit('at', this.enemyFaction, 54, -52);
+        safeSpawnUnit('sniper', this.enemyFaction, 36, -34);
         safeSpawnUnit('scout', this.enemyFaction, 14, 18);
+        const p3 = safeSpawnUnit('rifle', this.enemyFaction, -44, 24);
+        if (p3) st.patrols.push({ u: p3, a: { x: -56, z: 32 }, b: { x: -24, z: 8 }, toB: true });
       } else if (sid === 'op1_2') {
         // 1.2 Konvoj iz Rakitja: ruta ide TOČNO preko mosta (br.x, br.z), konvoj čeka pratnju i staje pred blokadom!
         st.camStart = { x: -70, z: 70 };
@@ -1402,8 +1412,36 @@ window.RTS.ENGINE = (() => {
         }
       });
 
+      // v48: Dinamična razina otkrivanja (Heat) u stealth misijama
+      if (st.id === 'op1_1' || st.id === 'op1_4') {
+        st.heat = st.heat || 0;
+        let maxThreat = 0;
+        pUnits.forEach(pu => {
+          eUnits.forEach(eu => {
+            if (eu.dead) return;
+            const d = Math.hypot(pu.x - eu.x, pu.z - eu.z);
+            const effRange = pu.typeId === 'scout' ? 13 : (pu.moveTarget ? 22 : 16);
+            if (d < effRange) maxThreat = Math.max(maxThreat, (1 - d / effRange) * (pu.moveTarget ? 34 : 18));
+          });
+        });
+        if (maxThreat > 0) st.heat = Math.min(100, st.heat + maxThreat * dt);
+        else st.heat = Math.max(0, st.heat - 11 * dt);
+
+        if (st.heat >= 100 && !st.heatAlerted) {
+          st.heatAlerted = true;
+          const anchor = pUnits[0];
+          if (anchor) {
+            ['sniper', 'at', 'rifle'].forEach((t, i) => {
+              const sp = this.spawnUnit(t, this.enemyFaction, anchor.x + 28 + i * 4, anchor.z - 26);
+              if (sp) { sp.attackTarget = anchor; sp.moveTarget = { x: anchor.x, z: anchor.z }; }
+            });
+            AUDIO.eva(this._ext('stealthFlare', 'Flare fired — reinforcements inbound!'), true);
+          }
+        }
+      }
+
       if ((st.id === 'op1_1' || st.id === 'op1_4') && !st.alarmTriggered) {
-        const spotted = eUnits.some(eu => !eu._cabinGuard && pUnits.some(pu => Math.hypot(pu.x - eu.x, pu.z - eu.z) <= 17));
+        const spotted = (st.heat || 0) >= 100 || eUnits.some(eu => !eu._cabinGuard && pUnits.some(pu => Math.hypot(pu.x - eu.x, pu.z - eu.z) <= 15));
         if (spotted) {
           st.alarmTriggered = true;
           AUDIO.playSfx('alert', 0.85);
@@ -4017,7 +4055,13 @@ window.RTS.ENGINE = (() => {
       }
 
       // 3a. v46 TAKTIČKI AI MOZAK (predviđanje, fokusirana vatra, povlačenje ranjenih, koordinirani udari)
-      if (!this.aiBrain) this.aiBrain = { microCd: 1.5, strikeCd: 18, harassCd: 42, warnedArmor: false, warnedAir: false };
+      if (!this.aiBrain) {
+        this.aiBrain = { microCd: 1.2, strikeCd: 14, harassCd: 34, warnedArmor: false, warnedAir: false, readyAnnounced: false };
+      }
+      if (!this.aiBrain.readyAnnounced && !isStealth && this.time > 12) {
+        this.aiBrain.readyAnnounced = true;
+        AUDIO.eva(this._ext('aiReadyAll', 'AI ready: AA, AT & flank patrols active!'), false);
+      }
       this.aiBrain.microCd -= dt;
       this.aiBrain.strikeCd -= dt;
       this.aiBrain.harassCd -= dt;

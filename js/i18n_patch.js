@@ -4,7 +4,7 @@
 
   const EXTRA = {
     hr: {
-      menuSubtitle: '15 operacija • 75 podmisija • 1991.–1995. • <span class="ver-badge">v39</span>',
+      menuSubtitle: '15 operacija • 75 podmisija • 1991.–1995. • <span class="ver-badge">v40</span>',
       activeMissionBadge: 'AKTIVNA MISIJA',
       resumeMission: '▶ Natrag na misiju',
       saveBtn: '💾 Spremi',
@@ -112,10 +112,14 @@
       op1ConvoyAlive: 'Konvoj',
       op1WaveOf: 'Val',
       op1RelayProg: 'Relej',
-      op1BufferIn: 'Tampon za'
+      op1BufferIn: 'Tampon za',
+      op1ConvoyWait: 'Konvoj čeka pratnju u blizini!',
+      op1ConvoyBlocked: 'Konvoj blokiran — očisti neprijatelja ispred!',
+      op1AlarmReinforce: 'ALARM! Neprijatelj šalje pojačanje iz baze!',
+      op1BringConvoy: 'Dovedi konvoj vozila u žuti krug!'
     },
     de: {
-      menuSubtitle: '15 Operationen • 75 Missionen • 1991–1995 • <span class="ver-badge">v39</span>',
+      menuSubtitle: '15 Operationen • 75 Missionen • 1991–1995 • <span class="ver-badge">v40</span>',
       activeMissionBadge: 'AKTIVE MISSION',
       resumeMission: '▶ Zurück zur Mission',
       saveBtn: '💾 Speichern',
@@ -223,10 +227,14 @@
       op1ConvoyAlive: 'Konvoi',
       op1WaveOf: 'Welle',
       op1RelayProg: 'Relais',
-      op1BufferIn: 'Puffer in'
+      op1BufferIn: 'Puffer in',
+      op1ConvoyWait: 'Konvoi wartet auf Eskorte in der Nähe!',
+      op1ConvoyBlocked: 'Konvoi blockiert — Feinde voraus ausschalten!',
+      op1AlarmReinforce: 'ALARM! Feind schickt Verstärkung!',
+      op1BringConvoy: 'Konvoi-Fahrzeuge in den gelben Kreis bringen!'
     },
     en: {
-      menuSubtitle: '15 operations • 75 missions • 1991–1995 • <span class="ver-badge">v39</span>',
+      menuSubtitle: '15 operations • 75 missions • 1991–1995 • <span class="ver-badge">v40</span>',
       activeMissionBadge: 'ACTIVE MISSION',
       resumeMission: '▶ Back to mission',
       saveBtn: '💾 Save',
@@ -334,7 +342,11 @@
       op1ConvoyAlive: 'Convoy',
       op1WaveOf: 'Wave',
       op1RelayProg: 'Relay',
-      op1BufferIn: 'Buffer in'
+      op1BufferIn: 'Buffer in',
+      op1ConvoyWait: 'Convoy waiting for escort nearby!',
+      op1ConvoyBlocked: 'Convoy blocked — clear enemies ahead!',
+      op1AlarmReinforce: 'ALARM! Enemy deploying quick-reaction squad!',
+      op1BringConvoy: 'Bring the convoy vehicles into the yellow zone!'
     }
   };
 

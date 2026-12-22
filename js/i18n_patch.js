@@ -4,7 +4,7 @@
 
   const EXTRA = {
     hr: {
-      menuSubtitle: '15 operacija • 75 podmisija • 1991.–1995. • <span class="ver-badge">v42</span>',
+      menuSubtitle: '15 operacija • 75 podmisija • 1991.–1995. • <span class="ver-badge">v43</span>',
       activeMissionBadge: 'AKTIVNA MISIJA',
       resumeMission: '▶ Natrag na misiju',
       saveBtn: '💾 Spremi',
@@ -124,10 +124,15 @@
       dirAlliesArrive: 'Savezničke snage (HVO/ARBiH) ulaze u sektor!',
       dirBatteryFire: 'Neprijateljska baterija otvara vatru!',
       dirBlackout: 'HE Bočac zauzeta — neprijatelj bez struje!',
-      dirSecBonus: 'Sekundarni cilj ispunjen (+2 CP)!'
+      dirSecBonus: 'Sekundarni cilj ispunjen (+2 CP)!',
+      techAutoLabel: 'AUTO-NAPREDAK',
+      techAutoWait: 'Otključava se automatski u Epohi',
+      aiCounterArmor: 'AI šalje protuoklopni odgovor!',
+      aiCounterAir: 'AI diže PZO obranu!',
+      aiContestZone: 'Neprijatelj napada tvoju zonu!'
     },
     de: {
-      menuSubtitle: '15 Operationen • 75 Missionen • 1991–1995 • <span class="ver-badge">v42</span>',
+      menuSubtitle: '15 Operationen • 75 Missionen • 1991–1995 • <span class="ver-badge">v43</span>',
       activeMissionBadge: 'AKTIVE MISSION',
       resumeMission: '▶ Zurück zur Mission',
       saveBtn: '💾 Speichern',
@@ -247,10 +252,15 @@
       dirAlliesArrive: 'Verbündete Kräfte rücken in den Sektor ein!',
       dirBatteryFire: 'Feindliche Batterie eröffnet das Feuer!',
       dirBlackout: 'Kraftwerk Bočac erobert — Stromausfall beim Feind!',
-      dirSecBonus: 'Sekundärziel erfüllt (+2 CP)!'
+      dirSecBonus: 'Sekundärziel erfüllt (+2 CP)!',
+      techAutoLabel: 'AUTO-FORTSCHRITT',
+      techAutoWait: 'Schaltet sich automatisch frei in Epoche',
+      aiCounterArmor: 'KI schickt Panzerabwehr!',
+      aiCounterAir: 'KI aktiviert Flugabwehr!',
+      aiContestZone: 'Feind greift deine Zone an!'
     },
     en: {
-      menuSubtitle: '15 operations • 75 missions • 1991–1995 • <span class="ver-badge">v42</span>',
+      menuSubtitle: '15 operations • 75 missions • 1991–1995 • <span class="ver-badge">v43</span>',
       activeMissionBadge: 'ACTIVE MISSION',
       resumeMission: '▶ Back to mission',
       saveBtn: '💾 Save',
@@ -370,7 +380,12 @@
       dirAlliesArrive: 'Allied forces entering the sector!',
       dirBatteryFire: 'Enemy artillery battery opening fire!',
       dirBlackout: 'Bočac Hydro captured — enemy grid blackout!',
-      dirSecBonus: 'Secondary objective completed (+2 CP)!'
+      dirSecBonus: 'Secondary objective completed (+2 CP)!',
+      techAutoLabel: 'AUTO-PROGRESS',
+      techAutoWait: 'Unlocks automatically in Epoch',
+      aiCounterArmor: 'AI deploying anti-armor counter!',
+      aiCounterAir: 'AI activating AA defense!',
+      aiContestZone: 'Enemy contesting your zone!'
     }
   };
 

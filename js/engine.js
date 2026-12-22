@@ -517,10 +517,7 @@ window.RTS.ENGINE = (() => {
 
       const cpEl = document.getElementById('tech-cp-val');
       if (cpEl) {
-        const diff = this.menuCampDiff || 'easy';
-        const starterHint = (TECH && TECH.getStarterCP && (st.earnedTotal || 0) === 0 && st.unlocked.length <= 2)
-          ? ` (${this._ext('cpStartHint', 'start')}: ${TECH.getStarterCP(diff)})` : '';
-        cpEl.textContent = `${st.cp} CP${starterHint}`;
+        cpEl.textContent = this._ext('techAutoLabel', 'AUTO-PROGRESS');
       }
       const epEl = document.getElementById('tech-epoch-label');
       if (epEl) epEl.textContent = `${this._ext('cpEpochActive', 'Epoch')} ${curEp}`;
@@ -884,6 +881,7 @@ window.RTS.ENGINE = (() => {
       this.fogEnabled = true;
       this.surviveLeft = bm.objType === 'survive' ? (bm.surviveSec || 210) : 0;
       this.battleEpoch = TECH ? TECH.getEpochForOp(bm.mainIndex) : 1;
+      if (TECH && TECH.syncAutoProgress) TECH.syncAutoProgress(this.battleEpoch, bm.subIndex || 1);
       this.capturedArmorUnlocked = this.battleEpoch >= 3
         || Boolean(bm.pBuilds && bm.pBuilds.includes('warfactory'))
         || Boolean(TECH && TECH.isUnlocked('e2_zapljena'));
@@ -1804,7 +1802,27 @@ window.RTS.ENGINE = (() => {
             );
           }
         });
-        if (pHeld >= 2) ds.progress = Math.min(100, ds.progress + dt * (pHeld === ds.zones.length ? 3.2 : 1.8));
+        // v43: AI aktivno šalje udarne odrede da preotme tvoje zone!
+        ds.contestCd = (ds.contestCd || 18) - dt;
+        if (ds.contestCd <= 0 && pHeld >= 1) {
+          ds.contestCd = 24;
+          const targetZ = ds.zones.find(z => z.owner === this.playerFaction);
+          if (targetZ) {
+            const idleE = eUnits.filter(u => !u.attackTarget).slice(0, 4);
+            idleE.forEach(eu => { eu.moveTarget = { x: targetZ.x, z: targetZ.z }; });
+            if (idleE.length < 2) {
+              const es = (this.map && this.map.enemySpawn) || { x: 65, z: -65 };
+              const pArmor = pUnits.filter(u => ['tank_med', 'tank_heavy', 'apc'].includes(u.typeId)).length;
+              const sq = pArmor >= 2 ? ['at', 'at', 'tank_med'] : ['apc', 'rifle', 'at'];
+              sq.forEach((t, i) => {
+                const eu = this.spawnUnit(t, this.enemyFaction, es.x + (i - 1) * 4, es.z);
+                if (eu) eu.moveTarget = { x: targetZ.x, z: targetZ.z };
+              });
+            }
+            AUDIO.eva(this._ext('aiContestZone', 'Enemy contesting your zone!'), true);
+          }
+        }
+        if (pHeld >= 2) ds.progress = Math.min(100, ds.progress + dt * (pHeld === ds.zones.length ? 2.8 : 1.5));
         if (ds.progress >= 100 || (eBuilds.length === 0 && eUnits.length === 0)) {
           if (pHeld === ds.zones.length) this._awardDirectorSecondary();
           this._finishBattle(true);
@@ -1853,7 +1871,13 @@ window.RTS.ENGINE = (() => {
           const es = (this.map && this.map.enemySpawn) || { x: 65, z: -65 };
           const tgt = pBuilds[0] || pUnits[0];
           const ep = this.battleEpoch || 1;
-          const pool = ep <= 2 ? ['rifle', 'at', 'apc'] : ['tank_med', 'apc', 'at', 'vbr'];
+          const pArmorCnt = pUnits.filter(u => ['tank_med', 'tank_heavy', 'apc'].includes(u.typeId)).length;
+          const pAirCnt = pUnits.filter(u => u.def.isAir).length;
+          const pool = pAirCnt >= 1
+            ? ['aa_veh', 'aa_inf', 'tank_med', 'apc']
+            : (pArmorCnt >= 2
+                ? (ep <= 2 ? ['at', 'at', 'apc', 'tank_med'] : ['tank_heavy', 'at', 'vbr', 'tank_med'])
+                : (ep <= 2 ? ['apc', 'rifle', 'flamer', 'at'] : ['tank_med', 'vbr', 'apc', 'sniper']));
           for (let i = 0; i < 3 + ds.wavesSpawned; i++) {
             const t = pool[i % pool.length];
             const eu = this.spawnUnit(t, this.enemyFaction, es.x + (i - 2) * 4, es.z);
@@ -3841,21 +3865,42 @@ window.RTS.ENGINE = (() => {
           }
         }
 
-        // 2. Proizvodnja jedinica (direktno ako nema HQ/vojarnu u misiji)
+        // 2. v43 Pametni Counter-AI: analizira igračevu vojsku i bira izravan protuodgovor
+        const pUnitsNow = this.units.filter(u => !u.dead && u.faction === this.playerFaction && !u.def.isHarvester);
+        const pBuildsNow = this.buildings.filter(b => !b.dead && b.faction === this.playerFaction);
+        const pArmor = pUnitsNow.filter(u => ['tank_med', 'tank_heavy', 'apc', 'patria'].includes(u.typeId)).length;
+        const pInf   = pUnitsNow.filter(u => ['rifle', 'at', 'sniper', 'commando', 'flamer', 'medic'].includes(u.typeId)).length;
+        const pAir   = pUnitsNow.filter(u => u.def.isAir).length;
+        const pDef   = pBuildsNow.filter(b => ['bunker', 'turret', 'aabattery'].includes(b.typeId)).length;
+
         const combatUnits = this.units.filter(u => !u.dead && u.faction === f && !u.def.isHarvester);
-        const baseCap = this.difficulty === 'hard' ? 30 : this.difficulty === 'medium' ? 20 : 14;
+        const baseCap = this.difficulty === 'hard' ? 36 : this.difficulty === 'medium' ? 26 : 18;
         const cap = isStealth
-          ? (this.difficulty === 'hard' ? 6 : this.difficulty === 'medium' ? 4 : 3)
-          : Math.max(6, Math.round(baseCap * aggro));
+          ? (this.difficulty === 'hard' ? 7 : this.difficulty === 'medium' ? 5 : 4)
+          : Math.max(8, Math.round(baseCap * aggro));
+
         if (combatUnits.length < cap) {
-          const pool = this.difficulty === 'easy'
-            ? ['rifle', 'at', 'scout', 'apc']
-            : ['rifle', 'at', 'apc', 'tank_med'];
-          if (this.hasReqs(f, ['depot'])) pool.push('tank_heavy', this.difficulty === 'hard' ? 'tank_heavy' : 'tank_med');
-          if (this.hasReqs(f, ['radar'])) pool.push('vbr', 'sniper');
-          if (this.hasReqs(f, ['aabattery'])) pool.push('aa_veh');
-          if (this.hasReqs(f, ['airfield']) && (Number(this.battleEpoch) || 1) >= 4) pool.push('heli_attack', 'jet_fighter');
-          if (this.hasReqs(f, ['tech'])) pool.push('howitzer', 'jet_bomber', 'commando');
+          const pool = ['rifle', 'at', 'apc'];
+          if (pArmor >= 2) {
+            pool.push('at', 'at', 'tank_med');
+            if (this.hasReqs(f, ['depot'])) pool.push('tank_heavy', 'tank_heavy');
+            if (this.hasReqs(f, ['airfield']) && (Number(this.battleEpoch) || 1) >= 3) pool.push('heli_attack');
+          }
+          if (pInf >= 4) {
+            pool.push('apc', 'apc', 'flamer');
+            if (this.hasReqs(f, ['radar'])) pool.push('vbr', 'sniper');
+          }
+          if (pAir >= 1) {
+            pool.push('aa_inf', 'aa_inf');
+            if (this.hasReqs(f, ['aabattery'])) pool.push('aa_veh', 'aa_veh');
+            if (this.hasReqs(f, ['airfield'])) pool.push('jet_fighter');
+          }
+          if (pDef >= 3) {
+            if (this.hasReqs(f, ['radar'])) pool.push('vbr', 'vbr');
+            if (this.hasReqs(f, ['tech'])) pool.push('howitzer', 'jet_bomber');
+          }
+          if (this.hasReqs(f, ['depot'])) pool.push('tank_heavy');
+          if (this.hasReqs(f, ['tech'])) pool.push('howitzer', 'commando');
           const pick = pool[Math.floor(Math.random() * pool.length)];
           if (!this.trainUnit(pick, f)) {
             const origin = (this.map && this.map.enemySpawn) || { x: 70, z: -70 };

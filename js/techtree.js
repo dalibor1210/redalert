@@ -534,36 +534,35 @@ window.RTS.TECH = (() => {
     return b ? (b[lang] || b.hr) : branch;
   }
 
-  // Jednostavno pravilo: CP otključavanje odmah daje pristup jedinici/zgradi unutar epohe (bez zidova zgrada)
-  function isCpUnlockedForType(kind, typeId, st = load()) {
-    if (st.unlocked.includes(typeId)) return true;
-    const map = {
-      commando: 'e1_atj',
-      scout: 'e1_vozila',
-      apc: 'e2_zapljena',
-      tank_med: 'e2_zapljena',
-      tank_heavy: 'e3_bvp',
-      vbr: 'e3_komb',
-      howitzer: 'e5_meh',
-      heli_scout: 'e3_zemunik',
-      heli_attack: 'e4_docas',
-      jet_fighter: 'e3_zemunik',
-      jet_bomber: 'e5_ed_bpl',
-      patria: 'e6_patria',
-      pzh2000: 'e6_pzh',
-      kiowa: 'e6_patria',
-      blackhawk: 'e6_patria',
-      rafale: 'e6_pzh',
-      uav_drone: 'e6_c4isr'
-    };
-    const reqNode = map[typeId];
-    if (!reqNode) return true; // osnovne jedinice epohe su dostupne čim epoha dopušta
-    return st.unlocked.includes(reqNode);
+
+  // v43: Automatsko otključavanje tehnologije kroz epohe i tijek kampanje (bez CP kupnje)
+  function syncAutoProgress(targetEpoch = 1, subIndex = 1) {
+    const st = load();
+    const ep = Math.max(1, Math.min(6, Number(targetEpoch) || 1));
+    const sub = Math.max(1, Number(subIndex) || 1);
+    const unlockedSet = new Set(st.unlocked || []);
+
+    // Sve prethodne epohe su potpuno otključane, a unutar trenutne epohe čvorovi se otvaraju postupno
+    const epNodes = NODES.filter(n => n.epoch === ep);
+    NODES.forEach(n => {
+      if (n.epoch < ep) unlockedSet.add(n.id);
+    });
+    const allowCount = Math.min(epNodes.length, Math.max(1, Math.ceil((sub / 5) * epNodes.length)));
+    epNodes.slice(0, allowCount).forEach(n => unlockedSet.add(n.id));
+
+    st.unlocked = Array.from(unlockedSet);
+    save(st);
+    return st;
+  }
+
+  function isCpUnlockedForType() {
+    return true; // v43: Auto-progress po epohama, bez ručnog CP zida
   }
 
   return {
     getEpochName,
     getBranchName,
+    syncAutoProgress,
     isCpUnlockedForType,
     ACTIVE_DOCTRINES,
     SKIRMISH_EPOCH_COSTS,

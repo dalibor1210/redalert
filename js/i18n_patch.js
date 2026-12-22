@@ -4,7 +4,7 @@
 
   const EXTRA = {
     hr: {
-      menuSubtitle: '15 operacija • 75 podmisija • 1991.–1995. • <span class="ver-badge">v44</span>',
+      menuSubtitle: '15 operacija • 75 podmisija • 1991.–1995. • <span class="ver-badge">v46</span>',
       activeMissionBadge: 'AKTIVNA MISIJA',
       resumeMission: '▶ Natrag na misiju',
       saveBtn: '💾 Spremi',
@@ -129,10 +129,14 @@
       techAutoWait: 'Otključava se automatski u Epohi',
       aiCounterArmor: 'AI šalje protuoklopni odgovor!',
       aiCounterAir: 'AI diže PZO obranu!',
-      aiContestZone: 'Neprijatelj napada tvoju zonu!'
+      aiContestZone: 'Neprijatelj napada tvoju zonu!',
+      aiBrainFlank: 'Neprijatelj priprema koordinirani bočni udar!',
+      aiBrainHarass: 'Upozorenje: neprijatelj napada tvoju logistiku!',
+      aiBrainPreemptArmor: 'AI predviđa tvoj oklop i postavlja protuoklopnu obranu!',
+      aiBrainPreemptAir: 'AI uočio zračnu prijetnju i diže PZO!'
     },
     de: {
-      menuSubtitle: '15 Operationen • 75 Missionen • 1991–1995 • <span class="ver-badge">v44</span>',
+      menuSubtitle: '15 Operationen • 75 Missionen • 1991–1995 • <span class="ver-badge">v46</span>',
       activeMissionBadge: 'AKTIVE MISSION',
       resumeMission: '▶ Zurück zur Mission',
       saveBtn: '💾 Speichern',
@@ -257,10 +261,14 @@
       techAutoWait: 'Schaltet sich automatisch frei in Epoche',
       aiCounterArmor: 'KI schickt Panzerabwehr!',
       aiCounterAir: 'KI aktiviert Flugabwehr!',
-      aiContestZone: 'Feind greift deine Zone an!'
+      aiContestZone: 'Feind greift deine Zone an!',
+      aiBrainFlank: 'Feind bereitet einen koordinierten Flankenangriff vor!',
+      aiBrainHarass: 'Warnung: Feind greift deine Logistik an!',
+      aiBrainPreemptArmor: 'KI erwartet Panzer und baut Panzerabwehr auf!',
+      aiBrainPreemptAir: 'KI erkennt Luftbedrohung und verstärkt Flak!'
     },
     en: {
-      menuSubtitle: '15 operations • 75 missions • 1991–1995 • <span class="ver-badge">v44</span>',
+      menuSubtitle: '15 operations • 75 missions • 1991–1995 • <span class="ver-badge">v46</span>',
       activeMissionBadge: 'ACTIVE MISSION',
       resumeMission: '▶ Back to mission',
       saveBtn: '💾 Save',
@@ -385,7 +393,11 @@
       techAutoWait: 'Unlocks automatically in Epoch',
       aiCounterArmor: 'AI deploying anti-armor counter!',
       aiCounterAir: 'AI activating AA defense!',
-      aiContestZone: 'Enemy contesting your zone!'
+      aiContestZone: 'Enemy contesting your zone!',
+      aiBrainFlank: 'Enemy launching a coordinated flank assault!',
+      aiBrainHarass: 'Warning: enemy raiding your economy!',
+      aiBrainPreemptArmor: 'AI anticipates your armor and deploys AT defenses!',
+      aiBrainPreemptAir: 'AI detected air threat and reinforces AA!'
     }
   };
 

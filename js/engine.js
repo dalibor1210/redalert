@@ -148,6 +148,7 @@ window.RTS.ENGINE = (() => {
     convoyTrucks: [],
     scriptState: null,
     dirState: null,
+    aiBrain: null,
 
     // Menu state
     menuCampFaction: 'hv',
@@ -834,6 +835,7 @@ window.RTS.ENGINE = (() => {
         this.dirState.meshes.forEach(m => { if (m) this.scene.remove(m); });
       }
       this.dirState = null;
+      this.aiBrain = { microCd: 1.5, strikeCd: 18, harassCd: 42, warnedArmor: false, warnedAir: false, lastStrikeSize: 0 };
     },
 
     startSkirmish(opts) {
@@ -957,8 +959,8 @@ window.RTS.ENGINE = (() => {
       this.renderBuildGrid();
       if (this.mission && this.mission.objType === 'sabotage_extract' && this.map) {
         const ps = this.map.playerSpawn || { x: -60, z: 60 };
-        const ex = Math.max(-86, Math.min(86, ps.x * 0.45));
-        const ez = Math.max(-86, Math.min(86, ps.z * 0.45));
+        const ex = Math.max(-132, Math.min(132, ps.x * 0.45));
+        const ez = Math.max(-132, Math.min(132, ps.z * 0.45));
         this.extractZone = { x: ex, z: ez, r: 16 };
         const ringGeo = new THREE.RingGeometry(13.5, 16.0, 36);
         const ringMat = new THREE.MeshBasicMaterial({ color: 0x2ecc71, side: THREE.DoubleSide, transparent: true, opacity: 0.85 });
@@ -1728,7 +1730,7 @@ window.RTS.ENGINE = (() => {
       const eBuilds = this.buildings.filter(b => !b.dead && b.faction === this.enemyFaction);
       const eUnits = this.units.filter(u => !u.dead && u.faction === this.enemyFaction);
 
-      if (pBuilds.length === 0 && pUnits.length === 0) {
+      if ((pBuilds.length === 0 && pUnits.length === 0) || (this.mission.noBase && pUnits.length === 0)) {
         this._finishBattle(false);
         return;
       }
@@ -2124,7 +2126,7 @@ window.RTS.ENGINE = (() => {
         infoCard.innerHTML = `
           <div class="bc-name" style="color:#f1c40f;font-size:0.74rem;">${this._ext('op1NoBaseTitle', 'No-Base Infiltration')}</div>
           <div class="bc-req" style="color:#d5dbdb;font-size:0.65rem;">${this._ext('op1NoBaseDesc', 'Manage ammo & medkits.')}</div>
-          <div class="bc-cost" style="font-size:0.7rem;">🔫 ${this._ext('op1AmmoLabel', 'Ammo')}: ${totAmmo}/${maxAmmo} • ${secBadge}</div>
+          ${this.mission.limitedAmmo ? `<div class="bc-cost" style="font-size:0.7rem;">🔫 ${this._ext('op1AmmoLabel', 'Ammo')}: ${totAmmo}/${maxAmmo} • ${secBadge}</div>` : ''}
         `;
         grid.appendChild(infoCard);
         return;
@@ -2331,7 +2333,8 @@ window.RTS.ENGINE = (() => {
     canPlaceBuilding(typeId, faction, x, z) {
       const def = DATA.BUILDINGS[typeId];
       if (!def || !this.map) return false;
-      if (Math.abs(x) > 96 || Math.abs(z) > 96) return false;
+      const lim = (this.map.half || 150) - 8;
+      if (Math.abs(x) > lim || Math.abs(z) > lim) return false;
       if (this.map.isWater(x, z) || this.map.getHeight(x, z) > 7.5) return false;
 
       // Mora biti unutar radijusa baze (46 jed. od neke vlastite zgrade)
@@ -3194,8 +3197,8 @@ window.RTS.ENGINE = (() => {
               const isMilitary = ['barracks', 'warfactory', 'hq'].includes(tb.typeId);
               const prizes = isMilitary ? ['tank_med', 'tank_med'] : ['tank_med', 'apc'];
               prizes.forEach((pType, idx) => {
-                const px = Math.max(-94, Math.min(94, tb.x + (idx === 0 ? -5.5 : 5.5)));
-                const pz = Math.max(-94, Math.min(94, tb.z + 5.5));
+                const px = Math.max(-140, Math.min(140, tb.x + (idx === 0 ? -5.5 : 5.5)));
+                const pz = Math.max(-140, Math.min(140, tb.z + 5.5));
                 if (this.map && this.map.isPassable(px, pz, false)) {
                   this.spawnUnit(pType, this.playerFaction, px, pz);
                 }
@@ -3768,7 +3771,7 @@ window.RTS.ENGINE = (() => {
     // PAMETNI NEPRIJATELJSKI AI
     // =========================================================
     _updateDynamicEvents(dt) {
-      if (this.mission && this.mission.scripted) return;
+      if (this.mission && (this.mission.scripted || this.mission.directorMode || this.mission.noBase)) return;
       this.eventTimer -= dt;
       if (this.eventTimer > 0) return;
       this.eventCount++;
@@ -3881,7 +3884,7 @@ window.RTS.ENGINE = (() => {
 
         if (combatUnits.length < cap) {
           const pool = ['rifle', 'at', 'apc'];
-          if (pArmor >= 2) {
+          if (pArmor >= 2 || pBuildsNow.some(b => b.typeId === 'warfactory')) {
             pool.push('at', 'at', 'tank_med');
             if (this.hasReqs(f, ['depot'])) pool.push('tank_heavy', 'tank_heavy');
             if (this.hasReqs(f, ['airfield']) && (Number(this.battleEpoch) || 1) >= 3) pool.push('heli_attack');
@@ -3890,7 +3893,7 @@ window.RTS.ENGINE = (() => {
             pool.push('apc', 'apc', 'flamer');
             if (this.hasReqs(f, ['radar'])) pool.push('vbr', 'sniper');
           }
-          if (pAir >= 1) {
+          if (pAir >= 1 || pBuildsNow.some(b => b.typeId === 'airfield')) {
             pool.push('aa_inf', 'aa_inf');
             if (this.hasReqs(f, ['aabattery'])) pool.push('aa_veh', 'aa_veh');
             if (this.hasReqs(f, ['airfield'])) pool.push('jet_fighter');
@@ -3911,7 +3914,128 @@ window.RTS.ENGINE = (() => {
         }
       }
 
-      // 3b. Pametne patrole i bočni izvidnici (da karta nikad ne izgleda prazno)
+      // 3a. v46 TAKTIČKI AI MOZAK (predviđanje, fokusirana vatra, povlačenje ranjenih, koordinirani udari)
+      if (!this.aiBrain) this.aiBrain = { microCd: 1.5, strikeCd: 18, harassCd: 42, warnedArmor: false, warnedAir: false };
+      this.aiBrain.microCd -= dt;
+      this.aiBrain.strikeCd -= dt;
+      this.aiBrain.harassCd -= dt;
+
+      const eCombat = this.units.filter(u => !u.dead && u.faction === f && !u.def.isHarvester);
+      const pAllUnits = this.units.filter(u => !u.dead && u.faction === this.playerFaction);
+      const pAllBuilds = this.buildings.filter(b => !b.dead && b.faction === this.playerFaction);
+      const eHQ = this.buildings.find(b => !b.dead && b.faction === f && b.typeId === 'hq');
+      const eOrigin = eHQ ? { x: eHQ.x, z: eHQ.z } : ((this.map && this.map.enemySpawn) || { x: 100, z: -100 });
+
+      // Predviđanje na temelju igračevih zgrada (prije nego što jedinice uopće izađu!)
+      const playerHasWF = pAllBuilds.some(b => b.typeId === 'warfactory');
+      const playerHasAir = pAllBuilds.some(b => b.typeId === 'airfield') || pAllUnits.some(u => u.def.isAir);
+      if (playerHasWF && !this.aiBrain.warnedArmor && this.time > 20) {
+        this.aiBrain.warnedArmor = true;
+        AUDIO.eva(this._ext('aiBrainPreemptArmor', 'AI anticipates your armor!'), false);
+      }
+      if (playerHasAir && !this.aiBrain.warnedAir && this.time > 20) {
+        this.aiBrain.warnedAir = true;
+        AUDIO.eva(this._ext('aiBrainPreemptAir', 'AI reinforces AA!'), false);
+      }
+
+      // Taktički mikro svakih 1.6s: fokusirana vatra + povlačenje oštećenih vozila + hitna obrana baze
+      if (this.aiBrain.microCd <= 0 && eCombat.length > 0 && pAllUnits.length > 0) {
+        this.aiBrain.microCd = this.difficulty === 'easy' ? 2.4 : 1.5;
+
+        // 1) Hitna obrana baze ako igrač napada AI zgrade
+        const threatNearBase = eHQ && pAllUnits.find(pu => Math.hypot(pu.x - eHQ.x, pu.z - eHQ.z) < 44);
+        if (threatNearBase) {
+          eCombat.forEach(eu => {
+            if (!eu.attackTarget && Math.hypot(eu.x - eHQ.x, eu.z - eHQ.z) < 75) {
+              eu.attackTarget = threatNearBase;
+              eu.moveTarget = { x: threatNearBase.x, z: threatNearBase.z };
+            }
+          });
+        }
+
+        // 2) Fokusirana vatra i taktičko povlačenje oštećenih oklopnjaka
+        eCombat.forEach(eu => {
+          if (eu.def.isAir) return;
+          // Oštećeno vozilo (<28% HP) povlači se kratko unazad prema bazi da ne pogine besplatno
+          if (eu.hp < eu.maxHp * 0.28 && ['tank_med', 'tank_heavy', 'apc', 'vbr', 'howitzer'].includes(eu.typeId) && !eu._retreating) {
+            eu._retreating = true;
+            eu.attackTarget = null;
+            eu.moveTarget = {
+              x: Math.max(-138, Math.min(138, eOrigin.x + (Math.random() - 0.5) * 18)),
+              z: Math.max(-138, Math.min(138, eOrigin.z + (Math.random() - 0.5) * 18))
+            };
+            return;
+          }
+          if (eu._retreating && eu.hp > eu.maxHp * 0.45) eu._retreating = false;
+
+          // Odabir najpametnije mete u dometu (prvo sanitet / artiljerija / najranjeniji tenk)
+          const inSight = pAllUnits.filter(pu => Math.hypot(pu.x - eu.x, pu.z - eu.z) <= 34);
+          if (inSight.length > 0) {
+            inSight.sort((a, b) => {
+              const score = u => (u.def.healer ? 45 : 0)
+                + (['vbr', 'howitzer', 'sniper'].includes(u.typeId) ? 35 : 0)
+                + (u.isConvoyTruck ? 30 : 0)
+                + ((1 - u.hp / u.maxHp) * 40);
+              return score(b) - score(a);
+            });
+            eu.attackTarget = inSight[0];
+          }
+        });
+      }
+
+      // 3b. Koordinirani udarni val (grupiranje 4–7 jedinica umjesto slanja po 1!)
+      const minGroup = this.difficulty === 'easy' ? 4 : (this.difficulty === 'medium' ? 5 : 6);
+      if (this.aiBrain.strikeCd <= 0 && !isStealth) {
+        const readySquad = eCombat.filter(u => !u.attackTarget && !u._retreating);
+        if (readySquad.length >= minGroup && (pAllUnits.length > 0 || pAllBuilds.length > 0)) {
+          this.aiBrain.strikeCd = this.difficulty === 'easy' ? 32 : (this.difficulty === 'medium' ? 24 : 18);
+          // Cilj: ili aktivna zona koju igrač drži, ili najslabiji bok baze
+          let targetPt = null;
+          if (this.dirState && this.dirState.zones && this.dirState.zones.length) {
+            const pZone = this.dirState.zones.find(z => z.owner === this.playerFaction) || this.dirState.zones[0];
+            if (pZone) targetPt = { x: pZone.x, z: pZone.z };
+          }
+          if (!targetPt) {
+            const ref = pAllBuilds.find(b => b.typeId === 'refinery' || b.typeId === 'power') || pAllBuilds[0] || pAllUnits[0];
+            if (ref) targetPt = { x: ref.x, z: ref.z };
+          }
+          if (targetPt) {
+            const strikeGroup = readySquad.slice(0, Math.min(8, readySquad.length));
+            const flankAngle = (Math.random() < 0.5 ? 1 : -1) * 0.45;
+            strikeGroup.forEach((u, idx) => {
+              if (u.def.isAir) {
+                const airTgt = pAllUnits.find(pu => ['tank_heavy', 'howitzer', 'vbr'].includes(pu.typeId)) || pAllBuilds[0];
+                if (airTgt) AIR.orderAttack(u, airTgt, this);
+              } else {
+                const spread = (idx - strikeGroup.length / 2) * 3.5;
+                u.moveTarget = {
+                  x: Math.max(-138, Math.min(138, targetPt.x + Math.cos(flankAngle) * spread)),
+                  z: Math.max(-138, Math.min(138, targetPt.z + Math.sin(flankAngle) * spread))
+                };
+              }
+            });
+            AUDIO.eva(this._ext('aiBrainFlank', 'Enemy launching coordinated flank!'), false);
+          }
+        } else {
+          this.aiBrain.strikeCd = 8;
+        }
+      }
+
+      // 3c. Povremeni brzi prepad na igračeve harvestere/ekonomiju (samo medium+ težina)
+      if (this.aiBrain.harassCd <= 0 && !isStealth && this.difficulty !== 'easy') {
+        this.aiBrain.harassCd = this.difficulty === 'medium' ? 58 : 42;
+        const pHarv = pAllUnits.find(u => u.def.isHarvester);
+        const fastRaiders = eCombat.filter(u => !u.attackTarget && ['scout', 'apc', 'heli_attack', 'tank_med'].includes(u.typeId)).slice(0, 3);
+        if (pHarv && fastRaiders.length >= 2) {
+          fastRaiders.forEach(r => {
+            r.attackTarget = pHarv;
+            r.moveTarget = { x: pHarv.x, z: pHarv.z };
+          });
+          AUDIO.eva(this._ext('aiBrainHarass', 'Enemy raiding your economy!'), true);
+        }
+      }
+
+      // 3d. Pametne patrole i bočni izvidnici
       this.aiPatrolTimer -= dt;
       if (this.aiPatrolTimer <= 0) {
         this.aiPatrolTimer = this.difficulty === 'hard' ? 16 : this.difficulty === 'medium' ? 22 : 28;
@@ -3934,7 +4058,7 @@ window.RTS.ENGINE = (() => {
       }
 
       // 4. Aktivni valovi napada (uvijek koračaju prema igračevoj bazi/jedinicama)
-      if (this.mission && this.mission.noWaves) return;
+      if (this.mission && (this.mission.noWaves || this.mission.directorMode)) return;
       this.aiWaveTimer -= dt;
       if (this.aiWaveTimer <= 0) {
         const isSurvive = Boolean(this.mission && this.mission.objType === 'survive');
@@ -4012,8 +4136,8 @@ window.RTS.ENGINE = (() => {
       for (let i = 0; i < 18; i++) {
         const ang = Math.random() * Math.PI * 2;
         const rad = 11 + Math.random() * 24;
-        const x = Math.max(-94, Math.min(94, hx + Math.cos(ang) * rad));
-        const z = Math.max(-94, Math.min(94, hz + Math.sin(ang) * rad));
+        const x = Math.max(-140, Math.min(140, hx + Math.cos(ang) * rad));
+        const z = Math.max(-140, Math.min(140, hz + Math.sin(ang) * rad));
         if (this.canPlaceBuilding(bType, faction, x, z)) return { x, z };
       }
       return null;
@@ -4235,6 +4359,15 @@ window.RTS.ENGINE = (() => {
         }
       } else if (objEl && this.mission && this.mission.directorMode && this.dirState) {
         objEl.textContent = this._getDirectorHudText();
+        const mutHud = document.getElementById('hud-mutators');
+        if (mutHud) {
+          const ms = (this.mission.mutators || []).map(k => {
+            const mapK = { night: 'cpMutNight', fog: 'cpMutFog', snow: 'cpMutSnow' };
+            return this._ext(mapK[k], k);
+          });
+          mutHud.classList.toggle('hidden', ms.length === 0);
+          mutHud.textContent = ms.join(' · ');
+        }
       } else if (objEl && this.mission) {
         const baseObj = MISSIONS.getObjText(this.mission, I18N.lang);
         const eLeft = this.buildings.filter(b => !b.dead && b.faction === this.enemyFaction).length;
@@ -4311,8 +4444,8 @@ window.RTS.ENGINE = (() => {
           this.extractSquadSpawned = true;
           const ps = this.map.playerSpawn || { x: -60, z: 60 };
           ['commando', 'medic', 'rifle', 'rifle'].forEach((t, i) => {
-            const sx = Math.max(-90, Math.min(90, ps.x + (i - 1.5) * 4));
-            const sz = Math.max(-90, Math.min(90, ps.z + 4));
+            const sx = Math.max(-138, Math.min(138, ps.x + (i - 1.5) * 4));
+            const sz = Math.max(-138, Math.min(138, ps.z + 4));
             const u = this.spawnUnit(t, this.playerFaction, sx, sz);
             if (u && this.extractZone) {
               u.moveTarget = { x: this.extractZone.x + (i - 1.5) * 3, z: this.extractZone.z };

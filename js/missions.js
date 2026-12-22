@@ -1094,7 +1094,7 @@ window.RTS.MISSIONS = (() => {
     "subs": [
       {
         "sub": "6.1",
-        "map": "bosnia",
+        "map": "papuk",
         "mode": "bridgehead_assault",
         "name": {
           "hr": "Bilogorski klin",
@@ -1171,7 +1171,7 @@ window.RTS.MISSIONS = (() => {
       },
       {
         "sub": "6.3",
-        "map": "plitvice",
+        "map": "papuk",
         "mode": "convoy_escort",
         "name": {
           "hr": "Papuk i Psunj",
@@ -1247,7 +1247,7 @@ window.RTS.MISSIONS = (() => {
       },
       {
         "sub": "6.5",
-        "map": "bosnia",
+        "map": "papuk",
         "mode": "capture_zones",
         "name": {
           "hr": "Zamrzavanje linije",
@@ -1344,7 +1344,7 @@ window.RTS.MISSIONS = (() => {
       },
       {
         "sub": "7.2",
-        "map": "dinara",
+        "map": "miljevci",
         "mode": "capture_zones",
         "name": {
           "hr": "Sedam zastava",
@@ -1421,7 +1421,7 @@ window.RTS.MISSIONS = (() => {
       },
       {
         "sub": "7.4",
-        "map": "dinara",
+        "map": "miljevci",
         "mode": "counter_battery",
         "name": {
           "hr": "Kiša čelika",
@@ -1459,7 +1459,7 @@ window.RTS.MISSIONS = (() => {
       },
       {
         "sub": "7.5",
-        "map": "dinara",
+        "map": "miljevci",
         "mode": "hero_defense",
         "name": {
           "hr": "Novi bedem",
@@ -2437,7 +2437,7 @@ window.RTS.MISSIONS = (() => {
     "subs": [
       {
         "sub": "12.1",
-        "map": "slavonia",
+        "map": "okucani",
         "mode": "bridgehead_assault",
         "name": {
           "hr": "Dvostruka oštrica",
@@ -2479,7 +2479,7 @@ window.RTS.MISSIONS = (() => {
       },
       {
         "sub": "12.2",
-        "map": "urban",
+        "map": "okucani",
         "mode": "capture_zones",
         "name": {
           "hr": "Kliješta kod Okučana",
@@ -2519,7 +2519,7 @@ window.RTS.MISSIONS = (() => {
       },
       {
         "sub": "12.3",
-        "map": "vukovar",
+        "map": "okucani",
         "mode": "convoy_escort",
         "name": {
           "hr": "Autocesta otvorena",
@@ -3329,7 +3329,7 @@ window.RTS.MISSIONS = (() => {
       },
       {
         "sub": "15.4",
-        "map": "vukovar",
+        "map": "manjaca",
         "mode": "siege_capture",
         "name": {
           "hr": "Mrkonjić i Bočac",
@@ -3379,7 +3379,7 @@ window.RTS.MISSIONS = (() => {
       },
       {
         "sub": "15.5",
-        "map": "bosnia",
+        "map": "manjaca",
         "mode": "grand_offensive",
         "name": {
           "hr": "Pogled na Manjaču",

@@ -1,341 +1,307 @@
 window.RTS = window.RTS || {};
 
 window.RTS.MAPS = {
-  SIZE: 220,
-  HALF: 110,
+  SIZE: 300,
+  HALF: 150,
 
   LIST: {
-    slavonia: {
-      id: 'slavonia',
-      name: { hr: 'Slavonija (Rijeka i mostovi)', de: 'Slawonien (Fluss & Brücken)', en: 'Slavonia (River & Bridges)' },
-      biome: 'grass',
-      sky: 0x7cb3de, fog: 0x8eb8d6, fogDist: [125, 320],
-      sunColor: 0xfff3d6, sunInt: 1.25, ambInt: 0.62,
-      hasRiver: true, hasSea: false,
-      bridges: [
-        { u: -44, halfW: 11, halfL: 16 },
-        { u:  44, halfW: 11, halfL: 16 }
-      ],
-      hills: [
-        { x: -18, z: 72, r: 24, h: 6.5 },
-        { x:  18, z: -72, r: 24, h: 6.5 },
-        { x: -82, z: -20, r: 22, h: 8.5 },
-        { x:  82, z:  20, r: 22, h: 8.5 }
-      ],
-      treeCount: 85, rockCount: 42
-    },
-    dinara: {
-      id: 'dinara',
-      name: { hr: 'Dinara (Krš i klanac)', de: 'Dinara (Karst & Pass)', en: 'Dinara (Mountain Pass)' },
-      biome: 'karst',
-      sky: 0x89b4d8, fog: 0xa4bdd1, fogDist: [120, 310],
-      sunColor: 0xfff0d0, sunInt: 1.32, ambInt: 0.58,
-      hasRiver: false, hasSea: false, bridges: [],
-      hills: [
-        { x: -24, z: -24, r: 22, h: 12.0 },
-        { x:  24, z:  24, r: 22, h: 12.0 },
-        { x: -72, z: -66, r: 30, h: 15.0 },
-        { x:  72, z:  66, r: 30, h: 15.0 },
-        { x:   0, z:   0, r: 16, h: 5.0 }
-      ],
-      treeCount: 38, rockCount: 88
-    },
-    urban: {
-      id: 'urban',
-      name: { hr: "Grad '91 (Ulične borbe)", de: "Stadt '91 (Häuserkampf)", en: "City '91 (Urban Warfare)" },
-      biome: 'urban',
-      sky: 0x7b8b99, fog: 0x828e98, fogDist: [110, 290],
-      sunColor: 0xf7e7cf, sunInt: 1.12, ambInt: 0.62,
-      hasRiver: false, hasSea: false, bridges: [],
-      hasRoads: true,
-      hills: [
-        { x: -85, z: -75, r: 20, h: 5.5 },
-        { x:  85, z:  75, r: 20, h: 5.5 }
-      ],
-      treeCount: 32, rockCount: 42
-    },
-    lika: {
-      id: 'lika',
-      name: { hr: 'Lika (Zima i šume)', de: 'Lika (Winter & Wälder)', en: 'Lika (Winter Forest)' },
-      biome: 'snow',
-      sky: 0xa4bcd1, fog: 0xc0d2e2, fogDist: [105, 285],
-      sunColor: 0xebf4ff, sunInt: 1.12, ambInt: 0.72,
-      hasRiver: true, hasSea: false,
-      bridges: [
-        { u: -38, halfW: 10, halfL: 16 },
-        { u:  38, halfW: 10, halfL: 16 }
-      ],
-      hills: [
-        { x: -75, z: -48, r: 26, h: 10.0 },
-        { x:  75, z:  48, r: 26, h: 10.0 },
-        { x: -12, z:  65, r: 20, h: 6.0 },
-        { x:  12, z: -65, r: 20, h: 6.0 }
-      ],
-      treeCount: 100, rockCount: 46
-    },
-    adriatic: {
-      id: 'adriatic',
-      name: { hr: 'Jadran (Obala i poluotok)', de: 'Adria (Küste & Halbinsel)', en: 'Adriatic (Coast & Peninsula)' },
-      biome: 'coast',
-      sky: 0x5ca7e6, fog: 0x7cb9e8, fogDist: [130, 330],
-      sunColor: 0xfff6dc, sunInt: 1.35, ambInt: 0.64,
-      hasRiver: false, hasSea: true, bridges: [],
-      hills: [
-        { x: -78, z: -60, r: 28, h: 12.0 },
-        { x: -20, z: -55, r: 24, h: 9.0 },
-        { x:  18, z: -18, r: 18, h: 5.0 }
-      ],
-      treeCount: 54, rockCount: 58
-    },
-    night: {
-      id: 'night',
-      name: { hr: 'Noćna operacija', de: 'Nachtoperation', en: 'Night Operation' },
-      biome: 'night',
-      sky: 0x091322, fog: 0x0b1628, fogDist: [95, 260],
-      sunColor: 0x7ba4d9, sunInt: 0.75, ambInt: 0.45,
-      hasRiver: true, hasSea: false,
-      bridges: [
-        { u: -40, halfW: 11, halfL: 16 },
-        { u:  40, halfW: 11, halfL: 16 }
-      ],
-      hills: [
-        { x: -70, z: -50, r: 25, h: 9.0 },
-        { x:  70, z:  50, r: 25, h: 9.0 }
-      ],
-      treeCount: 60, rockCount: 40
-    },
     plitvice: {
       id: 'plitvice',
-      name: { hr: 'Plitvice (Jezera i gusta magla)', de: 'Plitvice (Seen & Nebel)', en: 'Plitvice (Lakes & Fog)' },
+      name: { hr: 'Plitvička jezera (Kaskade i šuma)', de: 'Plitvicer Seen (Kaskaden & Wald)', en: 'Plitvice Lakes (Cascades & Forest)' },
       biome: 'snow',
-      sky: 0x8ea4b5, fog: 0x9fb3c2, fogDist: [65, 195],
-      sunColor: 0xdce8f2, sunInt: 0.95, ambInt: 0.68,
-      hasRiver: true, hasSea: false,
+      waterMode: 'lakes',
+      roadStyle: 'winding',
+      sky: 0x9bb3c7, fog: 0xb0c4d4, fogDist: [120, 340],
+      sunColor: 0xe6f2ff, sunInt: 1.18, ambInt: 0.80,
+      pSpawn: { x: -102, z: 102 }, eSpawn: { x: 102, z: -102 },
+      lakes: [
+        { x: -34, z: -26, rx: 32, rz: 22 },
+        { x:  12, z:  16, rx: 28, rz: 20 },
+        { x:  54, z:  54, rx: 26, rz: 18 }
+      ],
+      bridges: [],
+      hills: [
+        { x: -95, z: -45, r: 36, h: 13.0 },
+        { x:  92, z:  42, r: 34, h: 12.0 },
+        { x: -18, z:  88, r: 28, h: 9.0 },
+        { x:  22, z: -88, r: 28, h: 9.0 }
+      ],
+      treeCount: 155, rockCount: 55
+    },
+    slavonia: {
+      id: 'slavonia',
+      name: { hr: 'Slavonija (Zlatna ravnica i rijeka)', de: 'Slawonien (Ebene & Fluss)', en: 'Slavonia (Golden Plains & River)' },
+      biome: 'plains',
+      waterMode: 'diag_river',
+      roadStyle: 'crossroads',
+      sky: 0x82b8e2, fog: 0x9bc4e0, fogDist: [165, 410],
+      sunColor: 0xfff4d8, sunInt: 1.32, ambInt: 0.72,
+      pSpawn: { x: -105, z: 105 }, eSpawn: { x: 105, z: -105 },
       bridges: [
-        { u: -28, halfW: 9, halfL: 16 },
-        { u:  32, halfW: 9, halfL: 16 }
+        { u: -58, halfW: 13, halfL: 18 },
+        { u:  58, halfW: 13, halfL: 18 }
       ],
       hills: [
-        { x: -65, z: -30, r: 28, h: 11.0 },
-        { x:  65, z:  30, r: 28, h: 11.0 },
-        { x:   0, z:  55, r: 22, h: 7.5 }
+        { x: -25, z: 95, r: 28, h: 5.0 },
+        { x:  25, z: -95, r: 28, h: 5.0 }
       ],
-      pSpawn: { x: -72, z: 68 }, eSpawn: { x: 72, z: -68 },
-      treeCount: 135, rockCount: 55
+      treeCount: 85, rockCount: 30
     },
     vukovar: {
       id: 'vukovar',
-      name: { hr: 'Vukovar (Razrušeni grad)', de: 'Vukovar (Stadtkampf)', en: 'Vukovar (Ruined City)' },
+      name: { hr: 'Vukovar (Dunav i gradski sektori)', de: 'Vukovar (Donau & Stadtsektoren)', en: 'Vukovar (Danube & Urban Sectors)' },
       biome: 'urban',
-      sky: 0x5c534d, fog: 0x695e56, fogDist: [85, 240],
-      sunColor: 0xffcfa3, sunInt: 1.05, ambInt: 0.55,
-      hasRiver: false, hasSea: false, bridges: [],
-      hasRoads: true, extraHouses: true,
+      waterMode: 'east_river',
+      roadStyle: 'urban_grid',
+      sky: 0x7c8a96, fog: 0x88939e, fogDist: [145, 370],
+      sunColor: 0xf7e3c4, sunInt: 1.18, ambInt: 0.72,
+      pSpawn: { x: -104, z: 92 }, eSpawn: { x: 58, z: -96 },
+      bridges: [],
       hills: [
-        { x: -82, z: -72, r: 18, h: 4.5 },
-        { x:  82, z:  72, r: 18, h: 4.5 }
+        { x: -115, z: -85, r: 26, h: 5.5 },
+        { x: -110, z:  10, r: 22, h: 4.5 }
       ],
-      pSpawn: { x: -74, z: 0 }, eSpawn: { x: 74, z: 0 },
-      treeCount: 24, rockCount: 60
+      treeCount: 45, rockCount: 50, urbanBlocks: 18
     },
     dubrovnik: {
       id: 'dubrovnik',
-      name: { hr: 'Dubrovnik (Srđ i obala)', de: 'Dubrovnik (Srđ & Küste)', en: 'Dubrovnik (Srđ & Coast)' },
-      biome: 'coast',
-      sky: 0xd98a5b, fog: 0xc99375, fogDist: [110, 290],
-      sunColor: 0xffb878, sunInt: 1.3, ambInt: 0.56,
-      hasRiver: false, hasSea: true, bridges: [],
+      name: { hr: 'Dubrovnik (Srđ i Jadranska obala)', de: 'Dubrovnik (Srđ & Adriaküste)', en: 'Dubrovnik (Srđ Ridge & Coast)' },
+      biome: 'mediterranean',
+      waterMode: 'south_coast',
+      roadStyle: 'winding',
+      sky: 0x6cb4eb, fog: 0x8bc5ef, fogDist: [160, 410],
+      sunColor: 0xfff5d6, sunInt: 1.38, ambInt: 0.76,
+      pSpawn: { x: -104, z: 42 }, eSpawn: { x: 102, z: -68 },
+      bridges: [],
       hills: [
-        { x: -28, z: -28, r: 30, h: 14.5 },
-        { x: -78, z: -58, r: 28, h: 12.0 },
-        { x:  22, z: -55, r: 24, h: 9.5 }
+        { x:   0, z: -48, r: 44, h: 16.5 }, // Brdo Srđ
+        { x: -84, z: -86, r: 34, h: 12.0 },
+        { x:  88, z: -92, r: 34, h: 13.5 }
       ],
-      pSpawn: { x: -68, z: 68 }, eSpawn: { x: 65, z: -72 },
-      treeCount: 48, rockCount: 75
+      treeCount: 95, rockCount: 85
     },
     maslenica: {
       id: 'maslenica',
-      name: { hr: 'Maslenica (Ždrilo i most)', de: 'Maslenica (Meerenge & Brücke)', en: 'Maslenica (Strait & Bridge)' },
+      name: { hr: 'Maslenica (Novsko ždrilo i ponton)', de: 'Maslenica (Meerenge & Ponton)', en: 'Maslenica (Sea Strait & Pontoon)' },
       biome: 'karst',
-      sky: 0x6fa8d6, fog: 0x8bb6d9, fogDist: [115, 300],
-      sunColor: 0xfff2d6, sunInt: 1.28, ambInt: 0.6,
-      hasRiver: true, hasSea: false,
+      waterMode: 'strait',
+      roadStyle: 'highway',
+      sky: 0x7cb6e6, fog: 0x99c6e8, fogDist: [160, 400],
+      sunColor: 0xfff2d2, sunInt: 1.35, ambInt: 0.74,
+      pSpawn: { x: -18, z: 108 }, eSpawn: { x: 18, z: -108 },
       bridges: [
-        { u: 0, halfW: 12, halfL: 17 }
+        { x: 0, z: 0, halfW: 16, halfL: 24 }
       ],
       hills: [
-        { x: -58, z: -58, r: 26, h: 11.5 },
-        { x:  58, z:  58, r: 26, h: 11.5 },
-        { x: -68, z:  12, r: 20, h: 7.0 },
-        { x:  68, z: -12, r: 20, h: 7.0 }
+        { x: -92, z: -66, r: 36, h: 14.0 },
+        { x:  92, z: -66, r: 36, h: 13.0 },
+        { x: -96, z:  64, r: 32, h: 10.5 },
+        { x:  96, z:  64, r: 32, h: 10.5 }
       ],
-      pSpawn: { x: -70, z: 70 }, eSpawn: { x: 70, z: -70 },
-      treeCount: 34, rockCount: 95
+      treeCount: 55, rockCount: 110
+    },
+    dinara: {
+      id: 'dinara',
+      name: { hr: 'Dinara (Visoki krš i klanci)', de: 'Dinara (Hochkarst & Pässe)', en: 'Dinara (High Karst & Passes)' },
+      biome: 'karst',
+      waterMode: 'none',
+      roadStyle: 'winding',
+      sky: 0x89b4d8, fog: 0xa4bdd1, fogDist: [155, 390],
+      sunColor: 0xfff0d0, sunInt: 1.35, ambInt: 0.72,
+      pSpawn: { x: -108, z: 104 }, eSpawn: { x: 108, z: -104 },
+      bridges: [],
+      hills: [
+        { x: -38, z: -38, r: 34, h: 17.0 },
+        { x:  38, z:  38, r: 34, h: 17.0 },
+        { x: -96, z: -84, r: 42, h: 20.0 },
+        { x:  96, z:  84, r: 42, h: 20.0 },
+        { x:   0, z:   0, r: 22, h: 7.5 }
+      ],
+      treeCount: 45, rockCount: 140
+    },
+    lika: {
+      id: 'lika',
+      name: { hr: 'Lika (Zimska dolina i mećava)', de: 'Lika (Wintertal & Schneesturm)', en: 'Lika (Winter Valley & Blizzard)' },
+      biome: 'snow',
+      waterMode: 'none',
+      roadStyle: 'winding',
+      sky: 0xb2c8db, fog: 0xc8d8e6, fogDist: [130, 350],
+      sunColor: 0xedf6ff, sunInt: 1.22, ambInt: 0.84,
+      pSpawn: { x: -108, z: 0 }, eSpawn: { x: 108, z: 0 },
+      bridges: [],
+      hills: [
+        { x: -55, z: -92, r: 42, h: 15.0 },
+        { x:  55, z: -92, r: 42, h: 14.0 },
+        { x: -55, z:  92, r: 42, h: 14.0 },
+        { x:  55, z:  92, r: 42, h: 15.0 }
+      ],
+      treeCount: 145, rockCount: 75
+    },
+    urban: {
+      id: 'urban',
+      name: { hr: "Borovo / Grad '91 (Ulične borbe)", de: "Borovo / Stadt '91 (Häuserkampf)", en: "Borovo / City '91 (Urban Combat)" },
+      biome: 'urban',
+      waterMode: 'none',
+      roadStyle: 'urban_grid',
+      sky: 0x82909c, fog: 0x8f9ba6, fogDist: [145, 370],
+      sunColor: 0xf7e7cf, sunInt: 1.20, ambInt: 0.75,
+      pSpawn: { x: -105, z: 105 }, eSpawn: { x: 105, z: -105 },
+      bridges: [],
+      hills: [
+        { x: -115, z: -105, r: 28, h: 6.0 },
+        { x:  115, z:  105, r: 28, h: 6.0 }
+      ],
+      treeCount: 42, rockCount: 55, urbanBlocks: 22
+    },
+    adriatic: {
+      id: 'adriatic',
+      name: { hr: 'Dalmatinska obala (Zaljev i rt)', de: 'Dalmatinische Küste (Bucht)', en: 'Dalmatian Coast (Bay & Cape)' },
+      biome: 'mediterranean',
+      waterMode: 'south_coast',
+      roadStyle: 'crossroads',
+      sky: 0x62aee8, fog: 0x84c2ee, fogDist: [170, 420],
+      sunColor: 0xfff6d8, sunInt: 1.40, ambInt: 0.76,
+      pSpawn: { x: -108, z: -20 }, eSpawn: { x: 108, z: -30 },
+      bridges: [],
+      hills: [
+        { x: -42, z: -98, r: 36, h: 12.0 },
+        { x:  44, z: -94, r: 36, h: 13.0 },
+        { x:   0, z: -24, r: 26, h: 6.5 }
+      ],
+      treeCount: 105, rockCount: 90
     },
     knin: {
       id: 'knin',
-      name: { hr: 'Knin (Tvrđava i krš)', de: 'Knin (Festung & Karst)', en: 'Knin (Fortress & Karst)' },
+      name: { hr: 'Knin (Tvrđava i dolina Krke)', de: 'Knin (Festung & Krka-Tal)', en: 'Knin (Fortress & Krka Valley)' },
       biome: 'karst',
-      sky: 0x62a4e0, fog: 0x99bddb, fogDist: [125, 320],
-      sunColor: 0xfff7dc, sunInt: 1.38, ambInt: 0.62,
-      hasRiver: false, hasSea: false, bridges: [],
-      hasRoads: true,
-      hills: [
-        { x:   0, z:   0, r: 24, h: 11.5 },
-        { x: -70, z: -65, r: 28, h: 13.0 },
-        { x:  70, z:  65, r: 28, h: 13.0 }
+      waterMode: 'west_east_river',
+      roadStyle: 'crossroads',
+      sky: 0x84b5dc, fog: 0x9ec4e0, fogDist: [160, 400],
+      sunColor: 0xfff1ce, sunInt: 1.34, ambInt: 0.74,
+      pSpawn: { x: -95, z: 105 }, eSpawn: { x: 95, z: -105 },
+      bridges: [
+        { x: 0, z: 0, halfW: 15, halfL: 19 }
       ],
-      pSpawn: { x: 0, z: 74 }, eSpawn: { x: 0, z: -74 },
-      treeCount: 30, rockCount: 90
+      hills: [
+        { x:  72, z: -66, r: 38, h: 15.0 }, // Kninska tvrđava
+        { x: -88, z: -72, r: 34, h: 12.5 },
+        { x:  84, z:  76, r: 32, h: 11.0 }
+      ],
+      treeCount: 70, rockCount: 105
     },
     bosnia: {
       id: 'bosnia',
-      name: { hr: 'Zapadna Bosna (Planine i doline)', de: 'Westbosnien (Berge & Täler)', en: 'Western Bosnia (Mountains & Valleys)' },
-      biome: 'grass',
-      sky: 0x76a3c7, fog: 0x8fb0c9, fogDist: [110, 290],
-      sunColor: 0xfff0d4, sunInt: 1.2, ambInt: 0.6,
-      hasRiver: true, hasSea: false,
+      name: { hr: 'Zapadna Bosna (Planinski klanci)', de: 'Westbosnien (Gebirgstäler)', en: 'Western Bosnia (Mountain Gorges)' },
+      biome: 'forest',
+      waterMode: 'west_east_river',
+      roadStyle: 'winding',
+      sky: 0x76a8cc, fog: 0x92b8d4, fogDist: [155, 390],
+      sunColor: 0xfff0d4, sunInt: 1.28, ambInt: 0.74,
+      pSpawn: { x: -105, z: 100 }, eSpawn: { x: 105, z: -100 },
       bridges: [
-        { u: -52, halfW: 10, halfL: 16 },
-        { u:   0, halfW: 10, halfL: 16 },
-        { u:  52, halfW: 10, halfL: 16 }
+        { x: -52, z: 0, halfW: 13, halfL: 18 },
+        { x:  52, z: 0, halfW: 13, halfL: 18 }
       ],
       hills: [
-        { x: -45, z: -65, r: 30, h: 14.0 },
-        { x:  45, z:  65, r: 30, h: 14.0 },
-        { x: -78, z:   5, r: 24, h: 10.0 },
-        { x:  78, z:  -5, r: 24, h: 10.0 }
+        { x:   0, z: -86, r: 44, h: 16.5 },
+        { x:   0, z:  86, r: 44, h: 15.5 },
+        { x: -95, z: -55, r: 32, h: 12.0 },
+        { x:  95, z:  55, r: 32, h: 12.0 }
       ],
-      pSpawn: { x: -72, z: 68 }, eSpawn: { x: 72, z: -68 },
-      treeCount: 110, rockCount: 65
+      treeCount: 150, rockCount: 80
+    },
+    night: {
+      id: 'night',
+      name: { hr: 'Noćna operacija (Reflektori)', de: 'Nachtoperation (Scheinwerfer)', en: 'Night Operation (Searchlights)' },
+      biome: 'night',
+      waterMode: 'none',
+      roadStyle: 'crossroads',
+      sky: 0x101e34, fog: 0x14243d, fogDist: [135, 350],
+      sunColor: 0x9cbcff, sunInt: 0.98, ambInt: 0.72,
+      pSpawn: { x: -105, z: 105 }, eSpawn: { x: 105, z: -105 },
+      bridges: [],
+      hills: [
+        { x: -80, z: -70, r: 32, h: 10.0 },
+        { x:  80, z:  70, r: 32, h: 10.0 },
+        { x:   0, z:   0, r: 24, h: 5.5 }
+      ],
+      treeCount: 95, rockCount: 65
+    },
+    papuk: {
+      id: 'papuk',
+      name: { hr: 'Papuk i Bilogora (Gusta šuma)', de: 'Papuk & Bilogora (Dichter Wald)', en: 'Papuk & Bilogora (Deep Forest)' },
+      biome: 'forest',
+      waterMode: 'none',
+      roadStyle: 'winding',
+      sky: 0x79abcf, fog: 0x96bdd8, fogDist: [140, 360],
+      sunColor: 0xfff0cc, sunInt: 1.24, ambInt: 0.76,
+      pSpawn: { x: -108, z: 96 }, eSpawn: { x: 108, z: -96 },
+      bridges: [],
+      hills: [
+        { x: -45, z: -45, r: 38, h: 13.0 },
+        { x:  45, z:  45, r: 38, h: 13.0 },
+        { x:   0, z: -95, r: 34, h: 11.0 },
+        { x:   0, z:  95, r: 34, h: 11.0 }
+      ],
+      treeCount: 185, rockCount: 60
+    },
+    miljevci: {
+      id: 'miljevci',
+      name: { hr: 'Miljevački plato (Kanjoni i sela)', de: 'Miljevci-Plateau (Canyons)', en: 'Miljevci Plateau (Canyons)' },
+      biome: 'karst',
+      waterMode: 'lakes',
+      roadStyle: 'crossroads',
+      sky: 0x86b9df, fog: 0xa2c8e4, fogDist: [160, 400],
+      sunColor: 0xfff3d0, sunInt: 1.38, ambInt: 0.74,
+      pSpawn: { x: -106, z: 98 }, eSpawn: { x: 106, z: -98 },
+      lakes: [
+        { x: -64, z: -34, rx: 28, rz: 16 },
+        { x:  64, z:  34, rx: 28, rz: 16 }
+      ],
+      bridges: [],
+      hills: [
+        { x: -24, z: -72, r: 34, h: 12.5 },
+        { x:  24, z:  72, r: 34, h: 12.5 },
+        { x:   0, z:   0, r: 24, h: 4.5 }
+      ],
+      treeCount: 65, rockCount: 125
+    },
+    okucani: {
+      id: 'okucani',
+      name: { hr: 'Okučani (Autocesta — Bljesak)', de: 'Okučani (Autobahn — Bljesak)', en: 'Okučani (Highway — Flash)' },
+      biome: 'plains',
+      waterMode: 'none',
+      roadStyle: 'highway',
+      sky: 0x7cb8e8, fog: 0x9bc8eb, fogDist: [175, 430],
+      sunColor: 0xfff6dc, sunInt: 1.36, ambInt: 0.76,
+      pSpawn: { x: -112, z: 0 }, eSpawn: { x: 112, z: 0 },
+      bridges: [],
+      hills: [
+        { x: -55, z: -105, r: 32, h: 6.5 },
+        { x:  55, z:  105, r: 32, h: 6.5 }
+      ],
+      treeCount: 90, rockCount: 35, urbanBlocks: 10
+    },
+    manjaca: {
+      id: 'manjaca',
+      name: { hr: 'Manjača i HE Bočac (Završnica)', de: 'Manjača & Kraftwerk Bočac', en: 'Manjača & Bočac Hydro' },
+      biome: 'forest',
+      waterMode: 'lakes',
+      roadStyle: 'winding',
+      sky: 0x70a2c9, fog: 0x8eb4d4, fogDist: [160, 410],
+      sunColor: 0xffecc8, sunInt: 1.30, ambInt: 0.74,
+      pSpawn: { x: -108, z: 108 }, eSpawn: { x: 108, z: -108 },
+      lakes: [
+        { x: -10, z: 12, rx: 34, rz: 20 } // Akumulacija HE Bočac
+      ],
+      bridges: [],
+      hills: [
+        { x:  88, z: -84, r: 44, h: 17.0 }, // Visovi Manjače
+        { x: -82, z: -76, r: 38, h: 14.5 },
+        { x:  76, z:  82, r: 38, h: 14.5 }
+      ],
+      treeCount: 135, rockCount: 95
     }
-  },
-
-  _rng(seed) {
-    let s = seed >>> 0;
-    return () => {
-      s = (s * 1664525 + 1013904223) >>> 0;
-      return s / 4294967296;
-    };
-  },
-
-  _makeGroundTextures(biome) {
-    const size = 512;
-    const c = document.createElement('canvas');
-    c.width = size; c.height = size;
-    const ctx = c.getContext('2d');
-
-    const bCanvas = document.createElement('canvas');
-    bCanvas.width = size; bCanvas.height = size;
-    const bctx = bCanvas.getContext('2d');
-    bctx.fillStyle = '#808080';
-    bctx.fillRect(0, 0, size, size);
-
-    const palettes = {
-      grass: ['#4c6e32', '#3f6028', '#5c7e3b', '#6d6342', '#3a5425'],
-      karst: ['#8d8571', '#7c7461', '#a09884', '#66734b', '#6e6859'],
-      urban: ['#5a5e5c', '#4f5351', '#676b68', '#525f46', '#464a48'],
-      snow:  ['#dae6f0', '#c7d7e6', '#e8f1f8', '#9eb3c4', '#cfdce8'],
-      coast: ['#8c8464', '#56783d', '#bda97e', '#6d884b', '#7d7356'],
-      night: ['#1a2a21', '#14221a', '#213327', '#18242c', '#111d16']
-    };
-    const pal = palettes[biome] || palettes.grass;
-    ctx.fillStyle = pal[0];
-    ctx.fillRect(0, 0, size, size);
-
-    const rand = this._rng(biome.charCodeAt(0) * 1013 + 7);
-
-    // Velike organske mrlje (zemlja, trava, suho lišće)
-    for (let i = 0; i < 420; i++) {
-      const col = pal[Math.floor(rand() * pal.length)];
-      const x = rand() * size;
-      const y = rand() * size;
-      const r = 12 + rand() * 34;
-      const grad = ctx.createRadialGradient(x, y, 1, x, y, r);
-      grad.addColorStop(0, col);
-      grad.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.globalAlpha = 0.22 + rand() * 0.28;
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Bump reljef
-      const bVal = Math.floor(105 + rand() * 50);
-      bctx.fillStyle = `rgb(${bVal},${bVal},${bVal})`;
-      bctx.globalAlpha = 0.22;
-      bctx.beginPath();
-      bctx.arc(x, y, r * 0.7, 0, Math.PI * 2);
-      bctx.fill();
-    }
-
-    // Sitni detalji (vlati trave, kamenčići, zrnata tekstura)
-    for (let i = 0; i < 6500; i++) {
-      const x = rand() * size;
-      const y = rand() * size;
-      const w = 1 + rand() * 3.5;
-      const h = 1 + rand() * 4.5;
-      ctx.fillStyle = pal[Math.floor(rand() * pal.length)];
-      ctx.globalAlpha = 0.25 + rand() * 0.45;
-      ctx.fillRect(x, y, w, h);
-
-      const bv = rand() > 0.5 ? 175 : 85;
-      bctx.fillStyle = `rgb(${bv},${bv},${bv})`;
-      bctx.globalAlpha = 0.28;
-      bctx.fillRect(x, y, w, h);
-    }
-
-    // Suptilno poljsko cvijeće za travnate biome
-    if (biome === 'grass' || biome === 'coast') {
-      for (let i = 0; i < 160; i++) {
-        ctx.fillStyle = rand() > 0.4 ? '#e8e4c9' : '#f2d06b';
-        ctx.globalAlpha = 0.55;
-        ctx.fillRect(rand() * size, rand() * size, 1.6, 1.6);
-      }
-    }
-
-    ctx.globalAlpha = 1;
-    bctx.globalAlpha = 1;
-
-    const map = new THREE.CanvasTexture(c);
-    map.wrapS = THREE.RepeatWrapping;
-    map.wrapT = THREE.RepeatWrapping;
-    map.repeat.set(11, 11);
-
-    const bumpMap = new THREE.CanvasTexture(bCanvas);
-    bumpMap.wrapS = THREE.RepeatWrapping;
-    bumpMap.wrapT = THREE.RepeatWrapping;
-    bumpMap.repeat.set(11, 11);
-
-    return { map, bumpMap };
-  },
-
-  _makeWaterTexture(isSea, isNight) {
-    const c = document.createElement('canvas');
-    c.width = 256; c.height = 256;
-    const ctx = c.getContext('2d');
-
-    ctx.fillStyle = isNight ? '#0a223b' : (isSea ? '#14749e' : '#1b6d96');
-    ctx.fillRect(0, 0, 256, 256);
-
-    const rand = this._rng(isSea ? 512 : 256);
-    for (let i = 0; i < 240; i++) {
-      const x = rand() * 256;
-      const y = rand() * 256;
-      const len = 14 + rand() * 38;
-      ctx.strokeStyle = isNight ? 'rgba(90, 150, 210, 0.16)' : 'rgba(180, 235, 255, 0.22)';
-      ctx.lineWidth = 1 + rand() * 2.2;
-      ctx.beginPath();
-      ctx.moveTo(x, y);
-      ctx.quadraticCurveTo(x + len * 0.5, y + (rand() - 0.5) * 6, x + len, y);
-      ctx.stroke();
-    }
-
-    const tex = new THREE.CanvasTexture(c);
-    tex.wrapS = THREE.RepeatWrapping;
-    tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(10, 10);
-    return tex;
   },
 
   build(scene, mapId = 'slavonia') {
@@ -346,111 +312,131 @@ window.RTS.MAPS = {
     scene.background = new THREE.Color(def.sky);
     scene.fog = new THREE.Fog(def.fog, def.fogDist[0], def.fogDist[1]);
 
-    const riverHalfWidth = 9.5;
+    const wm = def.waterMode || 'none';
+    const riverHalfWidth = 10.5;
     const toUV = (x, z) => ({
       u: (x + z) * Math.SQRT1_2,
       v: (z - x) * Math.SQRT1_2
     });
-    const riverCenterV = (u) => Math.sin(u * 0.032) * 9.5;
+    const riverCenterV = (u) => Math.sin(u * 0.024) * 11.0;
 
     const isOnBridge = (x, z) => {
       if (!def.bridges || !def.bridges.length) return false;
-      const { u, v } = toUV(x, z);
       for (const b of def.bridges) {
-        const cv = riverCenterV(b.u);
-        if (Math.abs(u - b.u) <= b.halfW && Math.abs(v - cv) <= b.halfL) {
-          return true;
+        if (b.u !== undefined) {
+          const { u, v } = toUV(x, z);
+          const cv = riverCenterV(b.u);
+          if (Math.abs(u - b.u) <= b.halfW && Math.abs(v - cv) <= b.halfL) return true;
+        } else if (b.x !== undefined) {
+          if (Math.abs(x - b.x) <= b.halfW && Math.abs(z - b.z) <= b.halfL) return true;
         }
       }
       return false;
     };
 
-    const isInRiverRaw = (x, z) => {
-      if (!def.hasRiver) return false;
-      const { u, v } = toUV(x, z);
-      return Math.abs(v - riverCenterV(u)) < riverHalfWidth;
-    };
-
-    const isInSeaRaw = (x, z) => {
-      if (!def.hasSea) return false;
-      const coastline = 72 + Math.sin((z - x) * 0.035) * 14;
-      return (x + z) > coastline;
+    const isInWaterRaw = (x, z) => {
+      if (wm === 'none') return false;
+      if (wm === 'diag_river') {
+        const { u, v } = toUV(x, z);
+        return Math.abs(v - riverCenterV(u)) < riverHalfWidth;
+      }
+      if (wm === 'west_east_river') {
+        const cz = Math.sin(x * 0.026) * 10.0;
+        return Math.abs(z - cz) < riverHalfWidth;
+      }
+      if (wm === 'strait') {
+        const cz = Math.sin(x * 0.022) * 8.0;
+        return Math.abs(z - cz) < 15.0;
+      }
+      if (wm === 'east_river') {
+        const cx = 102 + Math.sin(z * 0.025) * 10.0;
+        return x > cx;
+      }
+      if (wm === 'south_coast') {
+        const cz = 88 + Math.sin(x * 0.028) * 14.0;
+        return z > cz;
+      }
+      if (wm === 'lakes' && def.lakes) {
+        for (const lk of def.lakes) {
+          const dx = (x - lk.x) / lk.rx;
+          const dz = (z - lk.z) / lk.rz;
+          if (dx * dx + dz * dz < 1.0) return true;
+        }
+      }
+      return false;
     };
 
     const isWater = (x, z) => {
       if (isOnBridge(x, z)) return false;
-      return isInRiverRaw(x, z) || isInSeaRaw(x, z);
+      return isInWaterRaw(x, z);
     };
 
-    const pSpawn = def.pSpawn || { x: -70, z: 70 };
-    const eSpawn = def.eSpawn || { x: 70, z: -70 };
+    const pSpawn = def.pSpawn || { x: -102, z: 102 };
+    const eSpawn = def.eSpawn || { x: 102, z: -102 };
+
     const baseFlatFactor = (x, z) => {
       const d1 = Math.hypot(x - pSpawn.x, z - pSpawn.z);
       const d2 = Math.hypot(x - eSpawn.x, z - eSpawn.z);
       const d = Math.min(d1, d2);
-      if (d < 26) return 0;
-      if (d < 38) return (d - 26) / 12;
+      if (d < 30) return 0;
+      if (d < 46) return (d - 30) / 16;
       return 1;
     };
 
     const getHeight = (x, z) => {
-      if (isOnBridge(x, z)) return 0.75;
-
-      if (def.hasRiver) {
-        const { u, v } = toUV(x, z);
-        const dist = Math.abs(v - riverCenterV(u));
-        if (dist < riverHalfWidth + 7) {
-          const t = Math.max(0, Math.min(1, (dist - riverHalfWidth) / 7));
-          if (dist < riverHalfWidth) return -2.2;
-          return -2.2 * (1 - t * t);
-        }
-      }
-
-      if (def.hasSea) {
-        const coast = 72 + Math.sin((z - x) * 0.035) * 14;
-        const over = (x + z) - coast;
-        if (over > 0) return -Math.min(3.5, 0.8 + over * 0.12);
-        if (over > -14) return (over / -14) * 0.6;
-      }
+      if (isOnBridge(x, z)) return 0.85;
+      if (isInWaterRaw(x, z)) return -2.4;
 
       const flat = baseFlatFactor(x, z);
-      if (flat === 0) return 0;
-
-      let h = (Math.sin(x * 0.045) * Math.cos(z * 0.045) * 0.9 + Math.sin((x + z) * 0.03) * 0.5) * flat;
-
-      for (const hill of def.hills) {
-        const d = Math.hypot(x - hill.x, z - hill.z);
-        if (d < hill.r) {
-          const k = Math.cos((d / hill.r) * (Math.PI / 2));
-          h += hill.h * k * k * flat;
+      let h = 0;
+      (def.hills || []).forEach(hl => {
+        const d = Math.hypot(x - hl.x, z - hl.z);
+        if (d < hl.r) {
+          const t = 1 - d / hl.r;
+          h += hl.h * t * t * (3 - 2 * t);
         }
-      }
-
-      const edge = Math.max(Math.abs(x), Math.abs(z));
-      if (edge > 96) {
-        h += ((edge - 96) / 14) * 7.5;
-      }
-
-      return Math.max(0, h);
+      });
+      const micro = (Math.sin(x * 0.055) * Math.cos(z * 0.055) + Math.sin((x + z) * 0.03)) * 0.45;
+      return (h + micro) * flat;
     };
 
-    const oreCoords = [
-      { x: -46, z:  82, amount: 9000 },
-      { x:  46, z: -82, amount: 9000 },
-      { x: -34, z:  16, amount: 12000 },
-      { x:  34, z: -16, amount: 12000 }
-    ];
+    // Road check for visual coloring
+    const isOnRoad = (x, z) => {
+      const rs = def.roadStyle || 'none';
+      if (rs === 'highway') {
+        return Math.abs(z) < 7.5 || Math.abs(x) < 5.5;
+      }
+      if (rs === 'crossroads') {
+        return Math.abs(x) < 5.5 || Math.abs(z) < 5.5;
+      }
+      if (rs === 'urban_grid') {
+        return (Math.abs((x + 150) % 50 - 25) < 4.5) || (Math.abs((z + 150) % 50 - 25) < 4.5);
+      }
+      if (rs === 'winding') {
+        const targetZ = -x * 0.92 + Math.sin(x * 0.04) * 18;
+        return Math.abs(z - targetZ) < 5.5;
+      }
+      return false;
+    };
 
-    const segs = 104;
-    const geo = new THREE.PlaneGeometry(this.SIZE, this.SIZE, segs, segs);
-    geo.rotateX(-Math.PI / 2);
-    const pos = geo.attributes.position;
+    // Biome palette
+    const PALETTES = {
+      plains:        { low: [0.36, 0.50, 0.24], high: [0.56, 0.52, 0.30], road: [0.42, 0.40, 0.36], water: 0x2675a6 },
+      forest:        { low: [0.22, 0.40, 0.20], high: [0.34, 0.42, 0.28], road: [0.38, 0.34, 0.28], water: 0x1e6b8a },
+      snow:          { low: [0.76, 0.83, 0.88], high: [0.90, 0.94, 0.97], road: [0.46, 0.49, 0.52], water: 0x2899b5 },
+      karst:         { low: [0.52, 0.50, 0.42], high: [0.68, 0.66, 0.60], road: [0.44, 0.43, 0.40], water: 0x1e74a8 },
+      mediterranean: { low: [0.44, 0.52, 0.32], high: [0.68, 0.65, 0.56], road: [0.48, 0.46, 0.42], water: 0x1472b8 },
+      urban:         { low: [0.34, 0.38, 0.34], high: [0.46, 0.46, 0.44], road: [0.25, 0.27, 0.30], water: 0x235f85 },
+      night:         { low: [0.16, 0.24, 0.22], high: [0.24, 0.30, 0.34], road: [0.18, 0.20, 0.24], water: 0x103052 }
+    };
+    const pal = PALETTES[def.biome] || PALETTES.plains;
+
+    // Ground mesh (112x112 segments for crisp 300x300 terrain)
+    const segs = 112;
+    const gGeo = new THREE.PlaneGeometry(this.SIZE, this.SIZE, segs, segs);
+    gGeo.rotateX(-Math.PI / 2);
+    const pos = gGeo.attributes.position;
     const colors = new Float32Array(pos.count * 3);
-    const tmpCol = new THREE.Color();
-    const sandCol = new THREE.Color(def.biome === 'snow' ? 0x9bb1c2 : 0xd4c295);
-    const dirtCol = new THREE.Color(def.biome === 'snow' ? 0xb4c4d0 : 0x9c8867);
-    const rockCol = new THREE.Color(def.biome === 'snow' ? 0xf2f8ff : 0x8f8a80);
-    const baseCol = new THREE.Color(0xffffff);
 
     for (let i = 0; i < pos.count; i++) {
       const vx = pos.getX(i);
@@ -458,425 +444,247 @@ window.RTS.MAPS = {
       const vy = getHeight(vx, vz);
       pos.setY(i, vy);
 
-      tmpCol.copy(baseCol);
-
-      // Pijesak / šljunak uz obalu
-      if (vy < 0.45 && (def.hasRiver || def.hasSea)) {
-        const t = Math.max(0, Math.min(1, (0.45 - vy) / 0.85));
-        tmpCol.lerp(sandCol, t * 0.92);
-      } else if (vy > 4.2) {
-        // Kameniti vrhovi brda
-        const t = Math.max(0, Math.min(1, (vy - 4.2) / 5.5));
-        tmpCol.lerp(rockCol, t * 0.85);
+      let r, g, b;
+      if (isOnBridge(vx, vz)) {
+        r = 0.52; g = 0.50; b = 0.46;
+      } else if (vy < -0.5) {
+        r = 0.24; g = 0.34; b = 0.38;
+      } else if (isOnRoad(vx, vz)) {
+        r = pal.road[0]; g = pal.road[1]; b = pal.road[2];
+      } else {
+        const t = Math.max(0, Math.min(1, vy / 14));
+        const n = (Math.sin(vx * 0.13) * Math.cos(vz * 0.13)) * 0.035;
+        r = pal.low[0] + (pal.high[0] - pal.low[0]) * t + n;
+        g = pal.low[1] + (pal.high[1] - pal.low[1]) * t + n;
+        b = pal.low[2] + (pal.high[2] - pal.low[2]) * t + n;
       }
-
-      // Utabana zemlja oko baza i polja rude
-      const dBase = Math.min(Math.hypot(vx + 70, vz - 70), Math.hypot(vx - 70, vz + 70));
-      if (dBase < 24) {
-        tmpCol.lerp(dirtCol, (1 - dBase / 24) * 0.32);
-      }
-      for (const oc of oreCoords) {
-        const dOre = Math.hypot(vx - oc.x, vz - oc.z);
-        if (dOre < 11) {
-          tmpCol.lerp(dirtCol, (1 - dOre / 11) * 0.62);
-        }
-      }
-
-      colors[i * 3] = tmpCol.r;
-      colors[i * 3 + 1] = tmpCol.g;
-      colors[i * 3 + 2] = tmpCol.b;
+      colors[i * 3] = Math.max(0, Math.min(1, r));
+      colors[i * 3 + 1] = Math.max(0, Math.min(1, g));
+      colors[i * 3 + 2] = Math.max(0, Math.min(1, b));
     }
-    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-    geo.computeVertexNormals();
+    gGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    gGeo.computeVertexNormals();
 
-    const gTex = this._makeGroundTextures(def.biome);
     const groundMat = new THREE.MeshStandardMaterial({
-      map: gTex.map,
-      bumpMap: gTex.bumpMap,
-      bumpScale: 0.35,
       vertexColors: true,
-      roughness: 0.92,
-      metalness: 0.03
+      roughness: 0.88,
+      metalness: 0.04
     });
-    const groundMesh = new THREE.Mesh(geo, groundMat);
+    const groundMesh = new THREE.Mesh(gGeo, groundMat);
     groundMesh.receiveShadow = true;
-    groundMesh.name = 'ground';
     group.add(groundMesh);
 
+    // Water plane (if map has water)
     let waterMesh = null;
     let waterTex = null;
-    if (def.hasRiver || def.hasSea) {
+    if (wm !== 'none') {
       const wGeo = new THREE.PlaneGeometry(this.SIZE, this.SIZE, 1, 1);
       wGeo.rotateX(-Math.PI / 2);
-      waterTex = this._makeWaterTexture(def.hasSea, def.biome === 'night');
       const wMat = new THREE.MeshStandardMaterial({
-        map: waterTex,
-        color: def.biome === 'night' ? 0x1e4d7a : (def.hasSea ? 0x45b3e0 : 0x3b9ec7),
-        roughness: 0.14,
-        metalness: 0.52,
+        color: pal.water,
+        emissive: pal.water,
+        emissiveIntensity: 0.16,
+        roughness: 0.22,
+        metalness: 0.35,
         transparent: true,
-        opacity: 0.84
+        opacity: 0.86
       });
       waterMesh = new THREE.Mesh(wGeo, wMat);
-      waterMesh.position.y = -0.52;
+      waterMesh.position.y = -0.55;
       group.add(waterMesh);
     }
 
+    // Bridges array (exported with world x,z for smart convoy & AI routing!)
     const bridges = [];
-    if (def.bridges && def.bridges.length) {
-      const deckMat = new THREE.MeshStandardMaterial({ color: 0x575c61, roughness: 0.88 });
-      const stripeMat = new THREE.MeshStandardMaterial({ color: 0xe6d89c, roughness: 0.7 });
-      const railMat = new THREE.MeshStandardMaterial({ color: 0x33383d, roughness: 0.55, metalness: 0.5 });
-      const pillarMat = new THREE.MeshStandardMaterial({ color: 0x6f7478, roughness: 0.9 });
-
-      for (const b of def.bridges) {
+    (def.bridges || []).forEach(b => {
+      let bx, bz, rotY = 0;
+      if (b.u !== undefined) {
         const cv = riverCenterV(b.u);
-        const bx = (b.u - cv) * Math.SQRT1_2;
-        const bz = (b.u + cv) * Math.SQRT1_2;
-        const bg = new THREE.Group();
-        bg.position.set(bx, 0.65, bz);
-        bg.rotation.y = -Math.PI / 4;
-
-        const deck = new THREE.Mesh(new THREE.BoxGeometry(b.halfW * 2.1, 0.65, b.halfL * 2.4), deckMat);
-        deck.receiveShadow = true;
-        deck.castShadow = true;
-        bg.add(deck);
-
-        // Pristupne ceste na obje obale poravnate s osi mosta
-        const approachMat = new THREE.MeshStandardMaterial({ color: 0x3b4046, roughness: 0.94 });
-        const appRoad = new THREE.Mesh(new THREE.PlaneGeometry(b.halfW * 1.4, 24), approachMat);
-        appRoad.rotation.x = -Math.PI / 2;
-        appRoad.position.set(0, -0.52, 0);
-        appRoad.receiveShadow = true;
-        bg.add(appRoad);
-
-        // Središnja isprekidana crta duž mosta
-        for (let z = -b.halfL - 4; z < b.halfL + 4; z += 4.5) {
-          const st = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.06, 2.2), stripeMat);
-          st.position.set(0, 0.35, z);
-          bg.add(st);
-        }
-
-        // Ograde i stupovi u vodi
-        for (const side of [-1, 1]) {
-          const rail = new THREE.Mesh(new THREE.BoxGeometry(0.55, 1.1, b.halfL * 2), railMat);
-          rail.position.set(side * (b.halfW - 0.35), 0.72, 0);
-          rail.castShadow = true;
-          bg.add(rail);
-
-          for (const pz of [-b.halfL * 0.55, 0, b.halfL * 0.55]) {
-            const pil = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.95, 3.2, 8), pillarMat);
-            pil.position.set(side * (b.halfW - 1.5), -1.7, pz);
-            bg.add(pil);
-          }
-        }
-        group.add(bg);
-        bridges.push({ ...b, x: bx, z: bz });
-      }
-    }
-
-    if (def.hasRoads) {
-      const roadMat = new THREE.MeshStandardMaterial({ color: 0x34383d, roughness: 0.92 });
-      const r1 = new THREE.Mesh(new THREE.PlaneGeometry(14, 175), roadMat);
-      r1.rotation.x = -Math.PI / 2;
-      r1.position.y = 0.08;
-      r1.receiveShadow = true;
-      group.add(r1);
-      const r2 = new THREE.Mesh(new THREE.PlaneGeometry(175, 14), roadMat);
-      r2.rotation.x = -Math.PI / 2;
-      r2.position.y = 0.09;
-      r2.receiveShadow = true;
-      group.add(r2);
-    }
-
-    // Polja rude (sa zemljanom jamom ispod i sjajnim kristalima)
-    const oreFields = [];
-    const oreMat = new THREE.MeshStandardMaterial({
-      color: 0xf4c430,
-      emissive: 0x7d5400,
-      emissiveIntensity: 0.42,
-      roughness: 0.25,
-      metalness: 0.78
-    });
-    const oreGeo = new THREE.OctahedronGeometry(1.15, 0);
-    const pitMat = new THREE.MeshStandardMaterial({
-      color: 0x4a3d2a,
-      roughness: 0.98,
-      transparent: true,
-      opacity: 0.75
-    });
-
-    for (const oc of oreCoords) {
-      if (isWater(oc.x, oc.z)) continue;
-      const og = new THREE.Group();
-      const pit = new THREE.Mesh(new THREE.CircleGeometry(8.5, 16), pitMat);
-      pit.rotation.x = -Math.PI / 2;
-      pit.position.set(oc.x, getHeight(oc.x, oc.z) + 0.05, oc.z);
-      pit.receiveShadow = true;
-      group.add(pit);
-
-      const crystals = [];
-      for (let i = 0; i < 18; i++) {
-        const ang = (i / 18) * Math.PI * 2 + (i % 3) * 0.4;
-        const rad = (i === 0) ? 0 : 1.8 + (i % 4) * 2.0;
-        const cx = oc.x + Math.cos(ang) * rad;
-        const cz = oc.z + Math.sin(ang) * rad;
-        const cy = getHeight(cx, cz);
-        const m = new THREE.Mesh(oreGeo, oreMat);
-        m.position.set(cx, cy + 0.65, cz);
-        m.scale.set(0.75 + (i % 3) * 0.35, 1.05 + (i % 2) * 0.55, 0.75 + (i % 3) * 0.3);
-        m.rotation.set(0.25, ang, 0.18);
-        m.castShadow = true;
-        og.add(m);
-        crystals.push(m);
-      }
-      group.add(og);
-      oreFields.push({ x: oc.x, z: oc.z, amount: oc.amount, maxAmount: oc.amount, mesh: og, crystals });
-    }
-
-    const neutrals = [];
-    const addNeutral = (type, x, z) => {
-      if (isWater(x, z)) return;
-      const y = getHeight(x, z);
-      const ng = new THREE.Group();
-      ng.position.set(x, y, z);
-
-      if (type === 'oil') {
-        const base = new THREE.Mesh(
-          new THREE.BoxGeometry(4.6, 1.1, 4.6),
-          new THREE.MeshStandardMaterial({ color: 0x454b52, roughness: 0.85 })
-        );
-        base.position.y = 0.55;
-        const tower = new THREE.Mesh(
-          new THREE.ConeGeometry(1.6, 6.4, 4),
-          new THREE.MeshStandardMaterial({ color: 0x262b30, metalness: 0.65, roughness: 0.4 })
-        );
-        tower.position.y = 4.2;
-        const tank = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.9, 0.9, 2.2, 10),
-          new THREE.MeshStandardMaterial({ color: 0x7f8c8d, metalness: 0.5, roughness: 0.5 })
-        );
-        tank.position.set(1.6, 1.6, 1.3);
-        const flag = new THREE.Mesh(
-          new THREE.BoxGeometry(1.8, 0.9, 0.15),
-          new THREE.MeshStandardMaterial({ color: 0xf1c40f, emissive: 0x554400 })
-        );
-        flag.position.set(1.1, 7.4, 0);
-        flag.name = 'flag';
-        ng.add(base, tower, tank, flag);
-      } else if (type === 'hospital') {
-        const body = new THREE.Mesh(
-          new THREE.BoxGeometry(6.6, 3.6, 5.4),
-          new THREE.MeshStandardMaterial({ color: 0xecf0f1, roughness: 0.72 })
-        );
-        body.position.y = 1.8;
-        const crossMat = new THREE.MeshStandardMaterial({ color: 0xe74c3c, emissive: 0x550000 });
-        const c1 = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.2, 0.7), crossMat);
-        const c2 = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.2, 2.2), crossMat);
-        c1.position.y = 3.7; c2.position.y = 3.7;
-        const flag = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.8, 0.15), crossMat.clone());
-        flag.position.set(2.5, 4.5, 0);
-        flag.name = 'flag';
-        ng.add(body, c1, c2, flag);
+        bx = (b.u - cv) * Math.SQRT1_2;
+        bz = (b.u + cv) * Math.SQRT1_2;
+        rotY = Math.PI / 4;
       } else {
-        const walls = new THREE.Mesh(
-          new THREE.BoxGeometry(5.2, 3.4, 4.4),
-          new THREE.MeshStandardMaterial({ color: 0xd8cec4, roughness: 0.88 })
-        );
-        walls.position.y = 1.7;
-        const roof = new THREE.Mesh(
-          new THREE.ConeGeometry(4.15, 2.3, 4),
-          new THREE.MeshStandardMaterial({ color: 0xa23c2d, roughness: 0.82 })
-        );
-        roof.position.y = 4.55;
-        roof.rotation.y = Math.PI / 4;
-        const door = new THREE.Mesh(
-          new THREE.BoxGeometry(0.95, 1.7, 0.15),
-          new THREE.MeshStandardMaterial({ color: 0x4a3525, roughness: 0.9 })
-        );
-        door.position.set(0, 0.85, 2.22);
-        const flag = new THREE.Mesh(
-          new THREE.BoxGeometry(1.4, 0.7, 0.15),
-          new THREE.MeshStandardMaterial({ color: 0xbdc3c7 })
-        );
-        flag.position.set(0, 6.2, 0);
-        flag.name = 'flag';
-        ng.add(walls, roof, door, flag);
+        bx = b.x;
+        bz = b.z;
+        rotY = 0;
       }
+      bridges.push({ x: bx, z: bz, halfW: b.halfW, halfL: b.halfL });
 
-      ng.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-      group.add(ng);
-
-      neutrals.push({
-        id: 'n_' + neutrals.length,
-        type, x, z,
-        hp: type === 'house' ? 750 : 900,
-        maxHp: type === 'house' ? 750 : 900,
-        owner: 'neutral',
-        garrison: [],
-        capacity: 4,
-        radius: 3.8,
-        mesh: ng
+      const bg = new THREE.Group();
+      const deck = new THREE.Mesh(
+        new THREE.BoxGeometry(b.halfW * 2, 0.9, b.halfL * 2),
+        new THREE.MeshStandardMaterial({ color: 0x6c7075, roughness: 0.82 })
+      );
+      deck.position.y = 0.6;
+      bg.add(deck);
+      [-1, 1].forEach(side => {
+        const rail = new THREE.Mesh(
+          new THREE.BoxGeometry(0.9, 1.8, b.halfL * 2),
+          new THREE.MeshStandardMaterial({ color: 0x454a50, roughness: 0.7 })
+        );
+        rail.position.set(side * (b.halfW - 0.5), 1.4, 0);
+        bg.add(rail);
       });
-    };
-
-    addNeutral('oil', -52, -16);
-    addNeutral('oil',  52,  16);
-    addNeutral('hospital', -12, -32);
-    const housePts = def.extraHouses
-      ? [[-16, 16], [16, -16], [-16, -16], [16, 16], [-34, 24], [34, -24], [-34, -24], [34, 24], [0, 28], [0, -28]]
-      : def.hasRoads
-        ? [[-16, 16], [16, -16], [-16, -16], [16, 16], [-32, 34], [32, -34]]
-        : [[-22, 30], [22, -30], [-48, 22], [48, -22]];
-    housePts.forEach(([hx, hz]) => addNeutral('house', hx, hz));
-
-    // Priroda: višeslojni borovi, hrastovi, grmlje i grupe stijena
-    const obstacles = [];
-    const rand = this._rng(mapId.split('').reduce((a, b) => a + b.charCodeAt(0), 17));
-    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x523728, roughness: 0.95 });
-    const leafHex1 = def.biome === 'snow' ? 0x2a543c : (def.biome === 'night' ? 0x152e1c : 0x2c6429);
-    const leafHex2 = def.biome === 'snow' ? 0x356649 : (def.biome === 'night' ? 0x1d3b25 : 0x3d7a33);
-    const leafMat1 = new THREE.MeshStandardMaterial({ color: leafHex1, roughness: 0.88 });
-    const leafMat2 = new THREE.MeshStandardMaterial({ color: leafHex2, roughness: 0.85 });
-    const snowCapMat = new THREE.MeshStandardMaterial({ color: 0xeef6fc, roughness: 0.72 });
-    const rockMat = new THREE.MeshStandardMaterial({
-      color: def.biome === 'karst' ? 0xa39f95 : (def.biome === 'night' ? 0x3b444e : 0x767c82),
-      roughness: 0.92
+      bg.position.set(bx, 0, bz);
+      bg.rotation.y = rotY;
+      group.add(bg);
     });
 
-    const isClearForProp = (x, z) => {
-      if (Math.abs(x) > 96 || Math.abs(z) > 96) return false;
-      if (isWater(x, z) || isOnBridge(x, z)) return false;
-      if (Math.hypot(x + 70, z - 70) < 30 || Math.hypot(x - 70, z + 70) < 30) return false;
-      if (def.hasRoads && (Math.abs(x) < 11 || Math.abs(z) < 11)) return false;
-      for (const o of oreFields) if (Math.hypot(x - o.x, z - o.z) < 12) return false;
-      for (const n of neutrals) if (Math.hypot(x - n.x, z - n.z) < 10) return false;
-      for (const b of bridges) if (Math.hypot(x - b.x, z - b.z) < 18) return false;
-      return true;
+    // Deterministic pseudo-random generator per mapId
+    let seed = 1337;
+    for (let i = 0; i < def.id.length; i++) seed = (seed * 31 + def.id.charCodeAt(i)) % 2147483647;
+    const rand = () => {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
     };
 
-    const trunkGeo = new THREE.CylinderGeometry(0.24, 0.42, 2.4, 6);
-    const pineBot = new THREE.ConeGeometry(2.15, 2.7, 7);
-    const pineMid = new THREE.ConeGeometry(1.65, 2.4, 7);
-    const pineTop = new THREE.ConeGeometry(1.1, 2.0, 7);
-    const oakBlob = new THREE.DodecahedronGeometry(1.45, 1);
+    const obstacles = [];
+    const nearBase = (x, z) =>
+      Math.hypot(x - pSpawn.x, z - pSpawn.z) < 34 ||
+      Math.hypot(x - eSpawn.x, z - eSpawn.z) < 34;
 
-    for (let i = 0; i < def.treeCount; i++) {
-      const tx = (rand() - 0.5) * 190;
-      const tz = (rand() - 0.5) * 190;
-      if (!isClearForProp(tx, tz)) continue;
+    // Trees (varied by biome: snowy pines, cypresses, dark forest pines, broadleaf)
+    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x4e3622, roughness: 0.9 });
+    const leafCol = def.biome === 'snow' ? 0xcde0ec
+      : def.biome === 'mediterranean' ? 0x245932
+      : def.biome === 'night' ? 0x163024
+      : def.biome === 'forest' ? 0x1f4f24
+      : 0x2f6b2f;
+    const leafMat = new THREE.MeshStandardMaterial({ color: leafCol, roughness: 0.82 });
+
+    const tCount = def.treeCount || 80;
+    for (let i = 0; i < tCount; i++) {
+      const tx = (rand() - 0.5) * (this.SIZE - 26);
+      const tz = (rand() - 0.5) * (this.SIZE - 26);
+      if (isWater(tx, tz) || isOnRoad(tx, tz) || nearBase(tx, tz)) continue;
       const ty = getHeight(tx, tz);
       const tg = new THREE.Group();
-      tg.position.set(tx, ty, tz);
-
-      const sc = 0.72 + rand() * 0.72;
-      const lMat = rand() > 0.5 ? leafMat1 : leafMat2;
-      const trunk = new THREE.Mesh(trunkGeo, trunkMat);
-      trunk.position.y = 1.15 * sc;
-      trunk.scale.setScalar(sc);
-      trunk.castShadow = true;
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.48, 2.2, 5), trunkMat);
+      trunk.position.y = 1.1;
       tg.add(trunk);
-
-      const isPine = def.biome === 'snow' || rand() > 0.42;
-      if (isPine) {
-        const c1 = new THREE.Mesh(pineBot, lMat);
-        c1.position.y = 2.6 * sc; c1.scale.setScalar(sc); c1.castShadow = true;
-        const c2 = new THREE.Mesh(pineMid, leafMat2);
-        c2.position.y = 4.1 * sc; c2.scale.setScalar(sc); c2.rotation.y = 0.6; c2.castShadow = true;
-        const c3 = new THREE.Mesh(pineTop, lMat);
-        c3.position.y = 5.4 * sc; c3.scale.setScalar(sc); c3.rotation.y = 1.2; c3.castShadow = true;
-        tg.add(c1, c2, c3);
-
-        if (def.biome === 'snow') {
-          const cap = new THREE.Mesh(new THREE.ConeGeometry(1.0, 1.5, 7), snowCapMat);
-          cap.position.y = 5.9 * sc; cap.scale.setScalar(sc);
-          tg.add(cap);
-        }
-      } else {
-        const b1 = new THREE.Mesh(oakBlob, lMat);
-        b1.position.set(0, 3.3 * sc, 0); b1.scale.setScalar(sc * 1.1); b1.castShadow = true;
-        const b2 = new THREE.Mesh(oakBlob, leafMat2);
-        b2.position.set(0.8 * sc, 2.9 * sc, 0.5 * sc); b2.scale.setScalar(sc * 0.8); b2.castShadow = true;
-        const b3 = new THREE.Mesh(oakBlob, leafMat1);
-        b3.position.set(-0.7 * sc, 3.0 * sc, -0.4 * sc); b3.scale.setScalar(sc * 0.78); b3.castShadow = true;
-        tg.add(b1, b2, b3);
-      }
-
+      const crown = def.biome === 'mediterranean'
+        ? new THREE.Mesh(new THREE.ConeGeometry(1.15, 6.2, 6), leafMat)
+        : new THREE.Mesh(new THREE.ConeGeometry(2.3 + rand() * 0.9, 5.2 + rand() * 2.2, 6), leafMat);
+      crown.position.y = 4.2;
+      tg.add(crown);
+      tg.position.set(tx, ty, tz);
       group.add(tg);
     }
 
-    // Grupe stijena
-    const rockGeo = new THREE.DodecahedronGeometry(1.5, 0);
-    for (let i = 0; i < def.rockCount; i++) {
-      const rx = (rand() - 0.5) * 190;
-      const rz = (rand() - 0.5) * 190;
-      if (!isClearForProp(rx, rz)) continue;
-      const ry = getHeight(rx, rz);
-      const rScale = 0.65 + rand() * 1.45;
-      const rg = new THREE.Group();
-      rg.position.set(rx, ry, rz);
-
-      const mainR = new THREE.Mesh(rockGeo, rockMat);
-      mainR.position.y = rScale * 0.42;
-      mainR.scale.set(rScale * 1.25, rScale * 0.72, rScale);
-      mainR.rotation.set(rand() * 3, rand() * 3, rand() * 3);
-      mainR.castShadow = true;
-      mainR.receiveShadow = true;
-      rg.add(mainR);
-
-      if (rScale > 1.0) {
-        const subR = new THREE.Mesh(rockGeo, rockMat);
-        subR.position.set(rScale * 0.9, rScale * 0.25, rScale * 0.4);
-        subR.scale.set(rScale * 0.55, rScale * 0.45, rScale * 0.5);
-        subR.rotation.set(rand() * 3, rand() * 3, rand() * 3);
-        subR.castShadow = true;
-        rg.add(subR);
-      }
-
-      group.add(rg);
-      if (rScale > 1.35) obstacles.push({ x: rx, z: rz, r: rScale * 1.45 });
+    // Rocks & Karst crags
+    const rockMat = new THREE.MeshStandardMaterial({
+      color: def.biome === 'snow' ? 0x9aa9b5 : (def.biome === 'karst' ? 0x84827a : 0x686e75),
+      roughness: 0.92
+    });
+    const rCount = def.rockCount || 45;
+    for (let i = 0; i < rCount; i++) {
+      const rx = (rand() - 0.5) * (this.SIZE - 28);
+      const rz = (rand() - 0.5) * (this.SIZE - 28);
+      if (isWater(rx, rz) || isOnRoad(rx, rz) || nearBase(rx, rz)) continue;
+      const rad = 1.6 + rand() * 2.4;
+      const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(rad, 0), rockMat);
+      rock.scale.set(1.2, 0.75 + rand() * 0.5, 1.0);
+      rock.position.set(rx, getHeight(rx, rz) + rad * 0.35, rz);
+      rock.rotation.y = rand() * Math.PI;
+      group.add(rock);
+      if (rad > 3.1) obstacles.push({ x: rx, z: rz, r: rad });
     }
 
-    const mmCache = document.createElement('canvas');
-    mmCache.width = 140; mmCache.height = 140;
-    const mctx = mmCache.getContext('2d');
-    const bgMap = {
-      grass: '#3b5c2b', karst: '#7b7462', urban: '#505452',
-      snow: '#c0d2e0', coast: '#787e54', night: '#122019'
-    };
-    mctx.fillStyle = bgMap[def.biome] || '#3b5c2b';
-    mctx.fillRect(0, 0, 140, 140);
-
-    for (let py = 0; py < 140; py += 2) {
-      for (let px = 0; px < 140; px += 2) {
-        const wx = (px / 140 - 0.5) * this.SIZE;
-        const wz = (py / 140 - 0.5) * this.SIZE;
-        if (isOnBridge(wx, wz)) {
-          mctx.fillStyle = '#9aa0a6';
-          mctx.fillRect(px, py, 2, 2);
-        } else if (isWater(wx, wz)) {
-          mctx.fillStyle = def.hasSea ? '#146a99' : '#1b5f8a';
-          mctx.fillRect(px, py, 2, 2);
-        } else {
-          const h = getHeight(wx, wz);
-          if (h > 5.5) {
-            mctx.fillStyle = 'rgba(255,255,255,0.18)';
-            mctx.fillRect(px, py, 2, 2);
-          }
-        }
+    // Urban buildings / ruins for urban maps (Vukovar, Borovo, Okučani)
+    if (def.urbanBlocks) {
+      const bMat = new THREE.MeshStandardMaterial({ color: 0x565c64, roughness: 0.88 });
+      const roofMat = new THREE.MeshStandardMaterial({ color: 0x8c3e2e, roughness: 0.85 });
+      for (let i = 0; i < def.urbanBlocks; i++) {
+        const bx = (rand() - 0.5) * (this.SIZE - 44);
+        const bz = (rand() - 0.5) * (this.SIZE - 44);
+        if (isWater(bx, bz) || isOnRoad(bx, bz) || nearBase(bx, bz)) continue;
+        const w = 5 + rand() * 4;
+        const h = 4 + rand() * 5;
+        const d = 5 + rand() * 4;
+        const bg = new THREE.Group();
+        const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), bMat);
+        body.position.y = h / 2;
+        bg.add(body);
+        const roof = new THREE.Mesh(new THREE.BoxGeometry(w + 0.5, 0.7, d + 0.5), roofMat);
+        roof.position.y = h + 0.35;
+        bg.add(roof);
+        bg.position.set(bx, getHeight(bx, bz), bz);
+        group.add(bg);
+        obstacles.push({ x: bx, z: bz, r: Math.max(w, d) * 0.55 });
       }
     }
+
+    // Ore fields (4 rich fields: 2 near spawns + 2 contested in center/flanks)
+    const oreFields = [];
+    const oreSpots = [
+      { x: pSpawn.x + (pSpawn.x < 0 ? 24 : -24), z: pSpawn.z + (pSpawn.z > 0 ? -10 : 10), amount: 9000 },
+      { x: eSpawn.x + (eSpawn.x > 0 ? -24 : 24), z: eSpawn.z + (eSpawn.z < 0 ? 10 : -10), amount: 9000 },
+      { x: -38, z: -38, amount: 12000 },
+      { x:  38, z:  38, amount: 12000 }
+    ];
+    const oreMat = new THREE.MeshStandardMaterial({ color: 0xf1c40f, emissive: 0x7d5a00, emissiveIntensity: 0.3, roughness: 0.35, metalness: 0.5 });
+    oreSpots.forEach(sp => {
+      if (isWater(sp.x, sp.z)) return;
+      const og = new THREE.Group();
+      for (let k = 0; k < 10; k++) {
+        const ang = (k / 10) * Math.PI * 2;
+        const dist = 2 + (k % 3) * 3.2;
+        const cr = new THREE.Mesh(new THREE.OctahedronGeometry(1.1 + (k % 2) * 0.4, 0), oreMat);
+        cr.position.set(Math.cos(ang) * dist, 0.9, Math.sin(ang) * dist);
+        og.add(cr);
+      }
+      og.position.set(sp.x, getHeight(sp.x, sp.z), sp.z);
+      group.add(og);
+      oreFields.push({ x: sp.x, z: sp.z, r: 12, amount: sp.amount, maxAmount: sp.amount, mesh: og });
+    });
+
+    const neutrals = [];
 
     const isPassable = (x, z, isAir = false) => {
-      if (Math.abs(x) > 103 || Math.abs(z) > 103) return false;
+      if (Math.abs(x) > this.HALF - 6 || Math.abs(z) > this.HALF - 6) return false;
       if (isAir) return true;
       if (isWater(x, z)) return false;
-      if (getHeight(x, z) > 10.5) return false;
       for (const ob of obstacles) {
-        if (Math.hypot(x - ob.x, z - ob.z) < ob.r) return false;
+        if (Math.hypot(x - ob.x, z - ob.z) < ob.r + 1.2) return false;
       }
       return true;
     };
+
+    // Pre-render crisp minimap background canvas
+    const mmCache = document.createElement('canvas');
+    mmCache.width = 160;
+    mmCache.height = 160;
+    const mctx = mmCache.getContext('2d');
+    const img = mctx.createImageData(160, 160);
+    for (let py = 0; py < 160; py++) {
+      for (let px = 0; px < 160; px++) {
+        const wx = ((px / 159) - 0.5) * this.SIZE;
+        const wz = ((py / 159) - 0.5) * this.SIZE;
+        let cr, cg, cb;
+        if (isOnBridge(wx, wz)) {
+          cr = 158; cg = 152; cb = 140;
+        } else if (isWater(wx, wz)) {
+          cr = (pal.water >> 16) & 255;
+          cg = (pal.water >> 8) & 255;
+          cb = pal.water & 255;
+        } else if (isOnRoad(wx, wz)) {
+          cr = Math.round(pal.road[0] * 255);
+          cg = Math.round(pal.road[1] * 255);
+          cb = Math.round(pal.road[2] * 255);
+        } else {
+          const h = Math.max(0, Math.min(1, getHeight(wx, wz) / 14));
+          cr = Math.round((pal.low[0] + (pal.high[0] - pal.low[0]) * h) * 255);
+          cg = Math.round((pal.low[1] + (pal.high[1] - pal.low[1]) * h) * 255);
+          cb = Math.round((pal.low[2] + (pal.high[2] - pal.low[2]) * h) * 255);
+        }
+        const idx = (py * 160 + px) * 4;
+        img.data[idx] = cr;
+        img.data[idx + 1] = cg;
+        img.data[idx + 2] = cb;
+        img.data[idx + 3] = 255;
+      }
+    }
+    mctx.putImageData(img, 0, 0);
 
     return {
       id: def.id,
@@ -891,20 +699,16 @@ window.RTS.MAPS = {
       neutrals,
       obstacles,
       playerSpawn: pSpawn,
-      enemySpawn:  eSpawn,
+      enemySpawn: eSpawn,
       getHeight,
       isWater,
       isOnBridge,
       isPassable,
       update(dt, time) {
         if (waterMesh) {
-          waterMesh.position.y = -0.52 + Math.sin(time * 1.8) * 0.08;
-          if (waterTex) {
-            waterTex.offset.x = (time * 0.045) % 1;
-            waterTex.offset.y = (time * 0.032) % 1;
-          }
+          waterMesh.position.y = -0.55 + Math.sin(time * 1.8) * 0.08;
           if (waterMesh.material && waterMesh.material.emissiveIntensity !== undefined) {
-            waterMesh.material.emissiveIntensity = 0.14 + Math.sin(time * 2.4) * 0.06;
+            waterMesh.material.emissiveIntensity = 0.14 + Math.sin(time * 2.2) * 0.05;
           }
         }
       },
@@ -915,181 +719,40 @@ window.RTS.MAPS = {
   }
 };
 
+// v44: Okolica po misiji (zgarišta i dim)
+window.RTS.MAPS.buildMissionProps = function(scene, map, mission) {
+  if (!scene || !map || !mission) return [];
+  const props = [];
+  const isUrban = ['urban', 'vukovar', 'dubrovnik', 'okucani'].includes(map.id);
+  const fireCount = isUrban ? 5 : 3;
+  for (let i = 0; i < fireCount; i++) {
+    const ang = (i / fireCount) * Math.PI * 2 + 0.5;
+    const rad = 26 + (i % 3) * 22;
+    const fx = Math.max(-132, Math.min(132, (map.enemySpawn.x * 0.45) + Math.cos(ang) * rad));
+    const fz = Math.max(-132, Math.min(132, (map.enemySpawn.z * 0.45) + Math.sin(ang) * rad));
+    if (map.isWater(fx, fz)) continue;
+    const g = new THREE.Group();
+    const scorch = new THREE.Mesh(
+      new THREE.CircleGeometry(4.5, 16),
+      new THREE.MeshBasicMaterial({ color: 0x18191c, transparent: true, opacity: 0.78 })
+    );
+    scorch.rotation.x = -Math.PI / 2;
+    scorch.position.y = 0.06;
+    g.add(scorch);
+    const flame = new THREE.Mesh(
+      new THREE.ConeGeometry(1.1, 2.6, 7),
+      new THREE.MeshBasicMaterial({ color: 0xff6d00, transparent: true, opacity: 0.85 })
+    );
+    flame.position.set(0, 1.5, 0);
+    flame.name = 'flame';
+    g.add(flame);
+    g.position.set(fx, map.getHeight(fx, fz), fz);
+    scene.add(g);
+    props.push({ group: g, x: fx, z: fz, phase: i * 1.3 });
+  }
+  return props;
+};
 
-  // v33: Okolica po misiji (ruševine, zapaljena zgarišta, šume, brda/doline)
-  window.RTS.MAPS.buildMissionProps = function(scene, map, mission) {
-    if (!scene || !map || !mission) return [];
-    const props = [];
-    const isUrban = ['urban', 'vukovar', 'dubrovnik'].includes(map.id);
-    const isMountain = ['dinara', 'knin', 'bosnia', 'lika'].includes(map.id);
-    const hasRuins = isUrban || ['sabotage_extract', 'siege_surrender', 'counter_battery', 'destroy_all'].includes(mission.objType);
-
-    // Zapaljena zgarišta i dim koji se diže
-    const fireCount = isUrban ? 5 : 3;
-    for (let i = 0; i < fireCount; i++) {
-      const ang = (i / fireCount) * Math.PI * 2 + 0.5;
-      const rad = 22 + (i % 3) * 18;
-      const fx = Math.max(-88, Math.min(88, (map.enemySpawn.x * 0.45) + Math.cos(ang) * rad));
-      const fz = Math.max(-88, Math.min(88, (map.enemySpawn.z * 0.45) + Math.sin(ang) * rad));
-      if (map.isWater(fx, fz)) continue;
-      const fy = map.getHeight(fx, fz);
-
-      const g = new THREE.Group();
-      const scorch = new THREE.Mesh(
-        new THREE.CircleGeometry(4.2 + (i % 2) * 1.5, 16),
-        new THREE.MeshBasicMaterial({ color: 0x18191c, transparent: true, opacity: 0.78 })
-      );
-      scorch.rotation.x = -Math.PI / 2;
-      scorch.position.y = 0.06;
-      g.add(scorch);
-
-      if (hasRuins) {
-        const wall = new THREE.Mesh(
-          new THREE.BoxGeometry(3.4, 2.2 + (i % 2) * 1.4, 0.9),
-          new THREE.MeshStandardMaterial({ color: 0x4a4e54, roughness: 0.95 })
-        );
-        wall.position.set(0, 1.1, 0);
-        wall.rotation.y = i * 0.9;
-        g.add(wall);
-      }
-
-      const flame = new THREE.Mesh(
-        new THREE.ConeGeometry(1.1, 2.6, 7),
-        new THREE.MeshBasicMaterial({ color: 0xff6d00, transparent: true, opacity: 0.85 })
-      );
-      flame.position.set(0, 1.5, 0);
-      flame.name = 'flame';
-      g.add(flame);
-
-      g.position.set(fx, fy, fz);
-      scene.add(g);
-      props.push({ group: g, x: fx, z: fz, phase: i * 1.3 });
-    }
-
-    // Dodatne šumske/brdsko-dolske skupine uz bokove
-    if (isMountain) {
-      for (let i = 0; i < 6; i++) {
-        const rx = -70 + i * 28;
-        const rz = (i % 2 === 0 ? -1 : 1) * 52;
-        if (map.isWater(rx, rz)) continue;
-        const ridge = new THREE.Mesh(
-          new THREE.ConeGeometry(9.5, 6.5, 6),
-          new THREE.MeshStandardMaterial({ color: 0x5c6670, roughness: 0.92 })
-        );
-        ridge.position.set(rx, map.getHeight(rx, rz) + 2.2, rz);
-        scene.add(ridge);
-        props.push({ group: ridge, x: rx, z: rz, phase: i });
-      }
-    }
-
-    return props;
-  };
-
-
-  // v34: Potpuna obnova krajolika i taktičkih zona po misiji
-  window.RTS.MAPS.buildFullLandscape = function(scene, map, mission) {
-    if (!scene || !map) return [];
-    const props = [];
-    const mid = map.id;
-    const isNight = mid === 'night' || (mission && (mission.mutators || []).includes('night'));
-    const isSnow = mid === 'lika' || (mission && (mission.mutators || []).includes('snow'));
-    const isUrban = ['urban', 'vukovar', 'dubrovnik'].includes(mid);
-    const isKarst = ['dinara', 'knin', 'bosnia', 'maslenica'].includes(mid);
-
-    // 1. Guste šumske enklave (tamniji krošnji + zaklon)
-    if (!isUrban) {
-      const treeMat = new THREE.MeshStandardMaterial({
-        color: isSnow ? 0xd9e8f2 : (isNight ? 0x1b3326 : 0x264d2b),
-        roughness: 0.9
-      });
-      for (let i = 0; i < 14; i++) {
-        const a = (i / 14) * Math.PI * 2;
-        const r = 34 + (i % 3) * 20;
-        const tx = Math.max(-92, Math.min(92, Math.cos(a) * r));
-        const tz = Math.max(-92, Math.min(92, Math.sin(a) * r));
-        if (map.isWater(tx, tz)) continue;
-        const g = new THREE.Group();
-        for (let k = 0; k < 3; k++) {
-          const cone = new THREE.Mesh(new THREE.ConeGeometry(2.4 + k * 0.4, 5.2 + k, 6), treeMat);
-          cone.position.set((k - 1) * 2.3, 2.5, (k % 2) * 1.6);
-          g.add(cone);
-        }
-        g.position.set(tx, map.getHeight(tx, tz), tz);
-        scene.add(g);
-        props.push({ group: g, x: tx, z: tz, phase: i * 0.7 });
-      }
-    }
-
-    // 2. Gradski blokovi, barikade i srušene zgrade
-    if (isUrban) {
-      const ruinMat = new THREE.MeshStandardMaterial({ color: 0x3b4048, roughness: 0.95 });
-      const rubbleMat = new THREE.MeshStandardMaterial({ color: 0x5c5852, roughness: 1.0 });
-      for (let i = 0; i < 10; i++) {
-        const rx = -75 + (i % 5) * 37;
-        const rz = (i < 5 ? -1 : 1) * 42;
-        if (map.isWater(rx, rz)) continue;
-        const g = new THREE.Group();
-        const wallA = new THREE.Mesh(new THREE.BoxGeometry(7.5, 4.8 - (i % 3) * 1.1, 1.4), ruinMat);
-        wallA.position.set(0, 2.0, 0);
-        g.add(wallA);
-        const pile = new THREE.Mesh(new THREE.DodecahedronGeometry(2.8, 0), rubbleMat);
-        pile.position.set(2.8, 1.1, 1.2);
-        g.add(pile);
-        g.position.set(rx, map.getHeight(rx, rz), rz);
-        scene.add(g);
-        props.push({ group: g, x: rx, z: rz, phase: i * 1.1 });
-      }
-    }
-
-    // 3. Planinski grebeni i doline
-    if (isKarst) {
-      const rockMat = new THREE.MeshStandardMaterial({ color: isSnow ? 0xcfdbe6 : 0x676f78, roughness: 0.94 });
-      for (let i = 0; i < 8; i++) {
-        const ang = (i / 8) * Math.PI * 2 + 0.3;
-        const kx = Math.cos(ang) * 68;
-        const kz = Math.sin(ang) * 68;
-        if (map.isWater(kx, kz)) continue;
-        const crag = new THREE.Mesh(new THREE.ConeGeometry(10.5, 9.5 + (i % 3) * 3, 5), rockMat);
-        crag.position.set(kx, map.getHeight(kx, kz) + 3.5, kz);
-        scene.add(crag);
-        props.push({ group: crag, x: kx, z: kz, phase: i * 0.9 });
-      }
-    }
-
-    // 4. Kontrolne točke (3 taktičke zone na mapi za control_points / bridgehead / siege_surrender)
-    if (mission && ['control_points', 'bridgehead', 'siege_surrender'].includes(mission.objType)) {
-      const coords = [
-        { x: 0, z: 0 },
-        { x: -36, z: -18 },
-        { x: 36, z: 18 }
-      ];
-      coords.forEach((c, idx) => {
-        if (map.isWater(c.x, c.z)) return;
-        const ring = new THREE.Mesh(
-          new THREE.RingGeometry(8.5, 10.2, 32),
-          new THREE.MeshBasicMaterial({ color: 0xf1c40f, side: THREE.DoubleSide, transparent: true, opacity: 0.72 })
-        );
-        ring.rotation.x = -Math.PI / 2;
-        ring.position.set(c.x, map.getHeight(c.x, c.z) + 0.25, c.z);
-        scene.add(ring);
-        props.push({ group: ring, x: c.x, z: c.z, phase: idx * 2.0, isZone: true });
-      });
-    }
-
-    // 5. Noćni reflektori / signalne vatre
-    if (isNight) {
-      for (let i = 0; i < 4; i++) {
-        const lx = -50 + i * 33;
-        const lz = (i % 2 === 0 ? -1 : 1) * 26;
-        const beacon = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.35, 0.7, 7.5, 6),
-          new THREE.MeshBasicMaterial({ color: 0xffb703 })
-        );
-        beacon.position.set(lx, map.getHeight(lx, lz) + 3.5, lz);
-        scene.add(beacon);
-        props.push({ group: beacon, x: lx, z: lz, phase: i * 1.5 });
-      }
-    }
-
-    return props;
-  };
+window.RTS.MAPS.buildFullLandscape = function() {
+  return [];
+};

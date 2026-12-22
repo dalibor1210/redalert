@@ -762,9 +762,9 @@ window.RTS.ENGINE = (() => {
         const wx = (nx - 0.5) * this.map.size;
         const wz = (ny - 0.5) * this.map.size;
         this.camTarget.set(
-          Math.max(-95, Math.min(95, wx)),
+          Math.max(-138, Math.min(138, wx)),
           0,
-          Math.max(-95, Math.min(95, wz))
+          Math.max(-138, Math.min(138, wz))
         );
       };
       mm.addEventListener('pointerdown', jumpMinimap);
@@ -1123,8 +1123,8 @@ window.RTS.ENGINE = (() => {
       this.scriptState = st;
 
       const safeSpawnUnit = (typeId, faction, x, z) => {
-        let sx = Math.max(-92, Math.min(92, x));
-        let sz = Math.max(-92, Math.min(92, z));
+        let sx = Math.max(-136, Math.min(136, x));
+        let sz = Math.max(-136, Math.min(136, z));
         if (this.map && this.map.isWater(sx, sz)) {
           sx += (sx < 0 ? 12 : -12);
           sz += (sz < 0 ? 12 : -12);
@@ -1922,8 +1922,8 @@ window.RTS.ENGINE = (() => {
         const sl = slots[idx % slots.length];
         let bx = origin.x + sl[0];
         let bz = origin.z + sl[1];
-        bx = Math.max(-96, Math.min(96, bx));
-        bz = Math.max(-96, Math.min(96, bz));
+        bx = Math.max(-140, Math.min(140, bx));
+        bz = Math.max(-140, Math.min(140, bz));
         this.spawnBuilding(bType, faction, bx, bz, true);
       });
 
@@ -1932,8 +1932,8 @@ window.RTS.ENGINE = (() => {
         const rad = 11 + (idx % 3) * 3.5;
         let ux = origin.x + Math.cos(ang) * rad + dir * 10;
         let uz = origin.z + Math.sin(ang) * rad - dir * 10;
-        ux = Math.max(-96, Math.min(96, ux));
-        uz = Math.max(-96, Math.min(96, uz));
+        ux = Math.max(-140, Math.min(140, ux));
+        uz = Math.max(-140, Math.min(140, uz));
         if (this.map.isWater(ux, uz) && !(DATA.UNITS[uType] && DATA.UNITS[uType].isAir)) {
           ux = origin.x + dir * 8;
           uz = origin.z - dir * 8;
@@ -2521,8 +2521,8 @@ window.RTS.ENGINE = (() => {
           const cosA = Math.cos(this.camAngle);
           this.camTarget.x -= (dx * cosA + dy * sinA) * spd;
           this.camTarget.z -= (-dx * sinA + dy * cosA) * spd;
-          this.camTarget.x = Math.max(-98, Math.min(98, this.camTarget.x));
-          this.camTarget.z = Math.max(-98, Math.min(98, this.camTarget.z));
+          this.camTarget.x = Math.max(-142, Math.min(142, this.camTarget.x));
+          this.camTarget.z = Math.max(-142, Math.min(142, this.camTarget.z));
         }
 
         this.pLast = { x: e.clientX, y: e.clientY };
@@ -2745,8 +2745,8 @@ window.RTS.ENGINE = (() => {
         selUnits.forEach((u, idx) => {
           const ox = ((idx % cols) - (cols - 1) / 2) * 3.4;
           const oz = (Math.floor(idx / cols) - (cols - 1) / 2) * 3.4;
-          const tx = Math.max(-98, Math.min(98, pt.x + ox));
-          const tz = Math.max(-98, Math.min(98, pt.z + oz));
+          const tx = Math.max(-142, Math.min(142, pt.x + ox));
+          const tz = Math.max(-142, Math.min(142, pt.z + oz));
           if (u.def.isAir) {
             AIR.orderMove(u, tx, tz, this);
           } else {
@@ -2981,8 +2981,8 @@ window.RTS.ENGINE = (() => {
       if (this.keys.KeyQ) this.camAngle -= 1.4 * dt;
       if (this.keys.KeyE) this.camAngle += 1.4 * dt;
 
-      this.camTarget.x = Math.max(-98, Math.min(98, this.camTarget.x));
-      this.camTarget.z = Math.max(-98, Math.min(98, this.camTarget.z));
+      this.camTarget.x = Math.max(-142, Math.min(142, this.camTarget.x));
+      this.camTarget.z = Math.max(-142, Math.min(142, this.camTarget.z));
 
       const cx = this.camTarget.x + Math.sin(this.camAngle) * Math.cos(this.camPitch) * this.camDist;
       const cy = Math.sin(this.camPitch) * this.camDist;
@@ -3787,8 +3787,8 @@ window.RTS.ENGINE = (() => {
         // Saveznička opskrba / pojačanje (uvijek pomaže da igrač može probiti)
         this.credits[this.playerFaction] += this.difficulty === 'easy' ? 750 : 450;
         const reinType = isStealth ? 'medic' : (this.eventCount % 6 === 1 ? 'apc' : 'at');
-        const rx = Math.max(-92, Math.min(92, pAnchor.x + (Math.random() - 0.5) * 14));
-        const rz = Math.max(-92, Math.min(92, pAnchor.z + (Math.random() - 0.5) * 14));
+        const rx = Math.max(-136, Math.min(136, pAnchor.x + (Math.random() - 0.5) * 14));
+        const rz = Math.max(-136, Math.min(136, pAnchor.z + (Math.random() - 0.5) * 14));
         if (this.map && this.map.isPassable(rx, rz, false)) {
           this.spawnUnit(reinType, this.playerFaction, rx, rz);
         }
@@ -3799,8 +3799,8 @@ window.RTS.ENGINE = (() => {
         const pool = isStealth ? ['rifle', 'scout'] : ['rifle', 'at', 'apc'];
         for (let i = 0; i < count; i++) {
           const t = pool[Math.floor(Math.random() * pool.length)];
-          const sx = Math.max(-92, Math.min(92, eAnchor.x + (Math.random() - 0.5) * 18));
-          const sz = Math.max(-92, Math.min(92, eAnchor.z + (Math.random() - 0.5) * 18));
+          const sx = Math.max(-136, Math.min(136, eAnchor.x + (Math.random() - 0.5) * 18));
+          const sz = Math.max(-136, Math.min(136, eAnchor.z + (Math.random() - 0.5) * 18));
           if (this.map && this.map.isPassable(sx, sz, false)) {
             const u = this.spawnUnit(t, this.enemyFaction, sx, sz);
             if (u) {
@@ -3904,8 +3904,8 @@ window.RTS.ENGINE = (() => {
           const pick = pool[Math.floor(Math.random() * pool.length)];
           if (!this.trainUnit(pick, f)) {
             const origin = (this.map && this.map.enemySpawn) || { x: 70, z: -70 };
-            const sx = Math.max(-92, Math.min(92, origin.x + (Math.random() - 0.5) * 16));
-            const sz = Math.max(-92, Math.min(92, origin.z + (Math.random() - 0.5) * 16));
+            const sx = Math.max(-136, Math.min(136, origin.x + (Math.random() - 0.5) * 16));
+            const sz = Math.max(-136, Math.min(136, origin.z + (Math.random() - 0.5) * 16));
             if (this.map && this.map.isPassable(sx, sz, false)) this.spawnUnit(pick, f, sx, sz);
           }
         }
@@ -3925,8 +3925,8 @@ window.RTS.ENGINE = (() => {
             } else {
               const ang = (i / 4) * Math.PI * 2;
               u.moveTarget = {
-                x: Math.max(-92, Math.min(92, flankTarget.x + Math.cos(ang) * 24)),
-                z: Math.max(-92, Math.min(92, flankTarget.z + Math.sin(ang) * 24))
+                x: Math.max(-136, Math.min(136, flankTarget.x + Math.cos(ang) * 24)),
+                z: Math.max(-136, Math.min(136, flankTarget.z + Math.sin(ang) * 24))
               };
             }
           });
@@ -3970,8 +3970,8 @@ window.RTS.ENGINE = (() => {
         const spawned = [];
         for (let i = 0; i < waveSpawnCount; i++) {
           const t = pool[Math.floor(Math.random() * pool.length)];
-          const sx = Math.max(-92, Math.min(92, origin.x + (Math.random() - 0.5) * 20));
-          const sz = Math.max(-92, Math.min(92, origin.z + (Math.random() - 0.5) * 20));
+          const sx = Math.max(-136, Math.min(136, origin.x + (Math.random() - 0.5) * 20));
+          const sz = Math.max(-136, Math.min(136, origin.z + (Math.random() - 0.5) * 20));
           const nu = this.spawnUnit(t, f, sx, sz);
           if (nu) spawned.push(nu);
         }

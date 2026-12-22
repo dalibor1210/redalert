@@ -4,7 +4,7 @@
 
   const EXTRA = {
     hr: {
-      menuSubtitle: '15 operacija • 75 podmisija • 1991.–1995. • <span class="ver-badge">v48</span>',
+      menuSubtitle: '15 operacija • 75 podmisija • 1991.–1995. • <span class="ver-badge">v51</span>',
       activeMissionBadge: 'AKTIVNA MISIJA',
       resumeMission: '▶ Natrag na misiju',
       saveBtn: '💾 Spremi',
@@ -140,10 +140,19 @@
       stealthHeat: 'Razina otkrivanja',
       stealthFlare: 'Signalna raketa — pojačanja stižu!',
       stealthAmbushLine: 'Zasjeda! Snajperi i mine aktivirani!',
-      aiReadyAll: 'AI spreman: PZO, protuoklop i bočne patrole aktivni!'
+      aiReadyAll: 'AI spreman: PZO, protuoklop i bočne patrole aktivni!',
+      techEpochOnlyBadge: 'EPOHA',
+      techEpochIncluded: 'Otključano u ovoj epohi',
+      techEpochLocked: 'Otključava se u Epohi',
+      aiBrainPincer: 'AI pokreće kliješta s dva boka!',
+      aiBrainSuppress: 'AI suzbija tvoje bunkere i topništvo!',
+      epochRosterLabel: 'Slobodne / otključane jedinice',
+      missionLockedPrev: 'Zaključano — završi prethodnu misiju',
+      epochBannerTitle: 'Nova epoha',
+      epochBannerTag: 'Početak epohe'
     },
     de: {
-      menuSubtitle: '15 Operationen • 75 Missionen • 1991–1995 • <span class="ver-badge">v48</span>',
+      menuSubtitle: '15 Operationen • 75 Missionen • 1991–1995 • <span class="ver-badge">v51</span>',
       activeMissionBadge: 'AKTIVE MISSION',
       resumeMission: '▶ Zurück zur Mission',
       saveBtn: '💾 Speichern',
@@ -279,10 +288,19 @@
       stealthHeat: 'Entdeckungsstufe',
       stealthFlare: 'Leuchtsignal — Verstärkung rückt an!',
       stealthAmbushLine: 'Hinterhalt! Scharfschützen & Minen aktiv!',
-      aiReadyAll: 'KI bereit: Flak, Panzerabwehr & Flanken aktiv!'
+      aiReadyAll: 'KI bereit: Flak, Panzerabwehr & Flanken aktiv!',
+      techEpochOnlyBadge: 'EPOCHE',
+      techEpochIncluded: 'In dieser Epoche freigeschaltet',
+      techEpochLocked: 'Freischaltung in Epoche',
+      aiBrainPincer: 'KI startet einen Zangenangriff!',
+      aiBrainSuppress: 'KI unterdrückt Bunker & Artillerie!',
+      epochRosterLabel: 'Freie / freigeschaltete Einheiten',
+      missionLockedPrev: 'Gesperrt — vorherige Mission abschließen',
+      epochBannerTitle: 'Neue Epoche',
+      epochBannerTag: 'Epochenstart'
     },
     en: {
-      menuSubtitle: '15 operations • 75 missions • 1991–1995 • <span class="ver-badge">v48</span>',
+      menuSubtitle: '15 operations • 75 missions • 1991–1995 • <span class="ver-badge">v51</span>',
       activeMissionBadge: 'ACTIVE MISSION',
       resumeMission: '▶ Back to mission',
       saveBtn: '💾 Save',
@@ -418,7 +436,16 @@
       stealthHeat: 'Detection heat',
       stealthFlare: 'Flare fired — reinforcements inbound!',
       stealthAmbushLine: 'Ambush! Snipers & mines armed!',
-      aiReadyAll: 'AI ready: AA, AT & flank patrols active!'
+      aiReadyAll: 'AI ready: AA, AT & flank patrols active!',
+      techEpochOnlyBadge: 'EPOCH',
+      techEpochIncluded: 'Unlocked in this epoch',
+      techEpochLocked: 'Unlocks in Epoch',
+      aiBrainPincer: 'AI executing a two-flank pincer!',
+      aiBrainSuppress: 'AI suppressing your bunkers & artillery!',
+      epochRosterLabel: 'Available / unlocked units',
+      missionLockedPrev: 'Locked — complete the previous mission',
+      epochBannerTitle: 'New Epoch',
+      epochBannerTag: 'Epoch Start'
     }
   };
 

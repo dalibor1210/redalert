@@ -307,15 +307,7 @@ window.RTS.TECH = (() => {
     return node.prereqs.every(p => st.unlocked.includes(p));
   }
 
-  function unlock(nodeId) {
-    const st = load();
-    const node = NODES.find(n => n.id === nodeId);
-    if (!node || !canUnlock(nodeId, st)) return false;
-    st.cp -= node.cost;
-    st.unlocked.push(nodeId);
-    save(st);
-    return true;
-  }
+  function unlock() { return false; }
 
   function resetAll() {
     const st = load();
@@ -329,27 +321,9 @@ window.RTS.TECH = (() => {
     return st;
   }
 
-  function awardMissionCP(missionId, stars) {
-    const st = load();
-    const prev = st.awardedStars[missionId] || 0;
-    const diff = Math.max(0, stars - prev);
-    const gained = diff > 0 ? diff * 2 : 1;
-    st.awardedStars[missionId] = Math.max(prev, stars);
-    st.cp += gained;
-    st.earnedTotal = (st.earnedTotal || 0) + gained;
-    save(st);
-    return gained;
-  }
+  function awardMissionCP() { return 0; }
 
-  function awardSkirmishCP(difficulty = 'easy') {
-    const st = load();
-    const map = { easy: 3, medium: 2, hard: 1, brutal: 1, hell: 1, nightmare: 1 };
-    const gained = map[difficulty] || 1;
-    st.cp += gained;
-    st.earnedTotal = (st.earnedTotal || 0) + gained;
-    save(st);
-    return gained;
-  }
+  function awardSkirmishCP() { return 0; }
 
   function getCurrentEpoch(st = load()) {
     let ep = 1;

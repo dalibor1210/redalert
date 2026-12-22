@@ -538,7 +538,9 @@ window.RTS.ENGINE = (() => {
           `👁️ +${bonuses.visionBonus} ${this._ext('cpBonusVis', 'VIS')}`
         ];
         if (bonuses.startCrBonus > 0) pills.push(`🏦 +${bonuses.startCrBonus}$ ${this._ext('cpBonusStart', 'START')}`);
-        sumEl.innerHTML = pills.map(p => `<span class="tech-bonus-pill">${p}</span>`).join('');
+        const rosterTxt = (MISSIONS && MISSIONS.getEpochRoster) ? MISSIONS.getEpochRoster(viewEp, lang) : '';
+        sumEl.innerHTML = pills.map(p => `<span class="tech-bonus-pill">${p}</span>`).join('')
+          + (rosterTxt ? `<div class="tech-roster-note" style="margin-top:6px;font-size:0.78rem;opacity:0.92;">${rosterTxt}</div>` : '');
       }
 
       const pillsWrap = document.getElementById('tech-epoch-pills');
@@ -778,6 +780,8 @@ window.RTS.ENGINE = (() => {
 
     returnToMenu() {
       this.running = false;
+      const _esb = document.getElementById('epoch-start-banner');
+      if (_esb) _esb.classList.remove('show');
       this.paused = true;
       this.cancelPlaceAndTools();
       document.getElementById('hud').classList.add('hidden');
@@ -929,6 +933,28 @@ window.RTS.ENGINE = (() => {
       this.scene.fog = new THREE.Fog(fogColor, fogNear, fogFar);
     },
 
+
+    _showEpochStartBanner(epochId) {
+      const lang = I18N.lang || 'hr';
+      const epNum = Math.max(1, Math.min(6, Number(epochId) || 1));
+      const epTitle = (TECH && TECH.getEpochName) ? TECH.getEpochName(epNum, lang) : `Epoha ${epNum}`;
+      const roster = (MISSIONS && MISSIONS.getEpochRoster) ? MISSIONS.getEpochRoster(epNum, lang) : '';
+      const tag = this._ext('epochBannerTag', 'Epoch Start');
+
+      let el = document.getElementById('epoch-start-banner');
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'epoch-start-banner';
+        document.body.appendChild(el);
+      }
+      el.innerHTML = `<div class="esb-head"><span>🏛️ ${tag}</span><span>•</span><span>${epTitle}</span></div><div class="esb-roster">${roster}</div>`;
+      if (this._epochBannerTimer) clearTimeout(this._epochBannerTimer);
+      requestAnimationFrame(() => el.classList.add('show'));
+      this._epochBannerTimer = setTimeout(() => {
+        el.classList.remove('show');
+      }, 5500);
+    },
+
     _finalizeStart(objText) {
       this.recalcPower();
       this.updateFog();
@@ -997,6 +1023,9 @@ window.RTS.ENGINE = (() => {
         this._setupDirectorMission(this.mission);
       }
       this.updateHud();
+      if (this.mission && (this.mission.subIndex === 1 || this.mission.mainIndex === 1)) {
+        this._showEpochStartBanner(this.battleEpoch || 1);
+      }
       AUDIO.eva(objText, true);
     },
 
@@ -1470,11 +1499,7 @@ window.RTS.ENGINE = (() => {
           st.secObjDone = true;
           AUDIO.playSfx('promote', 0.8);
           AUDIO.eva(this._ext('op1SecDone', 'Secondary objective completed!'), true);
-          if (TECH && TECH.load) {
-            const tst = TECH.load();
-            tst.cp += 2;
-            TECH.save(tst);
-          }
+          
           this.renderBuildGrid();
         }
       }
@@ -1800,11 +1825,7 @@ window.RTS.ENGINE = (() => {
       const ds = this.dirState;
       if (!ds || ds.secAwarded) return;
       ds.secAwarded = true;
-      if (TECH && TECH.load) {
-        const tst = TECH.load();
-        tst.cp += 2;
-        TECH.save(tst);
-      }
+      
       AUDIO.eva(this._ext('dirSecBonus', 'Secondary objective completed (+2 CP)!'), true);
     },
 
@@ -4178,6 +4199,62 @@ window.RTS.ENGINE = (() => {
             r.moveTarget = { x: pHarv.x, z: pHarv.z };
           });
           AUDIO.eva(this._ext('aiBrainHarass', 'Enemy raiding your economy!'), true);
+        }
+      }
+
+      // 3c-extra. v49 VRHUNSKI TAKTIČKI AI:
+      // - Zaštita vlastitih harvestera i popravak ugroženih zgrada
+      // - Dvosmjerna kliješta (pincer) na glavnu metu
+      // - Prioritetno suzbijanje igračevih bunkera/kula i artiljerije
+      if (!this.aiBrain.pincerCd) this.aiBrain.pincerCd = 26;
+      this.aiBrain.pincerCd -= dt;
+
+      const eHarvs = this.units.filter(u => !u.dead && u.faction === f && u.def.isHarvester);
+      eHarvs.forEach(eh => {
+        const raider = pAllUnits.find(pu => Math.hypot(pu.x - eh.x, pu.z - eh.z) < 28);
+        if (raider) {
+          const guard = eCombat.find(eu => !eu.def.isAir && Math.hypot(eu.x - eh.x, eu.z - eh.z) < 55);
+          if (guard) {
+            guard.attackTarget = raider;
+            guard.moveTarget = { x: raider.x, z: raider.z };
+          }
+        }
+      });
+
+      // Fokus na igračevu artiljeriju i obrambene kule kad su u dometu
+      eCombat.forEach(eu => {
+        if (eu.dead || eu.def.isAir || eu._retreating) return;
+        const hiBuild = pAllBuilds.find(b => ['turret', 'aabattery', 'howitzer'].includes(b.typeId) && Math.hypot(b.x - eu.x, b.z - eu.z) < 36);
+        if (hiBuild && (!eu.attackTarget || eu.attackTarget.kind === 'unit')) {
+          eu.attackTarget = hiBuild;
+        }
+      });
+
+      // Dvosmjerna kliješta (pincer) na težinama medium+
+      if (this.aiBrain.pincerCd <= 0 && !isStealth && this.difficulty !== 'easy') {
+        const ready = eCombat.filter(u => !u.attackTarget && !u._retreating && !u.def.isAir);
+        const mainTgt = pAllBuilds.find(b => b.typeId === 'hq' || b.typeId === 'warfactory') || pAllBuilds[0] || pAllUnits[0];
+        if (ready.length >= 6 && mainTgt) {
+          this.aiBrain.pincerCd = this.difficulty === 'hard' ? 32 : 44;
+          const half = Math.floor(ready.length / 2);
+          const baseAng = Math.atan2(mainTgt.z - eOrigin.z, mainTgt.x - eOrigin.x);
+          ready.slice(0, half).forEach((u, i) => {
+            const ang = baseAng + 0.65;
+            u.moveTarget = {
+              x: Math.max(-138, Math.min(138, mainTgt.x + Math.cos(ang) * (20 + (i % 3) * 4))),
+              z: Math.max(-138, Math.min(138, mainTgt.z + Math.sin(ang) * (20 + (i % 3) * 4)))
+            };
+          });
+          ready.slice(half, half * 2).forEach((u, i) => {
+            const ang = baseAng - 0.65;
+            u.moveTarget = {
+              x: Math.max(-138, Math.min(138, mainTgt.x + Math.cos(ang) * (20 + (i % 3) * 4))),
+              z: Math.max(-138, Math.min(138, mainTgt.z + Math.sin(ang) * (20 + (i % 3) * 4)))
+            };
+          });
+          AUDIO.eva(this._ext('aiBrainPincer', 'AI executing a two-flank pincer!'), true);
+        } else {
+          this.aiBrain.pincerCd = 10;
         }
       }
 

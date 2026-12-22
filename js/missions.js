@@ -3505,9 +3505,65 @@ window.RTS.MISSIONS = (() => {
     nightmare: { pCreditMult: 0.30, eCreditMult: 2.35, eAggroMult: 1.90, eBuildCap: 1.00, eUnitMult: 2.35, waveIntervalMult: 0.42, aiTickMult: 0.42, aiIncome: 350 }
   };
 
-  function isUnlocked(missionId, progressMap = {}) {
-    return true;
+
+  const EPOCH_ROSTER = {
+    1: {
+      hr: 'Slobodno: izvidnik, ATJ Lučko, snajper, sanitet, policija/APC (1991. početak)',
+      de: 'Frei: Aufklärer, Kommando, Scharfschütze, Sanitäter, APC (1991 Start)',
+      en: 'Free: scout, commando, sniper, medic, APC (1991 start)'
+    },
+    2: {
+      hr: 'Novo otključano: ZNG pješadija, AT bacači, bunkeri, zaplijenjeni oklop, PZO pješadija',
+      de: 'Neu frei: Infanterie, Panzerabwehr, Bunker, Beutepanzer, Flak-Infanterie',
+      en: 'Newly unlocked: infantry, AT squads, bunkers, captured armor, AA infantry'
+    },
+    3: {
+      hr: 'Novo otključano: srednji/teški tenkovi, VBR, PZO vozila, izviđački/napadni helikopteri, lovci',
+      de: 'Neu frei: Kampfpanzer, Raketenwerfer, Flak-Fahrzeuge, Hubschrauber, Jäger',
+      en: 'Newly unlocked: MBT/heavy tanks, MLRS, AA vehicles, helicopters, fighters'
+    },
+    4: {
+      hr: 'Novo otključano: zimska logistika, skladišta, saveznička HVO potpora, pojačani oklop',
+      de: 'Neu frei: Winterlogistik, Depots, HVO-Unterstützung, verstärkter Panzer',
+      en: 'Newly unlocked: winter logistics, depots, HVO support, reinforced armor'
+    },
+    5: {
+      hr: 'Novo otključano: haubice, bombarderi, koalicijske snage HV/HVO/ARBiH, puni blitz roster',
+      de: 'Neu frei: Haubitzen, Bomber, Koalitionskräfte, voller Blitz-Roster',
+      en: 'Newly unlocked: howitzers, bombers, coalition forces, full blitz roster'
+    },
+    6: {
+      hr: 'Novo otključano: NATO standard (Patria, PzH 2000, Kiowa, Black Hawk, Rafale, UAV)',
+      de: 'Neu frei: NATO-Standard (Patria, PzH 2000, Kiowa, Black Hawk, Rafale, UAV)',
+      en: 'Newly unlocked: NATO standard (Patria, PzH 2000, Kiowa, Black Hawk, Rafale, UAV)'
+    }
+  };
+
+  function getEpochForMissionId(missionId) {
+    const m = ALL.find(x => x.id === Number(missionId));
+    const op = m ? m.mainIndex : Math.ceil(Number(missionId) / 5);
+    if (op <= 2) return 1;
+    if (op <= 6) return 2;
+    if (op <= 10) return 3;
+    if (op <= 11) return 4;
+    if (op <= 15) return 5;
+    return 6;
   }
+
+  function getEpochRoster(epochId, lang = 'hr') {
+    const e = EPOCH_ROSTER[Number(epochId)] || EPOCH_ROSTER[1];
+    return e[lang] || e.hr;
+  }
+
+  function isUnlocked(missionId, progressMap = {}) {
+    const id = Number(missionId);
+    if (!id || id < 1) return false;
+    const m = ALL.find(x => x.id === id);
+    if (m && m.subIndex === 1) return true;
+    if (id === 1) return true;
+    return (progressMap[id - 1] || 0) > 0;
+  }
+
 
   function forDifficulty(mission, diff = 'easy') {
     const cfg = DIFF_BALANCE[diff] || DIFF_BALANCE.easy;
@@ -3528,6 +3584,9 @@ window.RTS.MISSIONS = (() => {
     MAIN_MISSIONS,
     ALL,
     DIFF_BALANCE,
+    EPOCH_ROSTER,
+    getEpochForMissionId,
+    getEpochRoster,
     isUnlocked,
     forDifficulty,
     getById(id) { return ALL.find(m => m.id === Number(id)) || ALL[0]; },

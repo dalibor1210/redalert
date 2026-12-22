@@ -5,10 +5,15 @@ window.RTS.AIRFORCE = {
   parachutes: [],
   _strikeSeq: 1,
 
+  _kill(mesh) {
+    const E = window.RTS.ENGINE_REF;
+    if (E) E._discard(mesh);
+  },
+
   reset(scene) {
     if (scene) {
-      this.activeStrikes.forEach(s => { if (s.mesh) scene.remove(s.mesh); });
-      this.parachutes.forEach(p => { if (p.mesh) scene.remove(p.mesh); });
+      this.activeStrikes.forEach(s => { if (s.mesh) this._kill(s.mesh); });
+      this.parachutes.forEach(p => { if (p.mesh) this._kill(p.mesh); });
     }
     this.activeStrikes = [];
     this.parachutes = [];
@@ -495,14 +500,14 @@ window.RTS.AIRFORCE = {
     if (supportId === 'artillery') {
       if (window.RTS.AUDIO) window.RTS.AUDIO.playSfx('arty', 0.85);
       for (let i = 0; i < 6; i++) {
-        setTimeout(() => {
+        engine.later((400 + i * 260) / 1000, () => {
           if (!engine.running) return;
           const ox = tx + (Math.random() - 0.5) * 14;
           const oz = tz + (Math.random() - 0.5) * 14;
           const oy = engine.getHeight(ox, oz) || 0;
           engine.spawnExplosion(ox, oy + 0.5, oz, 6.2, true);
           engine.damageRadius(ox, oz, 8.5, 165, faction, true);
-        }, 400 + i * 260);
+        });
       }
       return true;
     }
@@ -585,7 +590,7 @@ window.RTS.AIRFORCE = {
       if (s.dead || s.hp <= 0) {
         s.dead = true;
         engine.spawnExplosion(s.x, s.y, s.z, 5.5, true);
-        if (s.mesh) engine.scene.remove(s.mesh);
+        if (s.mesh) engine._discard(s.mesh);
         this.activeStrikes.splice(i, 1);
         continue;
       }
@@ -604,14 +609,14 @@ window.RTS.AIRFORCE = {
         s.dropped = true;
         if (s.kind === 'airstrike') {
           for (let b = 0; b < 3; b++) {
-            setTimeout(() => {
+            engine.later(b * 0.18, () => {
               if (!engine.running) return;
               const bx = s.tx + (Math.random() - 0.5) * 9;
               const bz = s.tz + (Math.random() - 0.5) * 9;
               const by = engine.getHeight(bx, bz) || 0;
               engine.spawnExplosion(bx, by + 0.5, bz, 6.8, true);
               engine.damageRadius(bx, bz, 9.5, 220, s.faction, true);
-            }, b * 180);
+            });
           }
         } else if (s.kind === 'paratroop') {
           const dropTypes = ['rifle', 'rifle', 'rifle', 'at', 'aa_inf'];
@@ -624,7 +629,7 @@ window.RTS.AIRFORCE = {
       }
 
       if (Math.abs(s.x) > 145 || Math.abs(s.z) > 145) {
-        if (s.mesh) engine.scene.remove(s.mesh);
+        if (s.mesh) engine._discard(s.mesh);
         this.activeStrikes.splice(i, 1);
       }
     }
@@ -662,7 +667,7 @@ window.RTS.AIRFORCE = {
       }
 
       if (p.y <= gy + 0.2) {
-        if (p.mesh) engine.scene.remove(p.mesh);
+        if (p.mesh) engine._discard(p.mesh);
         if (!engine.map.isWater(p.x, p.z)) {
           engine.spawnUnit(p.unitType, p.faction, p.x, p.z);
         }

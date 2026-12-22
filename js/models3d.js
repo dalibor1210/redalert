@@ -24,8 +24,8 @@ window.RTS.MODELS3D = {
   },
 
   FACTION_COLORS: {
-    hv: { primary: 0x45633e, trim: 0x2c82c9, light: 0x5dade2, dark: 0x2a3b26, stripe: 0xe74c3c },
-    sv: { primary: 0x555b3e, trim: 0xc0392b, light: 0xe74c3c, dark: 0x333827, stripe: 0xf1c40f }
+    hv: { primary: 0x739a5c, trim: 0x3d9be8, light: 0x5dade2, dark: 0x4f6a45, stripe: 0xe74c3c },
+    sv: { primary: 0x8a8c5a, trim: 0xd9483a, light: 0xe74c3c, dark: 0x5c6040, stripe: 0xf1c40f }
   },
 
   _mats: {},
@@ -36,8 +36,21 @@ window.RTS.MODELS3D = {
     const c = document.createElement('canvas');
     c.width = 256; c.height = 256;
     const ctx = c.getContext('2d');
+    ctx.scale(2, 2);
 
-    if (kind === 'concrete') {
+    if (kind === 'camo') {
+      ctx.fillStyle = '#e6e6e6';
+      ctx.fillRect(0, 0, 128, 128);
+      for (let i = 0; i < 46; i++) {
+        ctx.fillStyle = ['#a9a9a9', '#c6b79c', '#8f958c'][i % 3];
+        const x = Math.random() * 100 + 8, y = Math.random() * 100 + 8;
+        for (let k = 0; k < 4; k++) {
+          ctx.beginPath();
+          ctx.arc(x + Math.random() * 14 - 7, y + Math.random() * 10 - 5, 3 + Math.random() * 6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    } else if (kind === 'concrete') {
       ctx.fillStyle = '#8b9094';
       ctx.fillRect(0, 0, 128, 128);
       for (let i = 0; i < 900; i++) {
@@ -135,6 +148,7 @@ window.RTS.MODELS3D = {
   _mat(key, opts) {
     if (!this._mats[key]) {
       this._mats[key] = new THREE.MeshStandardMaterial(opts);
+      this._mats[key].userData.shared = true;
     }
     return this._mats[key];
   },
@@ -142,7 +156,7 @@ window.RTS.MODELS3D = {
   _teamMat(faction, part) {
     const fc = this.FACTION_COLORS[faction] || this.FACTION_COLORS.hv;
     const key = `team_${faction}_${part}`;
-    if (part === 'primary') return this._mat(key, { color: fc.primary, map: this._getTex('metal'), roughness: 0.68, metalness: 0.155 });
+    if (part === 'primary') return this._mat(key, { color: fc.primary, map: this._getTex('camo'), roughness: 0.62, metalness: 0.2 });
     if (part === 'dark')    return this._mat(key, { color: fc.dark, map: this._getTex('metal'), roughness: 0.75, metalness: 0.3 });
     if (part === 'trim')    return this._mat(key, { color: fc.trim, map: this._getTex('metal'), roughness: 0.45, metalness: 0.38 });
     if (part === 'glow')    return this._mat(key, { color: fc.light, emissive: fc.light, emissiveIntensity: 0.85, roughness: 0.25 });
@@ -152,9 +166,9 @@ window.RTS.MODELS3D = {
   _commonMats() {
     return {
       concrete: this._mat('concrete', { color: 0x9aa0a6, map: this._getTex('concrete'), roughness: 0.62, metalness: 0.06 }),
-      asphalt:  this._mat('asphalt',  { color: 0x2f3439, roughness: 0.622, metalness: 0.05 }),
+      asphalt:  this._mat('asphalt',  { color: 0x50575e, roughness: 0.622, metalness: 0.05 }),
       steel:    this._mat('steel',    { color: 0x67727c, map: this._getTex('metal'), roughness: 0.42, metalness: 0.7 }),
-      darkSteel:this._mat('dsteel',   { color: 0x282e34, roughness: 0.5, metalness: 0.65 }),
+      darkSteel:this._mat('dsteel',   { color: 0x4a535c, roughness: 0.5, metalness: 0.65 }),
       hazard:   this._mat('hazard',   { map: this._getTex('hazard'), roughness: 0.6, metalness: 0.15 }),
       glass:    this._mat('glass',    { color: 0x85c1e9, emissive: 0x1b4f72, emissiveIntensity: 0.5, roughness: 0.12, metalness: 0.88 }),
       windowLit:this._mat('winlit',   { color: 0xf9e79f, emissive: 0xf39c12, emissiveIntensity: 0.75, roughness: 0.2 }),
@@ -267,7 +281,7 @@ window.RTS.MODELS3D = {
     else if (r > 0.28) mat.color.setHex(0xf1c40f);
     else mat.color.setHex(0xe74c3c);
 
-    if (camera) ud.hpWrap.quaternion.copy(camera.quaternion);
+    if (camera) ud.hpWrap.quaternion.copy(mesh.quaternion).invert().multiply(camera.quaternion);
   },
 
   setVeterancyVisual(mesh, rank) {
@@ -293,7 +307,8 @@ window.RTS.MODELS3D = {
     const glow = this._teamMat(faction, 'glow');
 
     const addBox = (w, h, d, mat, x = 0, y = 0, z = 0, parent = g) => {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+      const geo = window.RTS.GFX ? window.RTS.GFX.roundedBox(w, h, d) : new THREE.BoxGeometry(w, h, d);
+      const m = new THREE.Mesh(geo, mat);
       m.position.set(x, y, z);
       m.castShadow = true;
       m.receiveShadow = true;
@@ -528,6 +543,16 @@ window.RTS.MODELS3D = {
       }
     }
 
+    if (!['airfield', 'bunker', 'turret', 'aabattery'].includes(typeId)) {
+      const edge = sz * 0.82;
+      for (let i = 0; i < 3; i++) addBox(0.8, 0.8, 0.8, i === 2 ? M.sandbag : dark, edge, 0.85, -1.6 + i * 1.0).rotation.y = i * 0.3;
+      for (let i = 0; i < 2; i++) addCyl(0.36, 0.36, 0.95, 10, i ? M.orange : M.darkSteel, -edge, 0.95, 1.2 + i * 0.85);
+      for (let i = -2; i <= 2; i++) {
+        addBox(0.14, 0.9, 0.14, M.steel, i * sz * 0.38, 0.9, -edge - 0.35);
+      }
+      addBox(sz * 1.55, 0.08, 0.08, M.steel, 0, 1.25, -edge - 0.35);
+    }
+
     this._attachOverlays(g, sz * 1.02, hpH, faction);
     return g;
   },
@@ -542,7 +567,8 @@ window.RTS.MODELS3D = {
     const def = (window.RTS.DATA && window.RTS.DATA.UNITS[typeId]) || { cat: 'infantry' };
 
     const addBox = (w, h, d, mat, x = 0, y = 0, z = 0, parent = g) => {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+      const geo = window.RTS.GFX ? window.RTS.GFX.roundedBox(w, h, d) : new THREE.BoxGeometry(w, h, d);
+      const m = new THREE.Mesh(geo, mat);
       m.position.set(x, y, z);
       m.castShadow = true;
       parent.add(m);
@@ -562,8 +588,17 @@ window.RTS.MODELS3D = {
         : typeId === 'flamer' ? M.orange
         : prim;
 
-      addBox(0.24, 0.65, 0.24, dark, -0.18, 0.33, 0);
-      addBox(0.24, 0.65, 0.24, dark,  0.18, 0.33, 0);
+      g.userData.legs = [-0.18, 0.18].map(x => {
+        const hip = new THREE.Group();
+        hip.position.set(x, 0.66, 0);
+        addBox(0.24, 0.62, 0.26, dark, 0, -0.31, 0, hip);
+        addBox(0.27, 0.16, 0.38, M.rubber, 0, -0.58, 0.06, hip);
+        g.add(hip);
+        return hip;
+      });
+      for (const x of [-0.43, 0.43]) addBox(0.18, 0.62, 0.22, bodyMat, x, 1.05, 0.08).rotation.x = -0.35;
+      addBox(0.46, 0.5, 0.24, dark, 0, 1.06, -0.32);
+      addBox(0.7, 0.1, 0.45, M.rubber, 0, 0.72, 0);
       addBox(0.68, 0.78, 0.42, bodyMat, 0, 1.02, 0);
       addBox(0.72, 0.22, 0.45, trim, 0, 1.2, 0);
       const head = new THREE.Mesh(new THREE.SphereGeometry(0.26, 8, 8), M.skin);
@@ -611,12 +646,20 @@ window.RTS.MODELS3D = {
           for (const side of [-1, 1]) {
             const w = addCyl(r, r, 0.36, 10, M.rubber, side * xOff, r, zp);
             w.rotation.z = Math.PI / 2;
+            addCyl(r * 0.48, r * 0.48, 0.06, 8, M.steel, side * (xOff + 0.2), r, zp).rotation.z = Math.PI / 2;
           }
         }
       };
       const addTracks = (len, xOff) => {
         addBox(0.62, 0.78, len, M.rubber, -xOff, 0.42, 0);
         addBox(0.62, 0.78, len, M.rubber,  xOff, 0.42, 0);
+        for (const side of [-1, 1]) {
+          for (let i = 0; i < 5; i++) {
+            const w = addCyl(0.3, 0.3, 0.08, 10, M.steel, side * (xOff + 0.34), 0.4, -len * 0.4 + i * len * 0.2);
+            w.rotation.z = Math.PI / 2;
+          }
+          addBox(0.74, 0.1, len * 1.02, dark, side * xOff, 0.88, 0);
+        }
       };
 
       if (typeId === 'harvester') {
@@ -737,6 +780,15 @@ window.RTS.MODELS3D = {
         g.add(turret);
         g.userData.turret = turret;
         radius = 3.0; hpH = 4.5;
+      }
+
+      const top = g.userData.turret || g;
+      const ty = top === g ? 1.6 : 0.8;
+      addCyl(0.02, 0.035, 1.7, 5, M.darkSteel, -0.6, ty + 0.7, -0.5, top);
+      addCyl(0.26, 0.3, 0.14, 10, dark, 0.35, ty + 0.02, -0.25, top);
+      for (const x of [-0.7, 0.7]) {
+        addBox(0.24, 0.16, 0.1, M.windowLit, x, 1.05, radius * 0.86);
+        addBox(0.22, 0.14, 0.1, M.redGlow, x, 1.05, -radius * 0.86);
       }
 
       this._attachOverlays(g, radius, hpH, faction);

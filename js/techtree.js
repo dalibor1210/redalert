@@ -499,7 +499,7 @@ window.RTS.TECH = (() => {
   };
 
   function getEpochName(epochId, lang = 'hr') {
-    const e = EPOCHS_I18N[epochId];
+    const e = EPOCH_NAMES_I18N[epochId];
     return e ? (e[lang] || e.hr) : `E${epochId}`;
   }
 

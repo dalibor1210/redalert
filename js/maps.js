@@ -199,8 +199,8 @@ window.RTS.MAPS = {
       sunColor: 0xfff0d4, sunInt: 1.28, ambInt: 0.74,
       pSpawn: { x: -105, z: 100 }, eSpawn: { x: 105, z: -100 },
       bridges: [
-        { x: -52, z: 0, halfW: 13, halfL: 18 },
-        { x:  52, z: 0, halfW: 13, halfL: 18 }
+        { x: -52, z: 0, halfW: 13, halfL: 25 },
+        { x:  52, z: 0, halfW: 13, halfL: 25 }
       ],
       hills: [
         { x:   0, z: -86, r: 44, h: 16.5 },
@@ -432,7 +432,7 @@ window.RTS.MAPS = {
     const pal = PALETTES[def.biome] || PALETTES.plains;
 
     // Ground mesh (112x112 segments for crisp 300x300 terrain)
-    const segs = 112;
+    const segs = 200;
     const gGeo = new THREE.PlaneGeometry(this.SIZE, this.SIZE, segs, segs);
     gGeo.rotateX(-Math.PI / 2);
     const pos = gGeo.attributes.position;
@@ -545,7 +545,7 @@ window.RTS.MAPS = {
 
     // Trees (varied by biome: snowy pines, cypresses, dark forest pines, broadleaf)
     const trunkMat = new THREE.MeshStandardMaterial({ color: 0x4e3622, roughness: 0.9 });
-    const leafCol = def.biome === 'snow' ? 0xcde0ec
+    const leafCol = def.biome === 'snow' ? 0x3f6b57
       : def.biome === 'mediterranean' ? 0x245932
       : def.biome === 'night' ? 0x163024
       : def.biome === 'forest' ? 0x1f4f24
@@ -553,28 +553,65 @@ window.RTS.MAPS = {
     const leafMat = new THREE.MeshStandardMaterial({ color: leafCol, roughness: 0.82 });
 
     const tCount = def.treeCount || 80;
+    const trunkGeo = new THREE.CylinderGeometry(0.26, 0.46, 2.6, 7);
+    const coneGeo = new THREE.ConeGeometry(1, 1, 9);
+    const blobGeo = new THREE.IcosahedronGeometry(1, 1);
+    const leafMats = [0.82, 1.0, 1.2].map(k => {
+      const m = leafMat.clone();
+      m.color.multiplyScalar(k);
+      m.flatShading = true;
+      return m;
+    });
+    const snowMat = new THREE.MeshStandardMaterial({ color: 0xdbe8f2, roughness: 0.8 });
+    const broadleaf = def.biome === 'plains' || def.biome === 'forest' || def.biome === 'urban';
     for (let i = 0; i < tCount; i++) {
       const tx = (rand() - 0.5) * (this.SIZE - 26);
       const tz = (rand() - 0.5) * (this.SIZE - 26);
       if (isWater(tx, tz) || isOnRoad(tx, tz) || nearBase(tx, tz)) continue;
       const ty = getHeight(tx, tz);
       const tg = new THREE.Group();
-      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.48, 2.2, 5), trunkMat);
-      trunk.position.y = 1.1;
+      const trunk = new THREE.Mesh(trunkGeo, trunkMat);
+      trunk.position.y = 1.2;
       tg.add(trunk);
-      const crown = def.biome === 'mediterranean'
-        ? new THREE.Mesh(new THREE.ConeGeometry(1.15, 6.2, 6), leafMat)
-        : new THREE.Mesh(new THREE.ConeGeometry(2.3 + rand() * 0.9, 5.2 + rand() * 2.2, 6), leafMat);
-      crown.position.y = 4.2;
-      tg.add(crown);
+      const mat = leafMats[i % 3];
+      const part = (geo, x, y, z, sx, sy, sz) => {
+        const m = new THREE.Mesh(geo, mat);
+        m.position.set(x, y, z);
+        m.scale.set(sx, sy, sz);
+        m.rotation.y = i + y;
+        tg.add(m);
+      };
+      if (def.biome === 'mediterranean') {
+        part(blobGeo, 0, 4.3, 0, 1.0, 3.2, 1.0);
+      } else if (broadleaf && i % 2 === 0) {
+        part(blobGeo, 0, 4.0, 0, 2.2, 1.9, 2.2);
+        part(blobGeo, 1.2, 3.4, 0.5, 1.4, 1.2, 1.4);
+        part(blobGeo, -1.0, 4.7, -0.6, 1.5, 1.3, 1.5);
+      } else {
+        part(coneGeo, 0, 3.0, 0, 2.5, 2.8, 2.5);
+        part(coneGeo, 0, 4.5, 0, 1.95, 2.5, 1.95);
+        part(coneGeo, 0, 5.9, 0, 1.3, 2.2, 1.3);
+      }
+      if (def.biome === 'snow') {
+        // Snijeg na vrhovima grana
+        [[3.95, 1.5, 1.1], [5.35, 1.2, 0.95], [6.65, 0.75, 0.85]].forEach(([y, r, h]) => {
+          const cap = new THREE.Mesh(coneGeo, snowMat);
+          cap.position.set(0, y, 0);
+          cap.scale.set(r, h, r);
+          cap.rotation.y = i + y - 1.2;
+          tg.add(cap);
+        });
+      }
+      tg.scale.setScalar(0.8 + ((i * 7919) % 100) / 220);
       tg.position.set(tx, ty, tz);
       group.add(tg);
     }
 
     // Rocks & Karst crags
     const rockMat = new THREE.MeshStandardMaterial({
-      color: def.biome === 'snow' ? 0x9aa9b5 : (def.biome === 'karst' ? 0x84827a : 0x686e75),
-      roughness: 0.92
+      color: def.biome === 'snow' ? 0x9aa9b5 : (def.biome === 'karst' ? 0x9a978c : 0x767b80),
+      roughness: 0.92,
+      flatShading: true
     });
     const rCount = def.rockCount || 45;
     for (let i = 0; i < rCount; i++) {
@@ -587,6 +624,13 @@ window.RTS.MAPS = {
       rock.position.set(rx, getHeight(rx, rz) + rad * 0.35, rz);
       rock.rotation.y = rand() * Math.PI;
       group.add(rock);
+      for (let k = 0; k < 2; k++) {
+        const pebble = new THREE.Mesh(rock.geometry, rockMat);
+        pebble.scale.set(0.34, 0.24, 0.3);
+        pebble.position.set(rx + (k ? -rad * 1.3 : rad * 1.1), getHeight(rx, rz) + 0.2, rz + (k ? rad * 0.6 : -rad));
+        pebble.rotation.set(k, i, 0);
+        group.add(pebble);
+      }
       if (rad > 3.1) obstacles.push({ x: rx, z: rz, r: rad });
     }
 
@@ -608,6 +652,19 @@ window.RTS.MAPS = {
         const roof = new THREE.Mesh(new THREE.BoxGeometry(w + 0.5, 0.7, d + 0.5), roofMat);
         roof.position.y = h + 0.35;
         bg.add(roof);
+        const dark = new THREE.MeshStandardMaterial({ color: 0x15191f, roughness: 0.25, metalness: 0.6 });
+        for (let fy = 1.4; fy < h - 0.8; fy += 2.1) {
+          for (let fx = -w / 2 + 1.2; fx < w / 2 - 0.8; fx += 1.9) {
+            for (const side of [-1, 1]) {
+              const win = new THREE.Mesh(new THREE.BoxGeometry(0.85, 1.0, 0.1), dark);
+              win.position.set(fx, fy, side * (d / 2 + 0.03));
+              bg.add(win);
+            }
+          }
+        }
+        const chimney = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.8, 0.8), roofMat);
+        chimney.position.set(w * 0.25, h + 1.2, 0);
+        bg.add(chimney);
         bg.position.set(bx, getHeight(bx, bz), bz);
         group.add(bg);
         obstacles.push({ x: bx, z: bz, r: Math.max(w, d) * 0.55 });

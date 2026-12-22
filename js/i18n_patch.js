@@ -4,7 +4,7 @@
 
   const EXTRA = {
     hr: {
-      menuSubtitle: '15 operacija • 75 podmisija • 1991.–1995. • <span class="ver-badge">v46</span>',
+      menuSubtitle: '15 operacija • 75 podmisija • 1991.–1995. • <span class="ver-badge">v47</span>',
       activeMissionBadge: 'AKTIVNA MISIJA',
       resumeMission: '▶ Natrag na misiju',
       saveBtn: '💾 Spremi',
@@ -133,10 +133,13 @@
       aiBrainFlank: 'Neprijatelj priprema koordinirani bočni udar!',
       aiBrainHarass: 'Upozorenje: neprijatelj napada tvoju logistiku!',
       aiBrainPreemptArmor: 'AI predviđa tvoj oklop i postavlja protuoklopnu obranu!',
-      aiBrainPreemptAir: 'AI uočio zračnu prijetnju i diže PZO!'
+      aiBrainPreemptAir: 'AI uočio zračnu prijetnju i diže PZO!',
+      stealthTargetFound: 'Cilj lociran! Probij se do njega!',
+      stealthEvacRevealed: 'Taoci spašeni! Probij se do EVAC zone — neprijatelj zatvara obruč!',
+      stealthHunters: 'Uzbuna! Neprijateljske patrole kreću u lov!'
     },
     de: {
-      menuSubtitle: '15 Operationen • 75 Missionen • 1991–1995 • <span class="ver-badge">v46</span>',
+      menuSubtitle: '15 Operationen • 75 Missionen • 1991–1995 • <span class="ver-badge">v47</span>',
       activeMissionBadge: 'AKTIVE MISSION',
       resumeMission: '▶ Zurück zur Mission',
       saveBtn: '💾 Speichern',
@@ -265,10 +268,13 @@
       aiBrainFlank: 'Feind bereitet einen koordinierten Flankenangriff vor!',
       aiBrainHarass: 'Warnung: Feind greift deine Logistik an!',
       aiBrainPreemptArmor: 'KI erwartet Panzer und baut Panzerabwehr auf!',
-      aiBrainPreemptAir: 'KI erkennt Luftbedrohung und verstärkt Flak!'
+      aiBrainPreemptAir: 'KI erkennt Luftbedrohung und verstärkt Flak!',
+      stealthTargetFound: 'Ziel lokalisiert! Vorrücken!',
+      stealthEvacRevealed: 'Geiseln gerettet! Zur EVAC-Zone — Feind schließt den Ring!',
+      stealthHunters: 'Alarm! Feindliche Patrouillen starten die Jagd!'
     },
     en: {
-      menuSubtitle: '15 operations • 75 missions • 1991–1995 • <span class="ver-badge">v46</span>',
+      menuSubtitle: '15 operations • 75 missions • 1991–1995 • <span class="ver-badge">v47</span>',
       activeMissionBadge: 'ACTIVE MISSION',
       resumeMission: '▶ Back to mission',
       saveBtn: '💾 Save',
@@ -397,7 +403,10 @@
       aiBrainFlank: 'Enemy launching a coordinated flank assault!',
       aiBrainHarass: 'Warning: enemy raiding your economy!',
       aiBrainPreemptArmor: 'AI anticipates your armor and deploys AT defenses!',
-      aiBrainPreemptAir: 'AI detected air threat and reinforces AA!'
+      aiBrainPreemptAir: 'AI detected air threat and reinforces AA!',
+      stealthTargetFound: 'Target located! Move in!',
+      stealthEvacRevealed: 'Hostages secured! Fight to EVAC — enemy closing the net!',
+      stealthHunters: 'Alert! Enemy hunter squads converging!'
     }
   };
 

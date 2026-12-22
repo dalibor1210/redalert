@@ -1164,8 +1164,13 @@ window.RTS.ENGINE = (() => {
         const p2 = safeSpawnUnit('scout', this.enemyFaction, 28, -22);
         if (p2) st.patrols.push({ u: p2, a: { x: br.x + 18, z: br.z - 18 }, b: { x: 52, z: -48 }, toB: true });
 
-        st.targetZone = { x: 62, z: -62, r: 14 };
-        st.meshes.push(this._makeScriptBeacon(62, -62, 14, 0x2ecc71, true));
+        const b11 = this._makeScriptBeacon(62, -62, 14, 0x2ecc71, true);
+        b11.visible = false;
+        st.targetZone = { x: 62, z: -62, r: 14, discovered: false, mesh: b11 };
+        st.meshes.push(b11);
+        safeSpawnUnit('rifle', this.enemyFaction, 48, -48);
+        safeSpawnUnit('at', this.enemyFaction, 54, -52);
+        safeSpawnUnit('scout', this.enemyFaction, 14, 18);
       } else if (sid === 'op1_2') {
         // 1.2 Konvoj iz Rakitja: ruta ide TOČNO preko mosta (br.x, br.z), konvoj čeka pratnju i staje pred blokadom!
         st.camStart = { x: -70, z: 70 };
@@ -1243,8 +1248,10 @@ window.RTS.ENGINE = (() => {
           safeSpawnUnit(t, this.enemyFaction, 44 + i * 3.5, -42 - (i % 2) * 5);
         });
 
-        st.relayZone = { x: 24, z: -24, r: 12 };
-        st.meshes.push(this._makeScriptBeacon(24, -24, 12, 0x00d2d3, true));
+        const b14 = this._makeScriptBeacon(24, -24, 12, 0x00d2d3, true);
+        b14.visible = false;
+        st.relayZone = { x: 24, z: -24, r: 12, discovered: false, mesh: b14 };
+        st.meshes.push(b14);
       } else if (sid === 'op1_5') {
         // 1.5 Tampon-linija: 100s obrana kompleksa protiv 4 eskalirajuća udara + skriptirani gubitak na 35s
         st.camStart = { x: 0, z: 0 };
@@ -1311,6 +1318,23 @@ window.RTS.ENGINE = (() => {
           }
         });
       }
+
+      // v47: Otkrivanje skrivenih stealth ciljeva i koliba tek kad im se priđe
+      if (st.targetZone && !st.targetZone.discovered && pUnits.some(u => Math.hypot(u.x - st.targetZone.x, u.z - st.targetZone.z) <= 38)) {
+        st.targetZone.discovered = true;
+        if (st.targetZone.mesh) st.targetZone.mesh.visible = true;
+        AUDIO.eva(this._ext('stealthTargetFound', 'Target located!'), true);
+      }
+      if (st.relayZone && !st.relayZone.discovered && pUnits.some(u => Math.hypot(u.x - st.relayZone.x, u.z - st.relayZone.z) <= 38)) {
+        st.relayZone.discovered = true;
+        if (st.relayZone.mesh) st.relayZone.mesh.visible = true;
+        AUDIO.eva(this._ext('stealthTargetFound', 'Target located!'), true);
+      }
+      (st.cabins || []).forEach(cb => {
+        if (!cb.discovered && pUnits.some(u => Math.hypot(u.x - cb.x, u.z - cb.z) <= 34)) {
+          cb.discovered = true;
+        }
+      });
 
       // Pickups (Streljivo i Med-paketi)
       st.pickups.forEach(pk => {
@@ -1611,10 +1635,35 @@ window.RTS.ENGINE = (() => {
       };
 
       if (mode === 'infiltration_rescue') {
-        ds.rescueZone = { x: es.x * 0.55, z: es.z * 0.55, r: 13 };
-        ds.targetZone = { x: ps.x * 0.8, z: ps.z * 0.8, r: 15 };
-        addRing(ds.rescueZone.x, ds.rescueZone.z, 13, 0x00e5ff, true);
-        addRing(ds.targetZone.x, ds.targetZone.z, 15, 0x2ecc71, true);
+        const rx = es.x * 0.58;
+        const rz = es.z * 0.58;
+        const rMesh = addRing(rx, rz, 13, 0x00e5ff, true);
+        rMesh.visible = false; // Skriveno dok izvidnica ne pronađe cilj!
+        const eMesh = addRing(ps.x * 0.82, ps.z * 0.82, 15, 0x2ecc71, true);
+        eMesh.visible = false; // EVAC se pali tek nakon spašavanja!
+
+        ds.rescueZone = { x: rx, z: rz, r: 13, discovered: false, mesh: rMesh };
+        ds.targetZone = { x: ps.x * 0.82, z: ps.z * 0.82, r: 15, mesh: eMesh };
+        ds.patrols = [];
+        ds.alarmed = false;
+
+        // Snažan garnizon oko cilja + 3 pokretne patrole po karti
+        this.spawnBuilding('bunker', this.enemyFaction, rx - 14, rz + 12, true);
+        this.spawnBuilding('bunker', this.enemyFaction, rx + 14, rz - 10, true);
+        ['rifle', 'rifle', 'at', 'scout', 'apc'].forEach((t, i) => {
+          this.spawnUnit(t, this.enemyFaction, rx + (i - 2) * 5, rz + (i % 2 === 0 ? 8 : -8));
+        });
+        const patrolPts = [
+          { a: { x: -35, z: 35 }, b: { x: 15, z: -10 } },
+          { a: { x: 10, z: 30 },  b: { x: 45, z: -20 } },
+          { a: { x: -20, z: -30 }, b: { x: 30, z: -55 } }
+        ];
+        patrolPts.forEach((pp, idx) => {
+          const u1 = this.spawnUnit(idx === 2 ? 'apc' : 'rifle', this.enemyFaction, pp.a.x, pp.a.z);
+          const u2 = this.spawnUnit('scout', this.enemyFaction, pp.a.x + 4, pp.a.z + 3);
+          if (u1) ds.patrols.push({ u: u1, a: pp.a, b: pp.b, toB: true });
+          if (u2) ds.patrols.push({ u: u2, a: pp.a, b: pp.b, toB: true });
+        });
       } else if (mode === 'convoy_escort') {
         ds.waypoints = [
           { x: ps.x * 0.65, z: ps.z * 0.65 },
@@ -1749,13 +1798,63 @@ window.RTS.ENGINE = (() => {
       const mode = ds.mode;
       if (mode === 'infiltration_rescue') {
         if (pUnits.length === 0) { this._finishBattle(false); return; }
+
+        // Aktivne neprijateljske patrole
+        (ds.patrols || []).forEach(pt => {
+          if (!pt.u || pt.u.dead) return;
+          if (!pt.u.attackTarget && !pt.u.moveTarget) {
+            const dst = pt.toB ? pt.b : pt.a;
+            pt.u.moveTarget = { x: dst.x, z: dst.z };
+            pt.toB = !pt.toB;
+          }
+        });
+
+        // Otkrivanje skrivenog cilja tek kad igrač priđe unutar 38 jed.
+        if (ds.rescueZone && !ds.rescueZone.discovered) {
+          if (pUnits.some(u => Math.hypot(u.x - ds.rescueZone.x, u.z - ds.rescueZone.z) <= 38)) {
+            ds.rescueZone.discovered = true;
+            if (ds.rescueZone.mesh) ds.rescueZone.mesh.visible = true;
+            AUDIO.eva(this._ext('stealthTargetFound', 'Target located!'), true);
+          }
+        }
+
+        // Alarm ako neprijatelj spazi igrača blizu -> obližnje patrole kreću u lov
+        if (!ds.alarmed) {
+          const spotted = eUnits.some(eu => pUnits.some(pu => Math.hypot(pu.x - eu.x, pu.z - eu.z) <= 20));
+          if (spotted) {
+            ds.alarmed = true;
+            const anchor = pUnits[0];
+            eUnits.forEach(eu => {
+              if (!eu.dead && Math.hypot(eu.x - anchor.x, eu.z - anchor.z) < 75) {
+                eu.attackTarget = anchor;
+                eu.moveTarget = { x: anchor.x, z: anchor.z };
+              }
+            });
+            AUDIO.eva(this._ext('stealthHunters', 'Alert! Enemy hunter squads converging!'), true);
+          }
+        }
+
         if (!ds.rescued && ds.rescueZone) {
           if (pUnits.some(u => Math.hypot(u.x - ds.rescueZone.x, u.z - ds.rescueZone.z) <= ds.rescueZone.r)) {
             ds.rescued = true;
-            // Spawn 2 rescued units
-            ['rifle', 'medic'].forEach((t, i) => this.spawnUnit(t, this.playerFaction, ds.rescueZone.x + i * 3, ds.rescueZone.z));
+            ds.rescueZone.discovered = true;
+            if (ds.rescueZone.mesh) ds.rescueZone.mesh.visible = false;
+            if (ds.targetZone && ds.targetZone.mesh) ds.targetZone.mesh.visible = true;
+
+            ['rifle', 'medic'].forEach((t, i) => {
+              this.spawnUnit(t, this.playerFaction, ds.rescueZone.x + i * 3, ds.rescueZone.z);
+            });
+
+            // Presretači koji pokušavaju zatvoriti put prema EVAC zoni!
+            const midX = (ds.rescueZone.x + ds.targetZone.x) * 0.5;
+            const midZ = (ds.rescueZone.z + ds.targetZone.z) * 0.5;
+            ['apc', 'rifle', 'rifle', 'at'].forEach((t, i) => {
+              const hu = this.spawnUnit(t, this.enemyFaction, midX + (i - 1.5) * 6, midZ + 12);
+              if (hu) hu.moveTarget = { x: ds.rescueZone.x, z: ds.rescueZone.z };
+            });
+
             AUDIO.playSfx('capture', 0.85);
-            AUDIO.eva(this._ext('cpExtractReady', 'Extract forces at EVAC zone!'), true);
+            AUDIO.eva(this._ext('stealthEvacRevealed', 'Hostages secured! Fight to EVAC!'), true);
           }
         } else if (ds.rescued && ds.targetZone) {
           if (pUnits.some(u => Math.hypot(u.x - ds.targetZone.x, u.z - ds.targetZone.z) <= ds.targetZone.r)) {
@@ -2049,6 +2148,9 @@ window.RTS.ENGINE = (() => {
 
       if (def.isAir) {
         AIR.initAircraft(u, this);
+      }
+      if (this.mission && this.mission.limitedAmmo && faction === this.playerFaction && this._initUnitAmmo) {
+        this._initUnitAmmo(u);
       }
       this.units.push(u);
       return u;
@@ -3840,7 +3942,7 @@ window.RTS.ENGINE = (() => {
 
       this.aiTimer -= dt;
       if (this.aiTimer <= 0) {
-        this.aiTimer = (isStealth ? 14 : 5.2 * this.diffCfg.aiBuildMult * tickMult) / Math.max(0.5, aggro);
+        this.aiTimer = (isStealth ? 11 : 3.8 * this.diffCfg.aiBuildMult * tickMult) / Math.max(0.6, aggro);
         if (!isStealth) {
           this.credits[f] += Math.round(aiIncome * aggro * eMult);
         }
@@ -4266,10 +4368,14 @@ window.RTS.ENGINE = (() => {
           ctx.fillStyle = col;
           ctx.fillRect(mx - 2, my - 2, 4, 4);
         };
-        if (st.targetZone) drawPin(st.targetZone.x, st.targetZone.z, st.id === 'op1_2' ? '#f1c40f' : '#2ecc71', 5);
-        if (st.relayZone && !st.relayCaptured) drawPin(st.relayZone.x, st.relayZone.z, '#00d2d3', 5);
+        if (st.targetZone && (st.id === 'op1_2' || st.targetZone.discovered)) {
+          drawPin(st.targetZone.x, st.targetZone.z, st.id === 'op1_2' ? '#f1c40f' : '#2ecc71', 5);
+        }
+        if (st.relayZone && !st.relayCaptured && st.relayZone.discovered) {
+          drawPin(st.relayZone.x, st.relayZone.z, '#00d2d3', 5);
+        }
         (st.cabins || []).forEach(cb => {
-          if (!cb.guards.every(g => g.dead)) drawPin(cb.x, cb.z, '#ff9f43', 3.5);
+          if (cb.discovered && !cb.guards.every(g => g.dead)) drawPin(cb.x, cb.z, '#ff9f43', 3.5);
         });
         (st.mines || []).forEach(mn => {
           if (mn.revealed && mn.armed) {
@@ -4308,8 +4414,12 @@ window.RTS.ENGINE = (() => {
         (ds.batteries || []).forEach(bt => {
           if (bt && !bt.dead) drawPin(bt.x, bt.z, '#ff4757', 4.5);
         });
-        if (ds.targetZone) drawPin(ds.targetZone.x, ds.targetZone.z, ds.mode === 'convoy_escort' ? '#f1c40f' : '#00d2d3', 5);
-        if (ds.rescueZone && !ds.rescued) drawPin(ds.rescueZone.x, ds.rescueZone.z, '#00e5ff', 5);
+        if (ds.targetZone && (ds.mode !== 'infiltration_rescue' || ds.rescued)) {
+          drawPin(ds.targetZone.x, ds.targetZone.z, ds.mode === 'convoy_escort' ? '#f1c40f' : (ds.mode === 'infiltration_rescue' ? '#2ecc71' : '#00d2d3'), 5);
+        }
+        if (ds.rescueZone && !ds.rescued && ds.rescueZone.discovered) {
+          drawPin(ds.rescueZone.x, ds.rescueZone.z, '#00e5ff', 5);
+        }
         (ds.convoy || []).forEach(v => {
           if (!v.dead) {
             const [mx, my] = toMM(v.x, v.z);

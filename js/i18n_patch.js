@@ -4,7 +4,7 @@
 
   const EXTRA = {
     hr: {
-      menuSubtitle: '15 operacija • 75 podmisija • 1991.–1995. • <span class="ver-badge">v40</span>',
+      menuSubtitle: '15 operacija • 75 podmisija • 1991.–1995. • <span class="ver-badge">v42</span>',
       activeMissionBadge: 'AKTIVNA MISIJA',
       resumeMission: '▶ Natrag na misiju',
       saveBtn: '💾 Spremi',
@@ -116,10 +116,18 @@
       op1ConvoyWait: 'Konvoj čeka pratnju u blizini!',
       op1ConvoyBlocked: 'Konvoj blokiran — očisti neprijatelja ispred!',
       op1AlarmReinforce: 'ALARM! Neprijatelj šalje pojačanje iz baze!',
-      op1BringConvoy: 'Dovedi konvoj vozila u žuti krug!'
+      op1BringConvoy: 'Dovedi konvoj vozila u žuti krug!',
+      dirZoneHeld: 'Zone',
+      dirSiegeProg: 'Zauzimanje',
+      dirBatteriesLeft: 'Baterije',
+      dirBridgeProg: 'Mostobran',
+      dirAlliesArrive: 'Savezničke snage (HVO/ARBiH) ulaze u sektor!',
+      dirBatteryFire: 'Neprijateljska baterija otvara vatru!',
+      dirBlackout: 'HE Bočac zauzeta — neprijatelj bez struje!',
+      dirSecBonus: 'Sekundarni cilj ispunjen (+2 CP)!'
     },
     de: {
-      menuSubtitle: '15 Operationen • 75 Missionen • 1991–1995 • <span class="ver-badge">v40</span>',
+      menuSubtitle: '15 Operationen • 75 Missionen • 1991–1995 • <span class="ver-badge">v42</span>',
       activeMissionBadge: 'AKTIVE MISSION',
       resumeMission: '▶ Zurück zur Mission',
       saveBtn: '💾 Speichern',
@@ -231,10 +239,18 @@
       op1ConvoyWait: 'Konvoi wartet auf Eskorte in der Nähe!',
       op1ConvoyBlocked: 'Konvoi blockiert — Feinde voraus ausschalten!',
       op1AlarmReinforce: 'ALARM! Feind schickt Verstärkung!',
-      op1BringConvoy: 'Konvoi-Fahrzeuge in den gelben Kreis bringen!'
+      op1BringConvoy: 'Konvoi-Fahrzeuge in den gelben Kreis bringen!',
+      dirZoneHeld: 'Zonen',
+      dirSiegeProg: 'Eroberung',
+      dirBatteriesLeft: 'Batterien',
+      dirBridgeProg: 'Brückenkopf',
+      dirAlliesArrive: 'Verbündete Kräfte rücken in den Sektor ein!',
+      dirBatteryFire: 'Feindliche Batterie eröffnet das Feuer!',
+      dirBlackout: 'Kraftwerk Bočac erobert — Stromausfall beim Feind!',
+      dirSecBonus: 'Sekundärziel erfüllt (+2 CP)!'
     },
     en: {
-      menuSubtitle: '15 operations • 75 missions • 1991–1995 • <span class="ver-badge">v40</span>',
+      menuSubtitle: '15 operations • 75 missions • 1991–1995 • <span class="ver-badge">v42</span>',
       activeMissionBadge: 'ACTIVE MISSION',
       resumeMission: '▶ Back to mission',
       saveBtn: '💾 Save',
@@ -346,7 +362,15 @@
       op1ConvoyWait: 'Convoy waiting for escort nearby!',
       op1ConvoyBlocked: 'Convoy blocked — clear enemies ahead!',
       op1AlarmReinforce: 'ALARM! Enemy deploying quick-reaction squad!',
-      op1BringConvoy: 'Bring the convoy vehicles into the yellow zone!'
+      op1BringConvoy: 'Bring the convoy vehicles into the yellow zone!',
+      dirZoneHeld: 'Zones',
+      dirSiegeProg: 'Capture',
+      dirBatteriesLeft: 'Batteries',
+      dirBridgeProg: 'Bridgehead',
+      dirAlliesArrive: 'Allied forces entering the sector!',
+      dirBatteryFire: 'Enemy artillery battery opening fire!',
+      dirBlackout: 'Bočac Hydro captured — enemy grid blackout!',
+      dirSecBonus: 'Secondary objective completed (+2 CP)!'
     }
   };
 

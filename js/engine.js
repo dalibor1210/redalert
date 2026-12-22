@@ -147,6 +147,7 @@ window.RTS.ENGINE = (() => {
     landProps: [],
     convoyTrucks: [],
     scriptState: null,
+    dirState: null,
 
     // Menu state
     menuCampFaction: 'hv',
@@ -832,6 +833,10 @@ window.RTS.ENGINE = (() => {
         this.scriptState.meshes.forEach(m => { if (m) this.scene.remove(m); });
       }
       this.scriptState = null;
+      if (this.dirState && this.dirState.meshes) {
+        this.dirState.meshes.forEach(m => { if (m) this.scene.remove(m); });
+      }
+      this.dirState = null;
     },
 
     startSkirmish(opts) {
@@ -982,6 +987,9 @@ window.RTS.ENGINE = (() => {
             this.convoyTrucks.push(tr);
           }
         }
+      }
+      if (this.mission && this.mission.directorMode) {
+        this._setupDirectorMission(this.mission);
       }
       this.updateHud();
       AUDIO.eva(objText, true);
@@ -1558,6 +1566,309 @@ window.RTS.ENGINE = (() => {
           if (st.bufferEndTimer <= 0) {
             this._finishBattle(true);
           }
+        }
+      }
+    },
+
+
+    // =========================================================
+    // UNIVERZALNI TAKTIČKI DIRECTOR ZA OPERACIJE 2 – 15 (v41)
+    // =========================================================
+    _setupDirectorMission(bm) {
+      const mode = bm.directorMode;
+      const br = (this.map && this.map.bridges && this.map.bridges.length)
+        ? this.map.bridges[0]
+        : { x: 0, z: 0 };
+      const ps = (this.map && this.map.playerSpawn) || { x: -65, z: 65 };
+      const es = (this.map && this.map.enemySpawn) || { x: 65, z: -65 };
+
+      const ds = {
+        mode,
+        meshes: [],
+        zones: [],
+        batteries: [],
+        convoy: [],
+        waypoints: [],
+        targetZone: null,
+        rescueZone: null,
+        rescued: false,
+        progress: 0,
+        wavesSpawned: 0,
+        totalWaves: bm.waves || 3,
+        waveCd: 14,
+        allyTimer: bm.allies ? 35 : 0,
+        allySpawned: false,
+        batteryFireCd: 18,
+        ambushDone: {},
+        secAwarded: false
+      };
+      this.dirState = ds;
+
+      const addRing = (x, z, r, col, beam = true) => {
+        const m = this._makeScriptBeacon(x, z, r, col, beam);
+        ds.meshes.push(m);
+        return m;
+      };
+
+      if (mode === 'infiltration_rescue') {
+        ds.rescueZone = { x: es.x * 0.55, z: es.z * 0.55, r: 13 };
+        ds.targetZone = { x: ps.x * 0.8, z: ps.z * 0.8, r: 15 };
+        addRing(ds.rescueZone.x, ds.rescueZone.z, 13, 0x00e5ff, true);
+        addRing(ds.targetZone.x, ds.targetZone.z, 15, 0x2ecc71, true);
+      } else if (mode === 'convoy_escort') {
+        ds.waypoints = [
+          { x: ps.x * 0.65, z: ps.z * 0.65 },
+          { x: br.x - 14, z: br.z + 14 },
+          { x: br.x, z: br.z },
+          { x: br.x + 16, z: br.z - 16 },
+          { x: es.x * 0.72, z: es.z * 0.72 }
+        ];
+        ds.targetZone = { x: es.x * 0.72, z: es.z * 0.72, r: 16 };
+        addRing(ds.targetZone.x, ds.targetZone.z, 16, 0xf1c40f, true);
+        for (let i = 0; i < 2; i++) {
+          const v = this.spawnUnit(i === 0 ? 'apc' : 'scout', this.playerFaction, ps.x + 6 + i * 5, ps.z - 6 - i * 4);
+          if (v) {
+            v.isConvoyTruck = true;
+            v.maxHp = Math.round(v.maxHp * 1.6);
+            v.hp = v.maxHp;
+            v._wpIdx = 0;
+            ds.convoy.push(v);
+          }
+        }
+      } else if (mode === 'capture_zones') {
+        const pts = [
+          { x: -32, z: 26 },
+          { x: 0, z: 0 },
+          { x: 32, z: -26 }
+        ];
+        pts.forEach(pt => {
+          const rx = this.map && this.map.isWater(pt.x, pt.z) ? br.x + 12 : pt.x;
+          const rz = this.map && this.map.isWater(pt.x, pt.z) ? br.z - 12 : pt.z;
+          const mesh = addRing(rx, rz, 13, 0xf1c40f, false);
+          ds.zones.push({ x: rx, z: rz, r: 13, owner: 'neutral', mesh });
+        });
+      } else if (mode === 'siege_capture') {
+        ds.targetZone = { x: es.x * 0.85, z: es.z * 0.85, r: 18 };
+        addRing(ds.targetZone.x, ds.targetZone.z, 18, 0x00d2d3, true);
+      } else if (mode === 'bridgehead_assault') {
+        ds.targetZone = { x: br.x + 16, z: br.z - 16, r: 16 };
+        addRing(ds.targetZone.x, ds.targetZone.z, 16, 0xf1c40f, true);
+      } else if (mode === 'counter_battery') {
+        const bCoords = [
+          { x: es.x * 0.65, z: es.z * 0.85 },
+          { x: es.x * 0.85, z: es.z * 0.55 },
+          { x: es.x * 0.45, z: es.z * 0.45 }
+        ];
+        bCoords.forEach(c => {
+          const b = this.spawnBuilding('turret', this.enemyFaction, c.x, c.z, true);
+          if (b) {
+            b.maxHp = Math.round(b.maxHp * 1.25);
+            b.hp = b.maxHp;
+            ds.batteries.push(b);
+          }
+        });
+      } else if (mode === 'hero_defense') {
+        this.surviveLeft = bm.surviveSec || 125;
+        ds.targetZone = { x: ps.x, z: ps.z, r: 18 };
+        addRing(ps.x, ps.z, 18, 0x3498db, false);
+      } else if (mode === 'grand_offensive') {
+        ds.targetZone = { x: es.x, z: es.z, r: 20 };
+        addRing(es.x, es.z, 20, 0xe74c3c, true);
+      }
+    },
+
+    _getDirectorHudText() {
+      const ds = this.dirState;
+      const base = MISSIONS.getObjText(this.mission, I18N.lang);
+      if (!ds) return base;
+      if (ds.mode === 'convoy_escort') {
+        const alive = ds.convoy.filter(v => !v.dead).length;
+        return `${base} • ${this._ext('op1ConvoyAlive', 'Convoy')}: ${alive}/${ds.convoy.length}`;
+      }
+      if (ds.mode === 'capture_zones') {
+        const held = ds.zones.filter(z => z.owner === this.playerFaction).length;
+        return `${base} • ${this._ext('dirZoneHeld', 'Zones')}: ${held}/${ds.zones.length} (${Math.round(ds.progress)}%)`;
+      }
+      if (ds.mode === 'siege_capture') {
+        return `${base} • ${this._ext('dirSiegeProg', 'Capture')}: ${Math.round(ds.progress)}%`;
+      }
+      if (ds.mode === 'bridgehead_assault') {
+        return `${base} • ${this._ext('dirBridgeProg', 'Bridgehead')}: ${Math.round(ds.progress)}%`;
+      }
+      if (ds.mode === 'counter_battery') {
+        const left = ds.batteries.filter(b => b && !b.dead).length;
+        return `${base} • ${this._ext('dirBatteriesLeft', 'Batteries')}: ${left}/${ds.batteries.length}`;
+      }
+      if (ds.mode === 'hero_defense') {
+        return `${base} • ${this._ext('op1WaveOf', 'Wave')} ${ds.wavesSpawned}/${ds.totalWaves} • ${Math.ceil(this.surviveLeft)}s`;
+      }
+      if (ds.mode === 'infiltration_rescue') {
+        return `${base} • ${ds.rescued ? 'EVAC!' : 'LOCATE'}`;
+      }
+      const eLeft = this.buildings.filter(b => !b.dead && b.faction === this.enemyFaction).length;
+      return `${base} • ${this._ext('cpTargetsPrefix', 'Targets')}: ${eLeft}`;
+    },
+
+    _awardDirectorSecondary() {
+      const ds = this.dirState;
+      if (!ds || ds.secAwarded) return;
+      ds.secAwarded = true;
+      if (TECH && TECH.load) {
+        const tst = TECH.load();
+        tst.cp += 2;
+        TECH.save(tst);
+      }
+      AUDIO.eva(this._ext('dirSecBonus', 'Secondary objective completed (+2 CP)!'), true);
+    },
+
+    _updateDirectorMission(dt) {
+      const ds = this.dirState;
+      if (!ds || this.endShown) return;
+
+      const pBuilds = this.buildings.filter(b => !b.dead && b.faction === this.playerFaction);
+      const pUnits = this.units.filter(u => !u.dead && u.faction === this.playerFaction);
+      const eBuilds = this.buildings.filter(b => !b.dead && b.faction === this.enemyFaction);
+      const eUnits = this.units.filter(u => !u.dead && u.faction === this.enemyFaction);
+
+      if (pBuilds.length === 0 && pUnits.length === 0) {
+        this._finishBattle(false);
+        return;
+      }
+
+      // Saveznička pojačanja (Op 11, 13, 14, 15)
+      if (ds.allyTimer > 0 && !ds.allySpawned && this.time >= ds.allyTimer) {
+        ds.allySpawned = true;
+        const ps = (this.map && this.map.playerSpawn) || { x: -65, z: 65 };
+        ['tank_med', 'apc', 'rifle', 'at'].forEach((t, i) => {
+          this.spawnUnit(t, this.playerFaction, ps.x + 8 + i * 4, ps.z - 8);
+        });
+        AUDIO.playSfx('promote', 0.85);
+        AUDIO.eva(this._ext('dirAlliesArrive', 'Allied forces entering sector!'), true);
+      }
+
+      const mode = ds.mode;
+      if (mode === 'infiltration_rescue') {
+        if (pUnits.length === 0) { this._finishBattle(false); return; }
+        if (!ds.rescued && ds.rescueZone) {
+          if (pUnits.some(u => Math.hypot(u.x - ds.rescueZone.x, u.z - ds.rescueZone.z) <= ds.rescueZone.r)) {
+            ds.rescued = true;
+            // Spawn 2 rescued units
+            ['rifle', 'medic'].forEach((t, i) => this.spawnUnit(t, this.playerFaction, ds.rescueZone.x + i * 3, ds.rescueZone.z));
+            AUDIO.playSfx('capture', 0.85);
+            AUDIO.eva(this._ext('cpExtractReady', 'Extract forces at EVAC zone!'), true);
+          }
+        } else if (ds.rescued && ds.targetZone) {
+          if (pUnits.some(u => Math.hypot(u.x - ds.targetZone.x, u.z - ds.targetZone.z) <= ds.targetZone.r)) {
+            if (this.stats.lost <= 2) this._awardDirectorSecondary();
+            this._finishBattle(true);
+          }
+        }
+      } else if (mode === 'convoy_escort') {
+        const alive = ds.convoy.filter(v => !v.dead);
+        if (alive.length === 0) { this._finishBattle(false); return; }
+        const escorts = pUnits.filter(u => !u.isConvoyTruck);
+        alive.forEach(v => {
+          const escortNear = escorts.length === 0 || escorts.some(e => Math.hypot(e.x - v.x, e.z - v.z) <= 30);
+          const blocked = eUnits.some(e => Math.hypot(e.x - v.x, e.z - v.z) <= 18);
+          if (!escortNear || blocked) { v.moveTarget = null; return; }
+          const wp = ds.waypoints[v._wpIdx || 0];
+          if (wp) {
+            if (Math.hypot(v.x - wp.x, v.z - wp.z) < 10 && v._wpIdx < ds.waypoints.length - 1) v._wpIdx++;
+            const tgt = ds.waypoints[v._wpIdx];
+            v.moveTarget = { x: tgt.x, z: tgt.z };
+          }
+          if (!ds.ambushDone.a1 && v._wpIdx >= 2) {
+            ds.ambushDone.a1 = true;
+            ['rifle', 'at', 'apc'].forEach((t, i) => {
+              const eu = this.spawnUnit(t, this.enemyFaction, v.x + 12 + i * 3, v.z - 14);
+              if (eu) { eu.attackTarget = v; eu.moveTarget = { x: v.x, z: v.z }; }
+            });
+            AUDIO.eva(this._ext('op1Ambush', 'AMBUSH!'), true);
+          }
+        });
+        if (ds.targetZone && alive.some(v => Math.hypot(v.x - ds.targetZone.x, v.z - ds.targetZone.z) <= ds.targetZone.r)) {
+          if (alive.length === ds.convoy.length) this._awardDirectorSecondary();
+          this._finishBattle(true);
+        }
+      } else if (mode === 'capture_zones') {
+        let pHeld = 0;
+        ds.zones.forEach(z => {
+          const pIn = pUnits.some(u => Math.hypot(u.x - z.x, u.z - z.z) <= z.r);
+          const eIn = eUnits.some(u => Math.hypot(u.x - z.x, u.z - z.z) <= z.r);
+          if (pIn && !eIn) z.owner = this.playerFaction;
+          else if (eIn && !pIn) z.owner = this.enemyFaction;
+          if (z.owner === this.playerFaction) pHeld++;
+          if (z.mesh && z.mesh.children && z.mesh.children[0]) {
+            z.mesh.children[0].material.color.setHex(
+              z.owner === this.playerFaction ? 0x2ecc71 : (z.owner === this.enemyFaction ? 0xe74c3c : 0xf1c40f)
+            );
+          }
+        });
+        if (pHeld >= 2) ds.progress = Math.min(100, ds.progress + dt * (pHeld === ds.zones.length ? 3.2 : 1.8));
+        if (ds.progress >= 100 || (eBuilds.length === 0 && eUnits.length === 0)) {
+          if (pHeld === ds.zones.length) this._awardDirectorSecondary();
+          this._finishBattle(true);
+        }
+      } else if (mode === 'siege_capture') {
+        const tz = ds.targetZone;
+        const pIn = tz && pUnits.some(u => Math.hypot(u.x - tz.x, u.z - tz.z) <= tz.r);
+        if (pIn) ds.progress = Math.min(100, ds.progress + dt * 5.0);
+        if (ds.progress >= 100 || eBuilds.length === 0) {
+          if (this.mission.blackout) {
+            this.power[this.enemyFaction] = { gen: 0, use: 200 };
+            AUDIO.eva(this._ext('dirBlackout', 'Enemy grid blackout!'), true);
+          }
+          this.capturedArmorUnlocked = true;
+          this._awardDirectorSecondary();
+          this._finishBattle(true);
+        }
+      } else if (mode === 'bridgehead_assault') {
+        const tz = ds.targetZone;
+        const pIn = tz && pUnits.some(u => Math.hypot(u.x - tz.x, u.z - tz.z) <= tz.r);
+        if (pIn) ds.progress = Math.min(100, ds.progress + dt * 6.0);
+        if (ds.progress >= 100 && eBuilds.length <= 1) {
+          this._awardDirectorSecondary();
+          this._finishBattle(true);
+        }
+      } else if (mode === 'counter_battery') {
+        const aliveB = ds.batteries.filter(b => b && !b.dead);
+        ds.batteryFireCd -= dt;
+        if (ds.batteryFireCd <= 0 && aliveB.length > 0) {
+          ds.batteryFireCd = 24;
+          const tgt = pUnits[0] || pBuilds[0];
+          if (tgt && AIR && AIR.launchSupport) {
+            AIR.launchSupport('artillery', this.enemyFaction, tgt.x, tgt.z, this);
+            AUDIO.eva(this._ext('dirBatteryFire', 'Enemy battery firing!'), true);
+          }
+        }
+        if (aliveB.length === 0) {
+          this._awardDirectorSecondary();
+          this._finishBattle(true);
+        }
+      } else if (mode === 'hero_defense') {
+        ds.waveCd -= dt;
+        if (ds.waveCd <= 0 && ds.wavesSpawned < ds.totalWaves) {
+          ds.wavesSpawned++;
+          ds.waveCd = 30;
+          const es = (this.map && this.map.enemySpawn) || { x: 65, z: -65 };
+          const tgt = pBuilds[0] || pUnits[0];
+          const ep = this.battleEpoch || 1;
+          const pool = ep <= 2 ? ['rifle', 'at', 'apc'] : ['tank_med', 'apc', 'at', 'vbr'];
+          for (let i = 0; i < 3 + ds.wavesSpawned; i++) {
+            const t = pool[i % pool.length];
+            const eu = this.spawnUnit(t, this.enemyFaction, es.x + (i - 2) * 4, es.z);
+            if (eu && tgt) { eu.attackTarget = tgt; eu.moveTarget = { x: tgt.x, z: tgt.z }; }
+          }
+          AUDIO.eva(`${this._ext('op1WaveOf', 'Wave')} ${ds.wavesSpawned}/${ds.totalWaves}`, true);
+        }
+        if (this.surviveLeft <= 0) {
+          if (this.stats.lost <= 5) this._awardDirectorSecondary();
+          this._finishBattle(true);
+        }
+      } else if (mode === 'grand_offensive') {
+        if (eBuilds.length === 0) {
+          this._awardDirectorSecondary();
+          this._finishBattle(true);
         }
       }
     },
@@ -2623,6 +2934,8 @@ window.RTS.ENGINE = (() => {
 
         if (this.mission && this.mission.scripted) {
           this._updateScriptedMission(dt);
+        } else if (this.mission && this.mission.directorMode) {
+          this._updateDirectorMission(dt);
         }
         this._checkWinLose();
         this._drawMinimap();
@@ -3348,7 +3661,7 @@ window.RTS.ENGINE = (() => {
     },
 
     _updateCrates(dt) {
-      if (this.mission && this.mission.scripted) return;
+      if (this.mission && (this.mission.scripted || this.mission.directorMode)) return;
       this.crateTimer -= dt;
       if (this.crateTimer <= 0 && this.crates.length < 3 && this.map) {
         this.crateTimer = 38;
@@ -3805,6 +4118,38 @@ window.RTS.ENGINE = (() => {
         });
       }
 
+      // v41: Prikaz Director ciljeva (zone, baterije, konvoj, opsada, mostobran) na minimapi
+      if (this.mission && this.mission.directorMode && this.dirState) {
+        const ds = this.dirState;
+        const pulse = 0.5 + 0.5 * Math.sin(this.time * 6);
+        const drawPin = (wx, wz, col, r = 4.5) => {
+          const [mx, my] = toMM(wx, wz);
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(mx, my, r + pulse * 2.5, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.fillStyle = col;
+          ctx.fillRect(mx - 2, my - 2, 4, 4);
+        };
+        (ds.zones || []).forEach(z => {
+          const col = z.owner === this.playerFaction ? '#2ecc71' : (z.owner === this.enemyFaction ? '#e74c3c' : '#f1c40f');
+          drawPin(z.x, z.z, col, 4.5);
+        });
+        (ds.batteries || []).forEach(bt => {
+          if (bt && !bt.dead) drawPin(bt.x, bt.z, '#ff4757', 4.5);
+        });
+        if (ds.targetZone) drawPin(ds.targetZone.x, ds.targetZone.z, ds.mode === 'convoy_escort' ? '#f1c40f' : '#00d2d3', 5);
+        if (ds.rescueZone && !ds.rescued) drawPin(ds.rescueZone.x, ds.rescueZone.z, '#00e5ff', 5);
+        (ds.convoy || []).forEach(v => {
+          if (!v.dead) {
+            const [mx, my] = toMM(v.x, v.z);
+            ctx.fillStyle = '#00e5ff';
+            ctx.fillRect(mx - 2.8, my - 2.8, 5.6, 5.6);
+          }
+        });
+      }
+
       // Okvir kamere
       const [cx, cy] = toMM(this.camTarget.x, this.camTarget.z);
       ctx.strokeStyle = '#ffffff';
@@ -3843,6 +4188,8 @@ window.RTS.ENGINE = (() => {
           mutHud.classList.toggle('hidden', ms.length === 0);
           mutHud.textContent = ms.join(' · ');
         }
+      } else if (objEl && this.mission && this.mission.directorMode && this.dirState) {
+        objEl.textContent = this._getDirectorHudText();
       } else if (objEl && this.mission) {
         const baseObj = MISSIONS.getObjText(this.mission, I18N.lang);
         const eLeft = this.buildings.filter(b => !b.dead && b.faction === this.enemyFaction).length;

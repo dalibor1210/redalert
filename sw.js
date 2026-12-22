@@ -1,4 +1,4 @@
-const CACHE_NAME = 'crvena-uzbuna-v39';
+const CACHE_NAME = 'crvena-uzbuna-v40';
 
 self.addEventListener('install', () => {
   self.skipWaiting();

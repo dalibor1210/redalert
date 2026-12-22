@@ -10,11 +10,11 @@ window.RTS.MISSIONS = (() => {
       archetype: 'stealth_raid',
       baseCredits: 0,
       aiAggro: 0.35,
-      supportPower: 'Recon Scan (after relay)',
+      supportPower: 'Recon Scan',
       title: {
         hr: 'Krvavi Uskrs na Plitvicama',
         de: 'Blutige Ostern an den Plitvicer Seen',
-        en: 'Plitvice Lakes Infiltration'
+        en: 'Plitvice Lakes Clash'
       },
       type: {
         hr: 'Infiltracija, niska vidljivost, bez baze',
@@ -24,95 +24,97 @@ window.RTS.MISSIONS = (() => {
       secondaryObj: {
         hr: 'Očisti sve sporedne kolibe bez aktiviranja alarma',
         de: 'Alle Hütten ohne Alarm räumen',
-        en: 'Clear cabins without triggering alarm'
+        en: 'Clear side cabins without triggering alarm'
       },
       subs: [
         {
           sub: '1.1',
+          scriptId: 'op1_1',
           map: 'plitvice',
-          objType: 'commando',
+          objType: 'scripted_op1_1',
           name: { hr: 'Bijeli koridor', de: 'Weißer Korridor', en: 'White Corridor' },
+          objText: {
+            hr: 'Probij se kroz snijeg i maglu do ulaza u park bez otkrivanja',
+            de: 'Durch Schnee & Nebel unentdeckt zum Parkeingang',
+            en: 'Reach the park entrance through snow & fog undetected'
+          },
           pBuilds: [],
           pUnits: ['scout', 'commando', 'sniper', 'medic'],
-          eBuilds: ['bunker'],
+          eBuilds: [],
           eUnits: ['rifle', 'scout'],
-          surviveSec: 0,
-          stealthRadius: 20,
-          mines: [
-            { x: -32, z: 32, r: 6.5 },
-            { x: -12, z: 12, r: 6.5 },
-            { x: 14, z: -14, r: 6.5 }
-          ],
-          targetZone: { x: 48, z: -48, r: 14 }
+          surviveSec: 0
         },
         {
           sub: '1.2',
+          scriptId: 'op1_2',
           map: 'lika',
-          objType: 'convoy',
+          objType: 'scripted_op1_2',
           name: { hr: 'Konvoj iz Rakitja', de: 'Konvoi aus Rakitje', en: 'Rakitje Convoy' },
+          objText: {
+            hr: 'Prati policijski konvoj i ATJ Lučko do ulaza; očisti mine',
+            de: 'Polizeikonvoi & Kommando zum Eingang eskortieren; Minen räumen',
+            en: 'Escort police convoy & commandos to gate; clear mines'
+          },
           pBuilds: [],
-          pUnits: ['commando', 'sniper', 'medic'],
-          eBuilds: ['bunker', 'turret'],
-          eUnits: ['rifle', 'at', 'scout'],
-          surviveSec: 150,
-          convoyWaypoints: [
-            { x: -45, z: 45 },
-            { x: -10, z: 15 },
-            { x: 25, z: -15 },
-            { x: 55, z: -55 }
-          ],
-          mines: [
-            { x: -24, z: 24, r: 7 },
-            { x: 8, z: -4, r: 7 }
-          ]
+          pUnits: ['apc', 'scout', 'commando', 'commando', 'sniper', 'medic'],
+          eBuilds: [],
+          eUnits: ['rifle', 'at'],
+          surviveSec: 0
         },
         {
           sub: '1.3',
+          scriptId: 'op1_3',
           map: 'bosnia',
-          objType: 'survive',
+          objType: 'scripted_op1_3',
           name: { hr: 'Šumska zasjeda', de: 'Waldhinterhalt', en: 'Forest Ambush' },
+          objText: {
+            hr: 'Odbij 3 vala napada iz borove šume koristeći zaklone i bacače',
+            de: '3 Angriffswellen aus dem Kiefernwald abwehren',
+            en: 'Repel 3 ambush waves from the pine woods using cover & AT'
+          },
           pBuilds: ['bunker', 'bunker'],
-          pUnits: ['at', 'at', 'rifle', 'sniper', 'medic'],
-          eBuilds: ['hq', 'power', 'barracks'],
-          eUnits: ['rifle', 'at', 'scout'],
-          surviveSec: 110
+          pUnits: ['at', 'at', 'rifle', 'rifle', 'sniper', 'medic'],
+          eBuilds: [],
+          eUnits: ['rifle', 'at', 'apc'],
+          surviveSec: 0
         },
         {
           sub: '1.4',
+          scriptId: 'op1_4',
           map: 'night',
-          objType: 'sabotage_extract',
-          name: { hr: 'Uprava parka', de: 'Parkverwaltung', en: 'Park HQ Relay' },
+          objType: 'scripted_op1_4',
+          name: { hr: 'Uprava parka', de: 'Parkverwaltung', en: 'Park Headquarters' },
+          objText: {
+            hr: 'Očisti zgrade uprave i preuzmi radijski relej (otključava Recon Scan)',
+            de: 'Verwaltungsgebäude räumen & Funkrelais sichern (Recon Scan)',
+            en: 'Clear Park HQ buildings & capture radio relay (unlocks Recon Scan)'
+          },
           pBuilds: [],
-          pUnits: ['commando', 'commando', 'sniper', 'medic'],
-          eBuilds: ['hq', 'radar', 'bunker'],
+          pUnits: ['commando', 'commando', 'rifle', 'rifle', 'sniper', 'medic'],
+          eBuilds: ['hq', 'bunker', 'bunker'],
           eUnits: ['rifle', 'scout', 'apc'],
-          surviveSec: 0,
-          relayZone: { x: 22, z: -22, r: 12 },
-          extractZone: { x: -55, z: 55, r: 15 }
+          surviveSec: 0
         },
         {
           sub: '1.5',
+          scriptId: 'op1_5',
           map: 'plitvice',
-          objType: 'survive',
+          objType: 'scripted_op1_5',
           name: { hr: 'Tampon-linija', de: 'Pufferlinie', en: 'Buffer Line' },
-          pBuilds: ['hq', 'power', 'bunker', 'bunker'],
-          pUnits: ['rifle', 'at', 'commando', 'medic'],
-          eBuilds: ['hq', 'power', 'barracks'],
-          eUnits: ['rifle', 'apc', 'scout'],
-          surviveSec: 120,
-          scriptedLossAt: 35,
-          bufferReinforceAt: 75
+          objText: {
+            hr: 'Zadrži kompleks do dolaska tampon-snaga (100s)',
+            de: 'Komplex bis zum Eintreffen der Pufferkräfte halten (100s)',
+            en: 'Hold the complex until buffer forces arrive (100s)'
+          },
+          pBuilds: ['bunker', 'bunker'],
+          pUnits: ['commando', 'rifle', 'rifle', 'at', 'at', 'sniper', 'medic'],
+          eBuilds: [],
+          eUnits: ['rifle', 'at', 'apc'],
+          surviveSec: 100
         }
       ]
     }
   ];
-
-  const OBJ_LABELS = {
-    commando:         { hr: 'Probij se kroz snijeg i maglu do ulaza u park', de: 'Durch Schnee & Nebel zum Parkeingang', en: 'Breach snow & fog to park entrance' },
-    convoy:           { hr: 'Prati konvoj iz Rakitja i izbjegni mine', de: 'Konvoi aus Rakitje eskortieren & Minen meiden', en: 'Escort Rakitje convoy & avoid mines' },
-    survive:          { hr: 'Zadrži položaj do dolaska potpore', de: 'Stellung bis zur Verstärkung halten', en: 'Hold position until relief arrives' },
-    sabotage_extract: { hr: 'Očisti upravu, preuzmi relej i izvuci snage', de: 'Verwaltung räumen, Relais sichern & evakuieren', en: 'Clear HQ, capture relay & extract' }
-  };
 
   const ALL = [];
   let seq = 1;
@@ -126,6 +128,11 @@ window.RTS.MISSIONS = (() => {
       ALL.push({
         id,
         code: s.sub,
+        scriptId: s.scriptId,
+        scripted: true,
+        noBase: true,
+        noWaves: true,
+        limitedAmmo: true,
         year: mm.year,
         mainIndex: mm.code,
         subIndex: sIdx + 1,
@@ -137,24 +144,16 @@ window.RTS.MISSIONS = (() => {
         enemyFaction: 'sv',
         map: s.map || mm.map,
         objType: s.objType,
+        objText: s.objText,
         surviveSec: s.surviveSec || 0,
         credits: 0,
         aiAggro: mm.aiAggro,
-        noWaves: s.objType !== 'survive',
         mutators,
         aiDoctrine: mm.archetype,
         pBuilds: s.pBuilds.slice(),
         pUnits: s.pUnits.slice(),
         eBuilds: s.eBuilds.slice(),
         eUnits: s.eUnits.slice(),
-        stealthRadius: s.stealthRadius || 0,
-        mines: s.mines || [],
-        targetZone: s.targetZone || null,
-        convoyWaypoints: s.convoyWaypoints || null,
-        relayZone: s.relayZone || null,
-        extractZone: s.extractZone || null,
-        scriptedLossAt: s.scriptedLossAt || 0,
-        bufferReinforceAt: s.bufferReinforceAt || 0,
         title: {
           hr: `${s.sub} ${s.name.hr}`,
           de: `${s.sub} ${s.name.de}`,
@@ -163,9 +162,9 @@ window.RTS.MISSIONS = (() => {
         groupTitle: mm.title,
         groupType: mm.type,
         desc: {
-          hr: `${mm.year}. — ${mm.title.hr} (${s.sub}). ${mm.type.hr}. Sekundarni cilj: ${mm.secondaryObj.hr}.`,
-          de: `${mm.year} — ${mm.title.de} (${s.sub}). ${mm.type.de}. Sekundärziel: ${mm.secondaryObj.de}.`,
-          en: `${mm.year} — ${mm.title.en} (${s.sub}). ${mm.type.en}. Secondary: ${mm.secondaryObj.en}.`
+          hr: `${mm.year}. — ${mm.title.hr} (${s.sub}). ${s.objText.hr}. Sekundarni cilj: ${mm.secondaryObj.hr}.`,
+          de: `${mm.year} — ${mm.title.de} (${s.sub}). ${s.objText.de}. Sekundärziel: ${mm.secondaryObj.de}.`,
+          en: `${mm.year} — ${mm.title.en} (${s.sub}). ${s.objText.en}. Secondary: ${mm.secondaryObj.en}.`
         }
       });
     });
@@ -182,7 +181,8 @@ window.RTS.MISSIONS = (() => {
 
   function isUnlocked(missionId, progressMap = {}) {
     const id = Number(missionId);
-    if (id <= 1) return true;
+    // All 5 sub-missions of Operation 1 unlocked for direct testing
+    if (id <= 5) return true;
     return (progressMap[id - 1] || 0) > 0;
   }
 
@@ -197,7 +197,7 @@ window.RTS.MISSIONS = (() => {
       waveIntervalMult: cfg.waveIntervalMult,
       aiTickMult: cfg.aiTickMult,
       aiIncome: cfg.aiIncome,
-      isStealth: mission.pBuilds.length === 0
+      isStealth: mission.noBase
     };
   }
 
@@ -210,14 +210,8 @@ window.RTS.MISSIONS = (() => {
     getById(id) { return ALL.find(m => m.id === Number(id)) || ALL[0]; },
     getByFaction(faction) { return faction === 'sv' ? [] : ALL.slice(); },
     getObjText(mission, lang = 'hr') {
-      const o = OBJ_LABELS[mission.objType] || OBJ_LABELS.commando;
-      let txt = o[lang] || o.hr;
-      if (mission.surviveSec && ['survive', 'convoy'].includes(mission.objType)) {
-        const mins = Math.floor(mission.surviveSec / 60);
-        const secs = String(mission.surviveSec % 60).padStart(2, '0');
-        txt += ` (${mins}:${secs})`;
-      }
-      return txt;
+      if (mission && mission.objText) return mission.objText[lang] || mission.objText.hr;
+      return '';
     }
   };
 })();

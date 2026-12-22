@@ -146,12 +146,7 @@ window.RTS.ENGINE = (() => {
     missionProps: [],
     landProps: [],
     convoyTrucks: [],
-    op1Alarm: false,
-    op1RelayCaptured: false,
-    op1LossDone: false,
-    op1BufferDone: false,
-    op1Mines: [],
-    op1ZoneMesh: null,
+    scriptState: null,
 
     // Menu state
     menuCampFaction: 'hv',
@@ -833,13 +828,10 @@ window.RTS.ENGINE = (() => {
       this.landProps = [];
       this.missionProps = [];
       this.convoyTrucks = [];
-      this.op1Alarm = false;
-      this.op1RelayCaptured = false;
-      this.op1LossDone = false;
-      this.op1BufferDone = false;
-      (this.op1Mines || []).forEach(m => { if (m.mesh) this.scene.remove(m.mesh); });
-      this.op1Mines = [];
-      if (this.op1ZoneMesh) { this.scene.remove(this.op1ZoneMesh); this.op1ZoneMesh = null; }
+      if (this.scriptState && this.scriptState.meshes) {
+        this.scriptState.meshes.forEach(m => { if (m) this.scene.remove(m); });
+      }
+      this.scriptState = null;
     },
 
     startSkirmish(opts) {
@@ -899,8 +891,12 @@ window.RTS.ENGINE = (() => {
       this.credits[this.enemyFaction] = isStealth ? 0 : Math.round(bm.credits * eMult);
 
       this._setupWorld();
-      this._spawnPresetBase(this.playerFaction, this.map.playerSpawn, bm.pBuilds, bm.pUnits);
-      this._spawnPresetBase(this.enemyFaction, this.map.enemySpawn, bm.eBuilds, bm.eUnits);
+      if (bm.scripted) {
+        this._setupScriptedMission(bm);
+      } else {
+        this._spawnPresetBase(this.playerFaction, this.map.playerSpawn, bm.pBuilds, bm.pUnits);
+        this._spawnPresetBase(this.enemyFaction, this.map.enemySpawn, bm.eBuilds, bm.eUnits);
+      }
 
       this._finalizeStart(MISSIONS.getObjText(bm, I18N.lang));
     },
@@ -926,7 +922,11 @@ window.RTS.ENGINE = (() => {
     _finalizeStart(objText) {
       this.recalcPower();
       this.updateFog();
-      this.camTarget.set(this.map.playerSpawn.x + 8, 0, this.map.playerSpawn.z - 8);
+      if (this.mission && this.mission.scripted && this.scriptState && this.scriptState.camStart) {
+        this.camTarget.set(this.scriptState.camStart.x, 0, this.scriptState.camStart.z);
+      } else {
+        this.camTarget.set(this.map.playerSpawn.x + 8, 0, this.map.playerSpawn.z - 8);
+      }
       this.camDist = 72;
       this.camAngle = Math.PI * 0.25;
 
@@ -971,7 +971,7 @@ window.RTS.ENGINE = (() => {
       if (MAPS.buildFullLandscape) {
         this.landProps = MAPS.buildFullLandscape(this.scene, this.map, this.mission);
       }
-      if (this.mission && this.mission.objType === 'convoy' && this.map) {
+      if (this.mission && !this.mission.scripted && this.mission.objType === 'convoy' && this.map) {
         const ps = this.map.playerSpawn || { x: -60, z: 60 };
         const es = this.map.enemySpawn || { x: 60, z: -60 };
         for (let k = 0; k < 2; k++) {
@@ -983,44 +983,526 @@ window.RTS.ENGINE = (() => {
           }
         }
       }
-      if (this.mission && this.mission.mainIndex === 1) {
-        // Mine (revealed when scouts are nearby)
-        (this.mission.mines || []).forEach(mn => {
-          const ring = new THREE.Mesh(
-            new THREE.RingGeometry(mn.r * 0.65, mn.r, 20),
-            new THREE.MeshBasicMaterial({ color: 0xff5252, side: THREE.DoubleSide, transparent: true, opacity: 0.0 })
-          );
-          ring.rotation.x = -Math.PI / 2;
-          ring.position.set(mn.x, this.getHeight(mn.x, mn.z) + 0.2, mn.z);
-          this.scene.add(ring);
-          this.op1Mines.push({ x: mn.x, z: mn.z, r: mn.r, armed: true, revealed: false, mesh: ring });
-        });
-        // Target / Relay marker
-        const zCfg = this.mission.targetZone || this.mission.relayZone;
-        if (zCfg) {
-          const zm = new THREE.Mesh(
-            new THREE.RingGeometry(zCfg.r * 0.82, zCfg.r, 28),
-            new THREE.MeshBasicMaterial({ color: 0x3498db, side: THREE.DoubleSide, transparent: true, opacity: 0.78 })
-          );
-          zm.rotation.x = -Math.PI / 2;
-          zm.position.set(zCfg.x, this.getHeight(zCfg.x, zCfg.z) + 0.28, zCfg.z);
-          this.scene.add(zm);
-          this.op1ZoneMesh = zm;
+      this.updateHud();
+      AUDIO.eva(objText, true);
+    },
+
+
+    // =========================================================
+    // SKRIPTIRANI ENGINE ZA OPERACIJU 1 (1.1 – 1.5)
+    // =========================================================
+    _initUnitAmmo(u) {
+      if (!u || !this.mission || !this.mission.limitedAmmo || u.faction !== this.playerFaction) return;
+      if (u.def.healer || !u.def.weapon) { u.unitAmmo = 0; u.unitMaxAmmo = 0; return; }
+      const mapMax = { commando: 22, sniper: 16, rifle: 24, at: 10, scout: 26, apc: 28 };
+      const mx = mapMax[u.typeId] || 18;
+      u.unitMaxAmmo = mx;
+      u.unitAmmo = mx;
+      u._ammoWarned = false;
+    },
+
+    _makeScriptBeacon(x, z, r, colorHex, withBeam = true) {
+      const g = new THREE.Group();
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(r * 0.82, r, 32),
+        new THREE.MeshBasicMaterial({ color: colorHex, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+      );
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.y = 0.25;
+      g.add(ring);
+      if (withBeam) {
+        const beam = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.45, 1.2, 16, 8),
+          new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.35 })
+        );
+        beam.position.y = 8;
+        g.add(beam);
+      }
+      g.position.set(x, this.getHeight(x, z), z);
+      this.scene.add(g);
+      return g;
+    },
+
+    _spawnScriptPickup(kind, x, z) {
+      const g = new THREE.Group();
+      const col = kind === 'ammo' ? 0xf1c40f : 0x2ecc71;
+      const box = new THREE.Mesh(
+        new THREE.BoxGeometry(2.2, 1.6, 2.2),
+        new THREE.MeshStandardMaterial({ color: col, roughness: 0.4, metalness: 0.2 })
+      );
+      box.position.y = 1.0;
+      g.add(box);
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(2.0, 2.6, 18),
+        new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide, transparent: true, opacity: 0.7 })
+      );
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.y = 0.15;
+      g.add(ring);
+      g.position.set(x, this.getHeight(x, z), z);
+      this.scene.add(g);
+      this.scriptState.meshes.push(g);
+      this.scriptState.pickups.push({ kind, x, z, taken: false, mesh: g, box });
+    },
+
+    _spawnScriptMine(x, z, r = 6.0) {
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(r * 0.6, r, 22),
+        new THREE.MeshBasicMaterial({ color: 0xff4757, side: THREE.DoubleSide, transparent: true, opacity: 0.0 })
+      );
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.set(x, this.getHeight(x, z) + 0.22, z);
+      this.scene.add(ring);
+      this.scriptState.meshes.push(ring);
+      this.scriptState.mines.push({ x, z, r, armed: true, revealed: false, disarmed: false, mesh: ring });
+    },
+
+    _spawnScriptCabin(x, z, guards = ['rifle']) {
+      const g = new THREE.Group();
+      const base = new THREE.Mesh(
+        new THREE.BoxGeometry(5.5, 3.2, 4.5),
+        new THREE.MeshStandardMaterial({ color: 0x6e4f3a, roughness: 0.85 })
+      );
+      base.position.y = 1.6;
+      g.add(base);
+      const roof = new THREE.Mesh(
+        new THREE.ConeGeometry(4.4, 2.6, 4),
+        new THREE.MeshStandardMaterial({ color: 0x8c3b2b, roughness: 0.8 })
+      );
+      roof.position.y = 4.4;
+      roof.rotation.y = Math.PI / 4;
+      g.add(roof);
+      g.position.set(x, this.getHeight(x, z), z);
+      this.scene.add(g);
+      this.scriptState.meshes.push(g);
+      const guardUnits = [];
+      guards.forEach((t, i) => {
+        const eu = this.spawnUnit(t, this.enemyFaction, x + (i - 0.5) * 4, z + 4.5);
+        if (eu) {
+          eu._cabinGuard = true;
+          guardUnits.push(eu);
         }
-        // 1.2 convoy police vehicle
-        if (this.mission.objType === 'convoy' && this.map) {
-          const ps = this.map.playerSpawn || { x: -60, z: 60 };
-          const truck = this.spawnUnit('scout', this.playerFaction, ps.x + 6, ps.z - 6);
-          if (truck) {
-            truck.isConvoyTruck = true;
-            const wps = this.mission.convoyWaypoints || [];
-            if (wps.length) truck.moveTarget = { x: wps[0].x, z: wps[0].z };
-            this.convoyTrucks = [truck];
+      });
+      this.scriptState.cabins.push({ x, z, guards: guardUnits, cleared: false });
+    },
+
+    _setupScriptedMission(bm) {
+      const sid = bm.scriptId;
+      const st = {
+        id: sid,
+        meshes: [],
+        mines: [],
+        pickups: [],
+        cabins: [],
+        patrols: [],
+        convoy: [],
+        waypoints: [],
+        targetZone: null,
+        relayZone: null,
+        relayProgress: 0,
+        relayCaptured: false,
+        reconUnlocked: sid === 'op1_5',
+        alarmTriggered: false,
+        secObjDone: false,
+        wavesSpawned: 0,
+        totalWaves: 0,
+        ambushDone: {},
+        lossDone: false,
+        bufferArrived: false,
+        bufferEndTimer: 0,
+        camStart: { x: -70, z: 70 }
+      };
+      this.scriptState = st;
+
+      const safeSpawnUnit = (typeId, faction, x, z) => {
+        let sx = Math.max(-92, Math.min(92, x));
+        let sz = Math.max(-92, Math.min(92, z));
+        if (this.map && this.map.isWater(sx, sz)) {
+          sx += (sx < 0 ? 10 : -10);
+          sz += (sz < 0 ? 10 : -10);
+        }
+        const u = this.spawnUnit(typeId, faction, sx, sz);
+        if (u) this._initUnitAmmo(u);
+        return u;
+      };
+
+      if (sid === 'op1_1') {
+        // 1.1 Bijeli koridor: snježna infiltracija, 4 mine, 2 sporedne kolibe, patrole, cilj na ulazu u park
+        st.camStart = { x: -72, z: 72 };
+        ['scout', 'commando', 'sniper', 'medic'].forEach((t, i) => {
+          safeSpawnUnit(t, this.playerFaction, -76 + i * 3.5, 76 - (i % 2) * 3.5);
+        });
+        this._spawnScriptPickup('ammo', -42, 46);
+        this._spawnScriptPickup('med', -8, 14);
+        this._spawnScriptMine(-48, 48, 6.2);
+        this._spawnScriptMine(-24, 24, 6.2);
+        this._spawnScriptMine(8, -8, 6.2);
+        this._spawnScriptMine(32, -32, 6.2);
+
+        this._spawnScriptCabin(-52, 16, ['rifle']);
+        this._spawnScriptCabin(18, -50, ['rifle', 'scout']);
+
+        // 2 pokretne patrole na koridoru
+        const p1 = safeSpawnUnit('rifle', this.enemyFaction, -18, 28);
+        if (p1) st.patrols.push({ u: p1, a: { x: -24, z: 32 }, b: { x: 4, z: 4 }, toB: true });
+        const p2 = safeSpawnUnit('scout', this.enemyFaction, 26, -20);
+        if (p2) st.patrols.push({ u: p2, a: { x: 18, z: -12 }, b: { x: 46, z: -40 }, toB: true });
+
+        st.targetZone = { x: 60, z: -60, r: 14 };
+        st.meshes.push(this._makeScriptBeacon(60, -60, 14, 0x2ecc71, true));
+      } else if (sid === 'op1_2') {
+        // 1.2 Konvoj iz Rakitja: 2 policijska vozila + ATJ pratnja, 5 mina, 2 zasjede na ruti
+        st.camStart = { x: -70, z: 70 };
+        st.waypoints = [
+          { x: -42, z: 42 },
+          { x: -12, z: 12 },
+          { x: 18, z: -18 },
+          { x: 44, z: -44 },
+          { x: 66, z: -66 }
+        ];
+        const v1 = safeSpawnUnit('apc', this.playerFaction, -74, 74);
+        const v2 = safeSpawnUnit('scout', this.playerFaction, -79, 78);
+        [v1, v2].forEach(v => {
+          if (!v) return;
+          v.isConvoyTruck = true;
+          v.maxHp = Math.round(v.maxHp * 1.45);
+          v.hp = v.maxHp;
+          v._wpIdx = 0;
+          v.moveTarget = { x: st.waypoints[0].x, z: st.waypoints[0].z };
+          st.convoy.push(v);
+        });
+        ['commando', 'commando', 'sniper', 'medic'].forEach((t, i) => {
+          safeSpawnUnit(t, this.playerFaction, -66 + i * 3.5, 68 - i * 2);
+        });
+        this._spawnScriptMine(-50, 50, 6.5);
+        this._spawnScriptMine(-24, 24, 6.5);
+        this._spawnScriptMine(4, -4, 6.5);
+        this._spawnScriptMine(28, -28, 6.5);
+        this._spawnScriptMine(50, -50, 6.5);
+
+        this._spawnScriptPickup('ammo', -36, 44);
+        this._spawnScriptPickup('med', -2, 14);
+        this._spawnScriptPickup('ammo', 24, -14);
+        this._spawnScriptPickup('med', 48, -36);
+
+        safeSpawnUnit('rifle', this.enemyFaction, -16, 22);
+        safeSpawnUnit('rifle', this.enemyFaction, 22, -16);
+        st.targetZone = { x: 66, z: -66, r: 16 };
+        st.meshes.push(this._makeScriptBeacon(66, -66, 16, 0xf1c40f, true));
+      } else if (sid === 'op1_3') {
+        // 1.3 Šumska zasjeda: 2 bunkera zaklona + bacači, 3 skriptirana vala iz borove šume
+        st.camStart = { x: -10, z: 10 };
+        st.totalWaves = 3;
+        this.spawnBuilding('bunker', this.playerFaction, -18, 8, true);
+        this.spawnBuilding('bunker', this.playerFaction, -4, 18, true);
+        ['at', 'at', 'rifle', 'rifle', 'sniper', 'medic'].forEach((t, i) => {
+          safeSpawnUnit(t, this.playerFaction, -15 + (i % 3) * 4.5, 10 + Math.floor(i / 3) * 4.5);
+        });
+        this._spawnScriptPickup('ammo', -12, 22);
+        this._spawnScriptPickup('med', -22, 16);
+        this._spawnScriptPickup('ammo', 2, 10);
+        this._spawnScriptPickup('med', -8, 2);
+      } else if (sid === 'op1_4') {
+        // 1.4 Uprava parka: očisti 3 zgrade uprave + zauzmi radijski relej (otključava Recon Scan) + 2 kolibe
+        st.camStart = { x: -68, z: 68 };
+        ['commando', 'commando', 'rifle', 'rifle', 'sniper', 'medic'].forEach((t, i) => {
+          safeSpawnUnit(t, this.playerFaction, -74 + (i % 3) * 4, 74 - Math.floor(i / 3) * 4);
+        });
+        this._spawnScriptPickup('ammo', -42, 42);
+        this._spawnScriptPickup('med', -12, 16);
+        this._spawnScriptPickup('ammo', 18, -10);
+
+        this._spawnScriptCabin(-45, 10, ['rifle']);
+        this._spawnScriptCabin(10, -48, ['rifle', 'scout']);
+
+        // Kompleks uprave (3 zgrade)
+        this.spawnBuilding('hq', this.enemyFaction, 54, -54, true);
+        this.spawnBuilding('bunker', this.enemyFaction, 42, -46, true);
+        this.spawnBuilding('bunker', this.enemyFaction, 52, -38, true);
+        ['rifle', 'rifle', 'scout', 'apc'].forEach((t, i) => {
+          safeSpawnUnit(t, this.enemyFaction, 46 + i * 4, -44 - (i % 2) * 5);
+        });
+
+        st.relayZone = { x: 24, z: -24, r: 12 };
+        st.meshes.push(this._makeScriptBeacon(24, -24, 12, 0x00d2d3, true));
+      } else if (sid === 'op1_5') {
+        // 1.5 Tampon-linija: obrana kompleksa 100s, skriptirani gubitak na 35s, tampon-snage na 100s
+        st.camStart = { x: 0, z: 0 };
+        this.surviveLeft = 100;
+        this.spawnBuilding('bunker', this.playerFaction, -10, -8, true);
+        this.spawnBuilding('bunker', this.playerFaction, 10, 8, true);
+        ['commando', 'rifle', 'rifle', 'at', 'at', 'sniper', 'medic'].forEach((t, i) => {
+          safeSpawnUnit(t, this.playerFaction, -6 + (i % 4) * 4, -4 + Math.floor(i / 4) * 5);
+        });
+        this._spawnScriptPickup('ammo', -14, 6);
+        this._spawnScriptPickup('med', 14, -6);
+        this._spawnScriptPickup('ammo', 0, 14);
+        this._spawnScriptPickup('med', 0, -14);
+      }
+    },
+
+    _getScriptedHudText() {
+      const st = this.scriptState;
+      const lang = I18N.lang || 'hr';
+      const base = MISSIONS.getObjText(this.mission, lang);
+      if (!st) return base;
+      if (st.id === 'op1_2') {
+        const alive = st.convoy.filter(v => !v.dead).length;
+        return `${base} • ${this._ext('op1ConvoyAlive', 'Convoy')}: ${alive}/${st.convoy.length}`;
+      }
+      if (st.id === 'op1_3') {
+        const eLeft = this.units.filter(u => !u.dead && u.faction === this.enemyFaction).length;
+        return `${base} • ${this._ext('op1WaveOf', 'Wave')} ${st.wavesSpawned}/${st.totalWaves} • ${this._ext('cpTargetsPrefix', 'Targets')}: ${eLeft}`;
+      }
+      if (st.id === 'op1_4') {
+        const bLeft = this.buildings.filter(b => !b.dead && b.faction === this.enemyFaction).length;
+        return `${base} • ${this._ext('cpTargetsPrefix', 'Targets')}: ${bLeft} • ${this._ext('op1RelayProg', 'Relay')}: ${Math.round(st.relayProgress)}%`;
+      }
+      if (st.id === 'op1_5') {
+        return `${base} • ${this._ext('op1BufferIn', 'Buffer in')}: ${Math.ceil(this.surviveLeft)}s`;
+      }
+      return base;
+    },
+
+    _updateScriptedMission(dt) {
+      const st = this.scriptState;
+      if (!st || this.endShown) return;
+
+      const pUnits = this.units.filter(u => !u.dead && u.faction === this.playerFaction);
+      const eUnits = this.units.filter(u => !u.dead && u.faction === this.enemyFaction);
+      const eBuilds = this.buildings.filter(b => !b.dead && b.faction === this.enemyFaction);
+
+      // 1. Poraz ako su sve jedinice igrača mrtve
+      if (pUnits.length === 0) {
+        this._finishBattle(false);
+        return;
+      }
+
+      // 2. Pickups (Streljivo i Med-paketi)
+      st.pickups.forEach(pk => {
+        if (pk.taken) return;
+        if (pk.box) pk.box.rotation.y += dt * 1.8;
+        const finder = pUnits.find(u => Math.hypot(u.x - pk.x, u.z - pk.z) <= 5.5);
+        if (finder) {
+          pk.taken = true;
+          if (pk.mesh) pk.mesh.visible = false;
+          AUDIO.playSfx('crate');
+          if (pk.kind === 'ammo') {
+            pUnits.forEach(u => {
+              if (u.unitMaxAmmo > 0) { u.unitAmmo = u.unitMaxAmmo; u._ammoWarned = false; }
+            });
+            AUDIO.eva(this._ext('op1AmmoPickup', 'Ammo resupplied!'), true);
+          } else {
+            pUnits.forEach(u => { u.hp = Math.min(u.maxHp, u.hp + Math.round(u.maxHp * 0.55)); });
+            AUDIO.eva(this._ext('op1MedPickup', 'Squad healed!'), true);
+          }
+          this.renderBuildGrid();
+        }
+      });
+
+      // 3. Minska polja (otkrivanje izviđačem/komandosom, deminiranje komandosom, eksplozija na gaženje)
+      st.mines.forEach(mn => {
+        if (!mn.armed || mn.disarmed) return;
+        const revealer = pUnits.find(u => (u.typeId === 'scout' || u.typeId === 'commando') && !u.isConvoyTruck && Math.hypot(u.x - mn.x, u.z - mn.z) <= 20);
+        if (revealer && !mn.revealed) {
+          mn.revealed = true;
+          if (mn.mesh) mn.mesh.material.opacity = 0.78;
+          AUDIO.eva(this._ext('op1MineFound', 'Mine revealed!'), true);
+        }
+        if (mn.revealed) {
+          const disarmer = pUnits.find(u => u.typeId === 'commando' && Math.hypot(u.x - mn.x, u.z - mn.z) <= 7.2);
+          if (disarmer) {
+            mn.disarmed = true;
+            mn.armed = false;
+            if (mn.mesh) {
+              mn.mesh.material.color.setHex(0x2ecc71);
+              mn.mesh.material.opacity = 0.25;
+            }
+            AUDIO.playSfx('capture', 0.6);
+            AUDIO.eva(this._ext('op1MineDisarmed', 'Mine disarmed!'), true);
+            return;
+          }
+        }
+        const victim = pUnits.find(u => Math.hypot(u.x - mn.x, u.z - mn.z) <= mn.r * 0.62);
+        if (victim) {
+          mn.armed = false;
+          if (mn.mesh) mn.mesh.material.opacity = 0.1;
+          this.spawnExplosion(mn.x, this.getHeight(mn.x, mn.z) + 1, mn.z, 6.0, true);
+          AUDIO.playSfx('explosion', 0.9);
+          this.damageEntity(victim, 75, null);
+          AUDIO.eva(this._ext('op1MineBoom', 'Mine detonated!'), true);
+        }
+      });
+
+      // 4. Patrole i Stealth / Alarm provjera (1.1 i 1.4)
+      st.patrols.forEach(pt => {
+        if (!pt.u || pt.u.dead) return;
+        if (!pt.u.attackTarget && !pt.u.moveTarget) {
+          const dst = pt.toB ? pt.b : pt.a;
+          pt.u.moveTarget = { x: dst.x, z: dst.z };
+          pt.toB = !pt.toB;
+        }
+      });
+
+      if ((st.id === 'op1_1' || st.id === 'op1_4') && !st.alarmTriggered) {
+        const spotted = eUnits.some(eu => !eu._cabinGuard && pUnits.some(pu => Math.hypot(pu.x - eu.x, pu.z - eu.z) <= 17));
+        if (spotted) {
+          st.alarmTriggered = true;
+          AUDIO.playSfx('alert', 0.85);
+          AUDIO.eva(this._ext('op1AlarmOn', 'ALARM!'), true);
+          const anchor = pUnits[0];
+          eUnits.forEach(eu => {
+            if (!eu.dead && anchor) {
+              eu.attackTarget = anchor;
+              eu.moveTarget = { x: anchor.x, z: anchor.z };
+            }
+          });
+        }
+      }
+
+      // Sekundarni cilj: sporedne kolibe očišćene bez alarma
+      if (st.cabins.length > 0 && !st.secObjDone && !st.alarmTriggered) {
+        const allCleared = st.cabins.every(cb => cb.guards.every(g => g.dead));
+        if (allCleared) {
+          st.secObjDone = true;
+          AUDIO.playSfx('promote', 0.8);
+          AUDIO.eva(this._ext('op1SecDone', 'Secondary objective completed!'), true);
+          if (TECH && TECH.load) {
+            const tst = TECH.load();
+            tst.cp += 2;
+            TECH.save(tst);
+          }
+          this.renderBuildGrid();
+        }
+      }
+
+      // 5. Logika po pojedinoj podmisiji (1.1 – 1.5)
+      if (st.id === 'op1_1') {
+        const tz = st.targetZone;
+        if (tz && pUnits.some(u => Math.hypot(u.x - tz.x, u.z - tz.z) <= tz.r)) {
+          this._finishBattle(true);
+        }
+      } else if (st.id === 'op1_2') {
+        const aliveConvoy = st.convoy.filter(v => !v.dead);
+        if (aliveConvoy.length === 0) {
+          this._finishBattle(false);
+          return;
+        }
+        // Napredovanje konvoja kroz waypointe + zasjede
+        aliveConvoy.forEach(v => {
+          const wp = st.waypoints[v._wpIdx || 0];
+          if (wp) {
+            const d = Math.hypot(v.x - wp.x, v.z - wp.z);
+            if (d < 9.5 && v._wpIdx < st.waypoints.length - 1) {
+              v._wpIdx++;
+              const nextWp = st.waypoints[v._wpIdx];
+              v.moveTarget = { x: nextWp.x, z: nextWp.z };
+            } else if (!v.moveTarget) {
+              v.moveTarget = { x: wp.x, z: wp.z };
+            }
+          }
+          // Zasjeda 1 kod WP 1
+          if (!st.ambushDone.a1 && Math.hypot(v.x - (-12), v.z - 12) < 20) {
+            st.ambushDone.a1 = true;
+            ['rifle', 'rifle', 'at'].forEach((t, i) => {
+              const eu = this.spawnUnit(t, this.enemyFaction, -2 + i * 4, 24);
+              if (eu) { eu.attackTarget = v; eu.moveTarget = { x: v.x, z: v.z }; }
+            });
+            AUDIO.eva(this._ext('op1Ambush', 'AMBUSH!'), true);
+          }
+          // Zasjeda 2 kod WP 3
+          if (!st.ambushDone.a2 && Math.hypot(v.x - 44, v.z - (-44)) < 22) {
+            st.ambushDone.a2 = true;
+            ['rifle', 'at', 'scout'].forEach((t, i) => {
+              const eu = this.spawnUnit(t, this.enemyFaction, 52, -26 - i * 4);
+              if (eu) { eu.attackTarget = v; eu.moveTarget = { x: v.x, z: v.z }; }
+            });
+            AUDIO.eva(this._ext('op1Ambush', 'AMBUSH!'), true);
+          }
+        });
+        const tz = st.targetZone;
+        if (tz && aliveConvoy.some(v => Math.hypot(v.x - tz.x, v.z - tz.z) <= tz.r)) {
+          this._finishBattle(true);
+        }
+      } else if (st.id === 'op1_3') {
+        const spawnWave = (num, list, ox, oz) => {
+          st.wavesSpawned = num;
+          const tgt = pUnits[0];
+          list.forEach((t, i) => {
+            const eu = this.spawnUnit(t, this.enemyFaction, ox + (i - 1) * 4, oz + (i % 2) * 4);
+            if (eu && tgt) { eu.attackTarget = tgt; eu.moveTarget = { x: tgt.x, z: tgt.z }; }
+          });
+          AUDIO.eva(`${this._ext('op1Ambush', 'AMBUSH!')} (${num}/3)`, true);
+        };
+        if (st.wavesSpawned < 1 && this.time >= 4)  spawnWave(1, ['rifle', 'rifle', 'scout'], 28, -22);
+        if (st.wavesSpawned < 2 && this.time >= 34) spawnWave(2, ['rifle', 'rifle', 'at', 'scout'], -44, -26);
+        if (st.wavesSpawned < 3 && this.time >= 66) spawnWave(3, ['apc', 'rifle', 'at', 'apc'], 32, 34);
+        if (st.wavesSpawned >= 3 && eUnits.length === 0) {
+          this._finishBattle(true);
+        }
+      } else if (st.id === 'op1_4') {
+        const rz = st.relayZone;
+        if (rz && !st.relayCaptured) {
+          const inRelay = pUnits.some(u => Math.hypot(u.x - rz.x, u.z - rz.z) <= rz.r);
+          if (inRelay) {
+            st.relayProgress = Math.min(100, st.relayProgress + dt * 22);
+            if (st.relayProgress >= 100) {
+              st.relayCaptured = true;
+              st.reconUnlocked = true;
+              this.supportCd[this.playerFaction].recon = 0;
+              if (AIR && AIR.launchSupport) AIR.launchSupport('recon', this.playerFaction, 48, -48, this);
+              AUDIO.playSfx('promote', 0.9);
+              AUDIO.eva(this._ext('op1RelayCapt', 'Recon Scan unlocked!'), true);
+              this.renderBuildGrid();
+            }
+          }
+        }
+        if (eBuilds.length === 0 && st.relayCaptured) {
+          this._finishBattle(true);
+        }
+      } else if (st.id === 'op1_5') {
+        // Skriptirani valovi + skriptirani gubitak na 35s + dolazak tampon-snaga na 100s
+        const pushEnemy = (key, tAt, list, ox, oz) => {
+          if (!st.ambushDone[key] && this.time >= tAt) {
+            st.ambushDone[key] = true;
+            const tgt = pUnits[0];
+            list.forEach((t, i) => {
+              const eu = this.spawnUnit(t, this.enemyFaction, ox + i * 4, oz);
+              if (eu && tgt) { eu.attackTarget = tgt; eu.moveTarget = { x: tgt.x, z: tgt.z }; }
+            });
+          }
+        };
+        pushEnemy('w1', 8,  ['rifle', 'rifle', 'scout'], 46, -46);
+        pushEnemy('w2', 38, ['rifle', 'at', 'apc'], -46, -38);
+        pushEnemy('w3', 68, ['apc', 'rifle', 'at', 'scout'], 48, 34);
+
+        if (!st.lossDone && this.time >= 35 && pUnits.length > 1) {
+          st.lossDone = true;
+          const victim = pUnits.find(u => u.typeId === 'rifle') || pUnits[pUnits.length - 1];
+          if (victim) {
+            this.spawnExplosion(victim.x, victim.y + 1, victim.z, 6.5, true);
+            this.destroyUnit(victim, true);
+            AUDIO.eva(this._ext('op1LossTwist', 'Vanguard unit lost!'), true);
+          }
+        }
+
+        if (!st.bufferArrived && this.surviveLeft <= 0) {
+          st.bufferArrived = true;
+          st.bufferEndTimer = 3.0;
+          ['apc', 'apc', 'scout'].forEach((t, i) => {
+            const bu = this.spawnUnit(t, this.playerFaction, -62 + i * 5, 62 - i * 3);
+            if (bu) bu.moveTarget = { x: -6 + i * 5, z: 6 };
+          });
+          AUDIO.playSfx('promote', 0.95);
+          AUDIO.eva(this._ext('op1BufferHere', 'Buffer forces arrived!'), true);
+        }
+        if (st.bufferArrived) {
+          st.bufferEndTimer -= dt;
+          if (st.bufferEndTimer <= 0) {
+            this._finishBattle(true);
           }
         }
       }
-      this.updateHud();
-      AUDIO.eva(objText, true);
     },
 
     _spawnPresetBase(faction, origin, buildList, unitList) {
@@ -1210,6 +1692,51 @@ window.RTS.ENGINE = (() => {
       grid.innerHTML = '';
       const lang = I18N.lang;
       const f = this.playerFaction;
+
+      if (this.mission && this.mission.noBase) {
+        if (this.activeCat === 'support') {
+          const sup = DATA.SUPPORTS.recon;
+          if (sup) {
+            const ok = Boolean(this.scriptState && this.scriptState.reconUnlocked);
+            const cd = Math.ceil(this.supportCd[f].recon || 0);
+            const card = document.createElement('div');
+            card.className = 'build-card' + (!ok || cd > 0 ? ' locked' : '') + (this.supportAim === 'recon' ? ' active-place' : '');
+            card.innerHTML = `
+              <div class="bc-icon">${sup.icon}</div>
+              <div class="bc-name">${sup.name[lang] || sup.name.hr}</div>
+              <div class="bc-cost">${cd > 0 ? cd + 's' : (ok ? 'READY' : '🔒')}</div>
+              ${!ok ? `<div class="bc-req">${this._ext('op1RelayProg', 'Relay')}</div>` : ''}
+            `;
+            card.addEventListener('click', () => {
+              if (!ok || cd > 0) return;
+              AUDIO.playSfx('click');
+              this.cancelPlaceAndTools();
+              this.supportAim = 'recon';
+              this.renderBuildGrid();
+            });
+            grid.appendChild(card);
+          }
+          return;
+        }
+        const infoCard = document.createElement('div');
+        infoCard.className = 'build-card';
+        infoCard.style.minWidth = '220px';
+        infoCard.style.maxWidth = '320px';
+        infoCard.style.textAlign = 'left';
+        const pUnits = this.units.filter(u => !u.dead && u.faction === f && u.unitMaxAmmo > 0);
+        const totAmmo = pUnits.reduce((a, u) => a + (u.unitAmmo || 0), 0);
+        const maxAmmo = pUnits.reduce((a, u) => a + (u.unitMaxAmmo || 0), 0);
+        const secDone = this.scriptState && this.scriptState.secObjDone;
+        const secFail = this.scriptState && this.scriptState.alarmTriggered;
+        const secBadge = secDone ? '✅' : (secFail ? '❌' : '⬜');
+        infoCard.innerHTML = `
+          <div class="bc-name" style="color:#f1c40f;font-size:0.74rem;">${this._ext('op1NoBaseTitle', 'No-Base Infiltration')}</div>
+          <div class="bc-req" style="color:#d5dbdb;font-size:0.65rem;">${this._ext('op1NoBaseDesc', 'Manage ammo & medkits.')}</div>
+          <div class="bc-cost" style="font-size:0.7rem;">🔫 ${this._ext('op1AmmoLabel', 'Ammo')}: ${totAmmo}/${maxAmmo} • ${secBadge}</div>
+        `;
+        grid.appendChild(infoCard);
+        return;
+      }
 
       if (this.activeCat === 'support') {
         Object.values(DATA.SUPPORTS).forEach(sup => {
@@ -1942,6 +2469,7 @@ window.RTS.ENGINE = (() => {
           let extra = '';
           if (e.def.airType === 'jet') extra = ` • 🚀 ${e.ammo}/${e.maxAmmo}`;
           else if (e.def.isHarvester) extra = ` • 💰 ${Math.round(e.cargo)}`;
+          else if (e.unitMaxAmmo > 0) extra = ` • 🔫 ${e.unitAmmo}/${e.unitMaxAmmo}`;
           statsEl.textContent = `HP ${Math.round(e.hp)}/${e.maxHp}${extra}`;
           if (roleEl) roleEl.textContent = this._getRoleHint(e.typeId, lang);
         }
@@ -2036,62 +2564,8 @@ window.RTS.ENGINE = (() => {
           this.saveToSlot('auto', true);
         }
 
-        if (this.mission && this.mission.mainIndex === 1) {
-          const pUnits = this.units.filter(u => !u.dead && u.faction === this.playerFaction);
-          // Mines check
-          (this.op1Mines || []).forEach(mn => {
-            if (!mn.armed) return;
-            const scoutNear = pUnits.some(u => u.typeId === 'scout' && Math.hypot(u.x - mn.x, u.z - mn.z) <= mn.r + 14);
-            if (scoutNear && !mn.revealed) {
-              mn.revealed = true;
-              if (mn.mesh) mn.mesh.material.opacity = 0.65;
-            }
-            const hit = pUnits.find(u => !u.def.isAir && Math.hypot(u.x - mn.x, u.z - mn.z) <= mn.r * 0.75);
-            if (hit) {
-              mn.armed = false;
-              if (mn.mesh) mn.mesh.material.opacity = 0.12;
-              this.spawnExplosion(mn.x, this.getHeight(mn.x, mn.z) + 1, mn.z, 5.5, true);
-              this.damageEntity(hit, 65, null);
-            }
-          });
-          // Stealth alarm (1.1)
-          if (this.mission.stealthRadius && !this.op1Alarm) {
-            const eUnits = this.units.filter(u => !u.dead && u.faction === this.enemyFaction);
-            const spotted = pUnits.some(pu => eUnits.some(eu => Math.hypot(pu.x - eu.x, pu.z - eu.z) <= this.mission.stealthRadius));
-            if (spotted) {
-              this.op1Alarm = true;
-              AUDIO.eva(this._ext('op1AlarmOn', 'ALARM!'), true);
-            }
-          }
-          // 1.5 scripted loss & buffer reinforcement
-          if (this.mission.scriptedLossAt && !this.op1LossDone && this.time >= this.mission.scriptedLossAt) {
-            this.op1LossDone = true;
-            const victim = pUnits.find(u => u.typeId === 'rifle') || pUnits[0];
-            if (victim) this.destroyUnit(victim, true);
-          }
-          if (this.mission.bufferReinforceAt && !this.op1BufferDone && this.time >= this.mission.bufferReinforceAt) {
-            this.op1BufferDone = true;
-            const ps = (this.map && this.map.playerSpawn) || { x: -60, z: 60 };
-            ['rifle', 'at', 'medic'].forEach((t, i) => this.spawnUnit(t, this.playerFaction, ps.x + i * 4, ps.z - 4));
-            AUDIO.eva(this._ext('op1BufferLoss', 'Buffer forces incoming!'), true);
-          }
-          // 1.1 arrival win
-          if (this.mission.objType === 'commando' && this.mission.targetZone) {
-            const tz = this.mission.targetZone;
-            if (pUnits.some(u => Math.hypot(u.x - tz.x, u.z - tz.z) <= tz.r)) {
-              this._finishBattle(true);
-              return;
-            }
-          }
-          // 1.4 relay capture
-          if (this.mission.objType === 'sabotage_extract' && this.mission.relayZone && !this.op1RelayCaptured) {
-            const rz = this.mission.relayZone;
-            if (pUnits.some(u => Math.hypot(u.x - rz.x, u.z - rz.z) <= rz.r)) {
-              this.op1RelayCaptured = true;
-              this.supportCd[this.playerFaction].recon = 0;
-              AUDIO.eva(this._ext('op1RelayReady', 'Recon Scan unlocked!'), true);
-            }
-          }
+        if (this.mission && this.mission.scripted) {
+          this._updateScriptedMission(dt);
         }
         this._checkWinLose();
         this._drawMinimap();
@@ -2500,6 +2974,17 @@ window.RTS.ENGINE = (() => {
             u.rotY = aim;
           }
           if (u.fireCd <= 0) {
+            if (this.mission && this.mission.limitedAmmo && u.faction === this.playerFaction && u.unitMaxAmmo > 0) {
+              if ((u.unitAmmo || 0) <= 0) {
+                u.fireCd = 2.0;
+                if (!u._ammoWarned) {
+                  u._ammoWarned = true;
+                  AUDIO.eva(this._ext('op1AmmoEmpty', 'Out of ammo!'), true);
+                }
+                continue;
+              }
+              u.unitAmmo = Math.max(0, (u.unitAmmo || 0) - 1);
+            }
             const burst = u.def.weapon.burst || 1;
             for (let k = 0; k < burst; k++) {
               this.spawnProjectile(u, tgt, k * 0.12);
@@ -2806,6 +3291,7 @@ window.RTS.ENGINE = (() => {
     },
 
     _updateCrates(dt) {
+      if (this.mission && this.mission.scripted) return;
       this.crateTimer -= dt;
       if (this.crateTimer <= 0 && this.crates.length < 3 && this.map) {
         this.crateTimer = 38;
@@ -2888,6 +3374,7 @@ window.RTS.ENGINE = (() => {
     // PAMETNI NEPRIJATELJSKI AI
     // =========================================================
     _updateDynamicEvents(dt) {
+      if (this.mission && this.mission.scripted) return;
       this.eventTimer -= dt;
       if (this.eventTimer > 0) return;
       this.eventCount++;
@@ -2944,6 +3431,7 @@ window.RTS.ENGINE = (() => {
     },
 
     _updateAI(dt) {
+      if (this.mission && this.mission.scripted) return;
       const f = this.enemyFaction;
       const aggro = this.mission ? this.mission.aiAggro : 1.0;
 
@@ -3251,7 +3739,19 @@ window.RTS.ENGINE = (() => {
         document.getElementById('hud-timer').textContent = `${String(m).padStart(2, '0')}:${s}`;
       }
       const objEl = document.getElementById('hud-objective');
-      if (objEl && this.mission) {
+      if (objEl && this.mission && this.mission.scripted && this.scriptState) {
+        objEl.textContent = this._getScriptedHudText();
+        const mutHud = document.getElementById('hud-mutators');
+        if (mutHud) {
+          const ms = (this.mission.mutators || []).map(k => {
+            const mapK = { night: 'cpMutNight', fog: 'cpMutFog', snow: 'cpMutSnow' };
+            return this._ext(mapK[k], k);
+          });
+          if (this.scriptState.alarmTriggered) ms.push('🚨 ' + this._ext('cpAlarmBadge', 'ALARM'));
+          mutHud.classList.toggle('hidden', ms.length === 0);
+          mutHud.textContent = ms.join(' · ');
+        }
+      } else if (objEl && this.mission) {
         const baseObj = MISSIONS.getObjText(this.mission, I18N.lang);
         const eLeft = this.buildings.filter(b => !b.dead && b.faction === this.enemyFaction).length;
         const wPref = this._ext('cpWavePrefix', 'Wave');
@@ -3304,6 +3804,7 @@ window.RTS.ENGINE = (() => {
 
     _checkWinLose() {
       if (this.endShown) return;
+      if (this.mission && this.mission.scripted) return;
 
       const pBuilds = this.buildings.filter(b => !b.dead && b.faction === this.playerFaction);
       const pUnits = this.units.filter(u => !u.dead && u.faction === this.playerFaction);
